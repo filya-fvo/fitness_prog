@@ -58,5 +58,5 @@ async def exchange(
     user, token = await authenticate_telegram_user(session, actor, settings)
     profile = await to_profile(session, user)
     return TelegramAuthResponse(
-        access_token=token, expires_in_days=settings.jwt_expire_days, user=_user_response(profile)
+        access_token=token, expires_in_days=settings.jwt_expire_days, user=await _user_response(session, profile)
     )

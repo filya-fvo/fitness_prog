@@ -46,7 +46,11 @@ def db():
     from app.models.android_login import AndroidLogin
 
     engine = create_engine("sqlite:///:memory:")
-    AndroidLogin.__table__.create(engine)
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "CREATE TABLE users (id UUID PRIMARY KEY, merged_into_user_id UUID, is_deleted BOOLEAN)"
+        )
+        AndroidLogin.__table__.create(connection)
     with Session(engine) as session:
         yield AsyncTestSession(session)
     engine.dispose()

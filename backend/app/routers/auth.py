@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import uuid
-
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,6 +24,8 @@ from app.schemas.auth import (
     TelegramBrowserLoginConfig,
 )
 from app.schemas.subscription import SubscriptionState
+from app.schemas.user import UserProfileResponse
+from app.services.account_merge import MERGE_PREFERENCE_KEY, confirmed_merge_sources
 from app.services.auth_service import authenticate_telegram, authenticate_telegram_browser
 from app.services.local_test_auth import login_local_test_user
 from app.services.email_auth_service import (
@@ -49,14 +49,11 @@ def _is_loopback(request: Request) -> bool:
     return request.client is not None and request.client.host in {"127.0.0.1", "::1"}
 
 
-def _user_response(profile) -> AuthUserResponse:
-    goals = profile.goals if isinstance(getattr(profile, "goals", None), dict) else {}
-    merged_ids = []
-    for raw in goals.get("_merged_from_user_ids") or []:
-        try:
-            merged_ids.append(uuid.UUID(str(raw)))
-        except (TypeError, ValueError):
-            continue
+async def _user_response(
+    session: AsyncSession, profile: UserProfileResponse
+) -> AuthUserResponse:
+    merged_ids = await confirmed_merge_sources(session, profile.id) if profile.telegram_id is not None else []
+    preference = profile.goals.get(MERGE_PREFERENCE_KEY)
     return AuthUserResponse(
         id=profile.id,
         telegram_id=profile.telegram_id,
@@ -67,7 +64,7 @@ def _user_response(profile) -> AuthUserResponse:
         onboarding_completed=profile.onboarding_completed,
         legal_status=profile.legal_status,
         merged_from_user_ids=merged_ids,
-        last_merge_preference=goals.get("_last_merge_preference"),
+        last_merge_preference=preference if merged_ids and preference in ("email", "telegram") else None,
     )
 
 
@@ -124,7 +121,7 @@ async def auth_telegram(
     return TelegramAuthResponse(
         access_token=token,
         expires_in_days=settings.jwt_expire_days,
-        user=_user_response(profile),
+        user=await _user_response(session, profile),
     )
 
 
@@ -181,7 +178,7 @@ async def auth_telegram_browser(
     return TelegramAuthResponse(
         access_token=token,
         expires_in_days=settings.jwt_expire_days,
-        user=_user_response(profile),
+        user=await _user_response(session, profile),
     )
 
 
@@ -228,7 +225,7 @@ async def auth_email_verify(
     return EmailAuthResponse(
         access_token=token,
         expires_in_days=settings.jwt_expire_days,
-        user=_user_response(profile),
+        user=await _user_response(session, profile),
     )
 
 
@@ -293,5 +290,5 @@ async def auth_email_link_verify(
             if result.merged_from_user_ids
             else "Почта привязана. Теперь можно входить через неё в браузере."
         ),
-        user=_user_response(profile),
+        user=await _user_response(session, profile),
     )

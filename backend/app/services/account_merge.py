@@ -24,6 +24,19 @@ from app.services import exercise_explorer
 from app.services.subscription_service import transfer_entitlements
 
 MergePreference = Literal["email", "telegram"]
+MERGED_FROM_USERS_KEY = "_merged_from_user_ids"
+MERGE_PREFERENCE_KEY = "_last_merge_preference"
+
+
+async def confirmed_merge_sources(
+    session: AsyncSession, owner: uuid.UUID
+) -> list[uuid.UUID]:
+    rows = await session.execute(
+        select(User.id)
+        .where(User.merged_into_user_id == owner, User.is_deleted.is_(True))
+        .order_by(User.id)
+    )
+    return list(rows.scalars())
 
 
 @dataclass(slots=True)
@@ -416,12 +429,9 @@ async def merge_accounts(
         preference, source.anthropometry or {}, target.anthropometry or {}
     )
     merged_goals = _choose(preference, source.goals or {}, target.goals or {})
-    previous_ids = list(merged_goals.get("_merged_from_user_ids") or [])
-    source_id = str(source.id)
-    if source_id not in previous_ids:
-        previous_ids.append(source_id)
-    merged_goals["_merged_from_user_ids"] = previous_ids
-    merged_goals["_last_merge_preference"] = preference
+    previous_ids = await confirmed_merge_sources(session, target.id)
+    merged_goals[MERGED_FROM_USERS_KEY] = [str(uid) for uid in (*previous_ids, source.id)]
+    merged_goals[MERGE_PREFERENCE_KEY] = preference
     merged_goals["onboarding_completed"] = bool(
         (source.goals or {}).get("onboarding_completed")
         or (target.goals or {}).get("onboarding_completed")

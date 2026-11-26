@@ -139,5 +139,5 @@ async def test_auth_and_profile_return_same_owner_receipts(legal_db, monkeypatch
     user = User(id=owner, anthropometry={}, goals={"onboarding_completed": True}, stars_balance=0)
     profile = await user_service.to_profile(legal_db, user)
     assert profile.legal_status.accepted
-    assert _user_response(profile).legal_status == profile.legal_status
+    assert (await _user_response(legal_db, profile)).legal_status == profile.legal_status
     assert user.goals == {"onboarding_completed": True}

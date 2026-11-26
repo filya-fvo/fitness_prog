@@ -1,6 +1,8 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { db } from "./schema";
+import { adoptMergedLocalData } from "./accountMerge";
+import { assertExecutionSessionSnapshot } from "@/utils/workoutExecutionState";
 import { apiClient } from "@/api/client";
 import { saveLocalSession, flushSyncQueue } from "./syncQueue";
 import { useUserStore } from "@/store/userStore";
@@ -25,6 +27,63 @@ const action = () => ({ owner, clientWorkoutId: client, action: "complete" as co
   values: { reps: "4", weight: "100", weightMode: "total" as const, durationSec: null }, autoAdvance: true });
 beforeEach(async () => { await db.delete(); await db.open(); useUserStore.setState({ user: { id: owner, subscription_status: "plus", onboarding_completed: true } }); });
 afterEach(async () => { vi.restoreAllMocks(); vi.unstubAllGlobals(); await db.delete(); useUserStore.setState({ user: null }); });
+
+it.each([false, true])("restores merged workout facts and rest (outer owner already moved: %s)", async (alreadyMoved) => {
+  const merged = { id: "44444444-4444-4444-8444-444444444444", subscription_status: "plus" as const,
+    onboarding_completed: true, merged_from_user_ids: [owner] };
+  vi.stubGlobal("localStorage", { getItem: () => null, removeItem: vi.fn() });
+  await seed();
+  const { session } = await commitExecutionAction(action());
+  const queued = await db.syncQueue.toArray();
+  expect(session.execution?.progress.rest).toBeTruthy();
+  if (alreadyMoved) {
+    await db.sessions.update(client, { ownerUserId: merged.id, workout: { ...session.workout, user_id: merged.id } });
+  }
+  await adoptMergedLocalData(merged);
+  await adoptMergedLocalData(merged);
+  useUserStore.setState({ user: merged });
+  db.close(); await db.open();
+
+  const restored = (await db.sessions.get(client))!;
+  assertExecutionSessionSnapshot(restored, merged.id, clock);
+  expect(restored.drafts).toEqual(session.drafts);
+  expect(restored.execution).toEqual({ ...session.execution, owner: merged.id, progress: {
+    ...session.execution!.progress, rest: { ...session.execution!.progress.rest, owner: merged.id },
+  } });
+  expect(await db.syncQueue.toArray()).toEqual(queued.map(item => ({ ...item, ownerUserId: merged.id })));
+  const resumed = await initializeExecutionSession({ owner: merged.id, clientWorkoutId: client, serverWorkoutId: client,
+    workout: { ...workout, user_id: merged.id }, drafts: [], now: clock });
+  expect(remainingRestMs(resumed.execution!.progress.rest!, clock)).toBe(20000);
+});
+
+it("does not relabel a session containing a different account's workout", async () => {
+  const merged = { id: "44444444-4444-4444-8444-444444444444", subscription_status: "plus" as const,
+    onboarding_completed: true, merged_from_user_ids: [owner] };
+  vi.stubGlobal("localStorage", { getItem: () => null, removeItem: vi.fn() });
+  const session = await seed();
+  await db.sessions.update(client, { workout: { ...session.workout, user_id: exercise } });
+  const before = await db.sessions.get(client);
+
+  await adoptMergedLocalData(merged);
+
+  expect(await db.sessions.get(client)).toEqual(before);
+});
+
+it("keeps a pending plan edit recoverable after an account merge", async () => {
+  const merged = { id: "44444444-4444-4444-8444-444444444444", subscription_status: "plus" as const,
+    onboarding_completed: true, merged_from_user_ids: [owner] };
+  vi.stubGlobal("localStorage", { getItem: () => null, removeItem: vi.fn() });
+  await seed();
+  const operation = { operation_id: crypto.randomUUID(), action: "resize_exercise" as const, subject_id: exercise,
+    target_count: 2, expected_plan_revision: 0, preview_fingerprint: "a".repeat(64) };
+  await beginActiveTopology(owner, client, operation);
+  await adoptMergedLocalData(merged);
+  useUserStore.setState({ user: merged });
+
+  expect(await readPendingTopology(owner, client)).toBeNull();
+  expect(await readPendingTopology(merged.id, client)).toEqual(operation);
+  await expect(commitExecutionAction({ ...action(), owner: merged.id })).rejects.toThrow("Сначала завершите изменение плана");
+});
 
 it("recovers an interrupted plan edit and binds subsequent set and finish operations to the new revision", async () => {
   await seed();

@@ -141,7 +141,7 @@ async def test_browser_login_config_and_exchange_api(monkeypatch: pytest.MonkeyP
     class FakeDbSession:
         async def execute(self, query):
             from app.models.legal_acceptance import LegalAcceptance
-            assert query.column_descriptions[0]["entity"] is LegalAcceptance
+            assert query.column_descriptions[0]["entity"] in (LegalAcceptance, User)
             class Result:
                 def scalars(self):
                     return []

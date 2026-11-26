@@ -8,6 +8,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from app.models.user import User
 from app.schemas.user import UserProfileResponse, UserProfileUpdate
+from app.services.account_merge import MERGED_FROM_USERS_KEY, MERGE_PREFERENCE_KEY
 from app.services.scheduler import local_schedule_day
 from app.services.schedule_replacement import SCHEDULE_CHANGE_REQUESTS_KEY
 from app.services.workout_schedule_occurrence import RESCHEDULE_RECEIPTS_KEY
@@ -51,7 +52,12 @@ async def update_profile(
     if data.goals is not None:
         goal_patch = {
             key: value for key, value in data.goals.items()
-            if key not in {RESCHEDULE_RECEIPTS_KEY, SCHEDULE_CHANGE_REQUESTS_KEY}
+            if key not in {
+                RESCHEDULE_RECEIPTS_KEY,
+                SCHEDULE_CHANGE_REQUESTS_KEY,
+                MERGED_FROM_USERS_KEY,
+                MERGE_PREFERENCE_KEY,
+            }
         }
         merged = {**(user.goals or {}), **goal_patch}
         previous_program_id = str((user.goals or {}).get("active_program_id") or "")

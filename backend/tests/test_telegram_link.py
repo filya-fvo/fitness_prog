@@ -4,6 +4,7 @@ import asyncio
 import importlib
 import os
 from datetime import date, datetime, timedelta, timezone
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -106,6 +107,46 @@ async def test_free_telegram_attaches_to_same_owner_without_changing_diary(datab
             session, user=owner, request_id=request["request_id"], verifier=VERIFIER
         )
     assert failure.value.status_code == 410
+
+
+@pytest.mark.asyncio
+async def test_auth_reports_only_confirmed_merge_sources(database, monkeypatch):
+    from app.routers import auth
+    from app.schemas.auth import TelegramAuthRequest
+    from app.schemas.user import UserProfileUpdate
+    from app.services.user_service import update_profile
+
+    session, source, target, _ = database
+    unrelated = User(auth_email="unrelated@example.test")
+    target.telegram_id = ACTOR["id"]
+    session.add(unrelated)
+    await session.flush()
+    source.is_deleted = True
+    source.merged_into_user_id = target.id
+    target.goals = {
+        "_merged_from_user_ids": [str(unrelated.id)],
+        "_last_merge_preference": "email",
+    }
+    await session.commit()
+
+    async def authenticate(*args):
+        return target, "test-only-token"
+
+    monkeypatch.setattr(auth, "authenticate_telegram", authenticate)
+    response = await auth.auth_telegram(
+        TelegramAuthRequest(init_data="test-only"), session, SimpleNamespace(jwt_expire_days=1)
+    )
+    assert response.user.merged_from_user_ids == [source.id]
+    assert response.user.last_merge_preference == "email"
+
+    await update_profile(session, target, UserProfileUpdate(goals={
+        "_merged_from_user_ids": [],
+        "_last_merge_preference": "invalid",
+        "level": "beginner",
+    }))
+    assert target.goals["_merged_from_user_ids"] == [str(unrelated.id)]
+    assert target.goals["_last_merge_preference"] == "email"
+    assert target.goals["level"] == "beginner"
 
 
 @pytest.mark.asyncio

@@ -19,7 +19,7 @@ export type ExecutionCommit = { session: LocalWorkoutSession; accepted: boolean 
 function requireOwner(owner: string): void {
   if (useUserStore.getState().user?.id !== owner) throw new Error("Аккаунт изменился. Откройте тренировку заново");
 }
-const activeTopologyKey = (owner: string, client: string) => `active_workout_topology:${owner}:${client}`;
+export const activeTopologyKey = (owner: string, client: string) => `active_workout_topology:${owner}:${client}`;
 
 export async function readPendingTopology(owner: string, client: string): Promise<ActiveWorkoutTopologyApply | null> {
   const row = await db.meta.get(activeTopologyKey(owner, client));

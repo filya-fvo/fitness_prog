@@ -89,6 +89,6 @@ async def complete(
     )
     return TelegramLinkResponse(
         message="Telegram подключён. Ваша история сохранена.",
-        user=_user_response(profile),
+        user=await _user_response(session, profile),
         access_token=token,
     )
