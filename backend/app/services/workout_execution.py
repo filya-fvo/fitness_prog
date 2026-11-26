@@ -21,10 +21,13 @@ def require_execution_version(plan, version):
         raise HTTPException(409, UPDATE_REQUIRED)
 
 
-async def lock_workout(session, workout_id, user_id):
-    workout = await session.scalar(select(Workout).where(
-        Workout.id == workout_id, Workout.user_id == user_id, Workout.is_deleted.is_(False),
-    ).with_for_update().options(selectinload(Workout.sets)).execution_options(populate_existing=True))
+async def lock_workout(session, workout_id, user_id, *, include_deleted=False):
+    query = select(Workout).where(Workout.id == workout_id, Workout.user_id == user_id)
+    if not include_deleted:
+        query = query.where(Workout.is_deleted.is_(False))
+    workout = await session.scalar(
+        query.with_for_update().options(selectinload(Workout.sets)).execution_options(populate_existing=True)
+    )
     if workout is None:
         raise HTTPException(404, "Тренировка не найдена")
     return workout

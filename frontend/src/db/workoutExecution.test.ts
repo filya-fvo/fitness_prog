@@ -237,6 +237,25 @@ it("outbox projects every v2 field into the REST request", async () => {
   expect(post).toHaveBeenCalledWith(`/workouts/${client}/sets`, expect.objectContaining({ execution_version: 2,
     execution_kind: "cluster", base_execution_revision: 0, client_operation_id: payload.clientOperationId, parts: payload.parts }));
 });
+it("clears an offline workout deletion once the server acknowledges a retry", async () => {
+  vi.stubGlobal("navigator", { onLine: true });
+  await db.workouts.put(workout);
+  const id = crypto.randomUUID();
+  await db.syncQueue.add({
+    id, ownerUserId: owner, clientWorkoutId: client, type: "delete_workout",
+    createdAt: Date.now(), attempts: 0, lastError: null, payload: {},
+  });
+  const remove = vi.spyOn(apiClient, "delete")
+    .mockRejectedValueOnce(new Error("Response lost after delete"))
+    .mockResolvedValueOnce({ status: 204 });
+  expect(await flushSyncQueue(owner)).toMatchObject({ processed: 0, failed: 1 });
+  expect(await db.syncQueue.get(id)).toMatchObject({ attempts: 1 });
+  expect(await flushSyncQueue(owner)).toMatchObject({ processed: 1, failed: 0 });
+  expect(remove.mock.calls).toEqual([[`/workouts/${client}`], [`/workouts/${client}`]]);
+  expect(await db.syncQueue.get(id)).toBeUndefined();
+  expect(await db.workouts.get(client)).toBeUndefined();
+});
+
 it("a failed v2 operation blocks dependent writes of that workout and keeps all queued facts", async () => {
   await seed(); await commitExecutionAction(action());
   await db.syncQueue.add({ id: crypto.randomUUID(), ownerUserId: owner, clientWorkoutId: client, type: "add_set", createdAt: Date.now() + 5,

@@ -950,11 +950,20 @@ async def delete_workout(
     workout_id: uuid.UUID,
 ) -> None:
     """Soft-delete a workout and its sets so it disappears from all progress metrics."""
-    workout = await _get_workout_for_user(session, workout_id=workout_id, user_id=user.id)
-    if workout.program_id is not None:
-        # Match completion's lock order and use the latest programme and workout state.
+    candidate = (await session.execute(
+        select(Workout.program_id, Workout.is_deleted)
+        .where(Workout.id == workout_id, Workout.user_id == user.id)
+    )).one_or_none()
+    if candidate is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Тренировка не найдена")
+    if candidate.is_deleted:
+        return
+    if candidate.program_id is not None:
+        # Match completion's lock order when both the profile and workout may change.
         await session.refresh(user, attribute_names=["goals"], with_for_update=True)
-        workout = await workout_execution.lock_workout(session, workout.id, user.id)
+    workout = await workout_execution.lock_workout(session, workout_id, user.id, include_deleted=True)
+    if workout.is_deleted:
+        return
     await _rollback_program_cursor_for_deleted_workout(session, user, workout)
     now = datetime.now(UTC)
     workout.is_deleted = True

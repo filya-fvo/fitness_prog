@@ -4,11 +4,16 @@ from datetime import date, time
 from uuid import uuid4
 
 import pytest
-from sqlalchemy.ext.asyncio import async_sessionmaker
+from fastapi import Depends, FastAPI
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.database import get_db
+from app.deps import get_current_user
 from app.models.program import Program
 from app.models.user import User
 from app.models.workout import Workout, WorkoutSet
+from app.routers import workouts
 from app.services import scheduler, workout_service
 from app.services.workout_service import _rollback_program_cursor_for_deleted_workout
 from tests.test_workout_customization import database as database
@@ -77,6 +82,52 @@ async def test_only_deleting_a_completed_workout_rewinds_the_latest_profile(data
         owner.goals["active_program_workouts_in_phase"],
     ) == expected
     assert scheduler.workout_schedule_settings(owner.goals) == newest_schedule
+
+
+@pytest.mark.asyncio
+async def test_repeating_delete_does_not_rewind_program_twice(database):
+    session, owner, other, program, *_ = database
+    program.structure = ppl6_program(program.id).structure
+    owner.goals = {"active_program_id": str(program.id), "active_program_next_day": 2}
+    workout = Workout(
+        user_id=owner.id, program_id=program.id, status="completed",
+        scheduled_date=date(2026, 10, 19), plan={"day_index": 1, "week_phase": "medium"},
+    )
+    session.add(workout)
+    await session.commit()
+    owner_id = owner.id
+    factory = async_sessionmaker(session.bind, expire_on_commit=False)
+
+    async def request_session():
+        async with factory() as client_session:
+            yield client_session
+
+    async def request_user(client_session: AsyncSession = Depends(get_db)):
+        return await client_session.get(User, owner_id)
+
+    app = FastAPI()
+    app.include_router(workouts.router)
+    app.dependency_overrides[get_db] = request_session
+    app.dependency_overrides[get_current_user] = request_user
+    path = f"/workouts/{workout.id}"
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        assert (await client.delete(path)).status_code == 204
+        await session.refresh(owner, attribute_names=["goals"])
+        await session.refresh(workout, attribute_names=["is_deleted", "updated_at"])
+        assert workout.is_deleted and owner.goals["active_program_next_day"] == 1
+        deleted_at = workout.updated_at
+
+        owner.goals = {**owner.goals, "active_program_next_day": 3}
+        await session.commit()
+        assert (await client.delete(path)).status_code == 204
+        assert (await client.delete(f"/workouts/{uuid4()}")).status_code == 404
+        owner_id = other.id
+        assert (await client.delete(path)).status_code == 404
+
+    await session.refresh(owner, attribute_names=["goals"])
+    await session.refresh(workout, attribute_names=["updated_at"])
+    assert owner.goals["active_program_next_day"] == 3
+    assert workout.updated_at == deleted_at
 
 
 @pytest.mark.asyncio
