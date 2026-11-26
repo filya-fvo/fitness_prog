@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -34,12 +35,28 @@ async def save_for_day(
     day: date,
     body: DailyMetricUpdate,
 ) -> DailyMetric:
-    row = await get_for_day(session, user, day)
+    # The user row exists even for the first check-in, and account merge locks it too.
+    owner_id = await session.scalar(
+        select(User.id)
+        .where(User.id == user.id, User.is_deleted.is_(False))
+        .with_for_update()
+    )
+    if owner_id is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Аккаунт недоступен")
+
+    row = await session.scalar(
+        select(DailyMetric)
+        .where(DailyMetric.user_id == owner_id, DailyMetric.date == day)
+        .execution_options(populate_existing=True)
+    )
     if row is None:
-        row = DailyMetric(user_id=user.id, date=day, sources={})
+        row = DailyMetric(user_id=owner_id, date=day, sources={})
         session.add(row)
 
-    sources = dict(row.sources or {})
+    sources = {} if row.is_deleted else dict(row.sources or {})
+    if row.is_deleted:
+        for field in METRIC_FIELDS:
+            setattr(row, field, None)
     for field in METRIC_FIELDS:
         if field not in body.model_fields_set:
             continue
@@ -50,8 +67,9 @@ async def save_for_day(
             sources[field] = "manual"
     row.sources = sources
     row.is_deleted = False
-    await session.commit()
+    await session.flush()
     await session.refresh(row)
+    await session.commit()
     return row
 
 

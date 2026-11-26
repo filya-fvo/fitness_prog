@@ -11,7 +11,9 @@ from app.main import app
 from app.models.user import User
 from app.routers.admin import admin_clear_user_data, admin_reset_user
 from app.schemas.admin import AdminClearRequest, AdminUserBulkExportRequest
-from app.services.admin_users import _clear_measurements, display_name, to_admin_row
+from sqlalchemy.dialects.postgresql import dialect
+
+from app.services.admin_users import _clear_measurements, _delete_user_owned_rows, display_name, to_admin_row
 
 
 def test_display_name_prefers_last_first() -> None:
@@ -149,3 +151,18 @@ async def test_full_clear_requires_second_confirmation() -> None:
             SimpleNamespace(),  # type: ignore[arg-type]
         )
     assert exc_info.value.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_full_wipe_locks_the_user_before_removing_diary_rows() -> None:
+    statements = []
+
+    async def execute(statement):
+        statements.append(str(statement.compile(dialect=dialect())))
+        return SimpleNamespace(rowcount=0, scalars=lambda: SimpleNamespace(all=lambda: []))
+
+    await _delete_user_owned_rows(SimpleNamespace(execute=execute), uuid4())  # type: ignore[arg-type]
+
+    assert statements[0].startswith("SELECT users.id")
+    assert statements[0].endswith("FOR UPDATE")
+    assert any(statement.startswith("DELETE FROM daily_metrics") for statement in statements[1:])

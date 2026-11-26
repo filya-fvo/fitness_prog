@@ -182,6 +182,8 @@ async def get_user_or_404(session: AsyncSession, user_id: uuid.UUID) -> User:
 
 async def _delete_user_owned_rows(session: AsyncSession, user_id: uuid.UUID) -> dict[str, int]:
     """Hard-delete user-owned rows (keep catalog tables)."""
+    # Keep the same owner-then-diary lock order as check-in writes and account merge.
+    await session.execute(select(User.id).where(User.id == user_id).with_for_update())
     stats: dict[str, int] = {}
 
     w_ids = list(
