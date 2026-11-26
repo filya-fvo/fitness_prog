@@ -119,6 +119,31 @@ describe("habit history clearing", () => {
     expect(getHabitDay("2026-08-10", "user-b").waterMl).toBe(0);
   });
 
+  it("keeps the old pending check-in when the merged cache cannot be written", () => {
+    const date = "2026-08-10";
+    saveHabitDay({
+      ...getHabitDay(date, "old-user"),
+      steps: 6500,
+      metricsPending: true,
+      metricsRevision: "offline-edit",
+    }, "old-user");
+    const setItem = localStorage.setItem;
+    localStorage.setItem = (key, value) => {
+      if (key === "fitness_habits_v1:new-user") throw new Error("Storage quota");
+      setItem(key, value);
+    };
+    expect(() => adoptHabitHistory("old-user", "new-user")).toThrow("Не удалось перенести дневные показатели");
+    expect(getHabitDay(date, "old-user")).toMatchObject({ steps: 6500, metricsPending: true });
+    expect(getHabitDay(date, "new-user").steps).toBeNull();
+
+    localStorage.setItem = setItem;
+    adoptHabitHistory("old-user", "new-user");
+    expect(getHabitDay(date, "old-user").steps).toBeNull();
+    expect(getHabitDay(date, "new-user")).toMatchObject({
+      steps: 6500, metricsPending: true, metricsRevision: "offline-edit",
+    });
+  });
+
   it("moves an old account cache after account merge", () => {
     addWater(500, "2026-08-10", "old-user");
 

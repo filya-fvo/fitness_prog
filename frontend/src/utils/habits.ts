@@ -219,7 +219,9 @@ export function adoptHabitHistory(oldUserId: string, newUserId: string): void {
   const oldStore = readStore(oldUserId);
   if (!Object.keys(oldStore).length) return;
   const targetStore = readStore(newUserId);
-  writeStore({ ...oldStore, ...targetStore }, newUserId);
+  if (!writeStore({ ...oldStore, ...targetStore }, newUserId)) {
+    throw new Error("Не удалось перенести дневные показатели");
+  }
   localStorage.removeItem(ownerKey(oldUserId));
 }
 
