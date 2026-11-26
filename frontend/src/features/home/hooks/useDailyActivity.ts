@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getStoredToken } from "@/api/client";
-import { fetchDailyMetrics, saveDailyMetrics } from "@/api/dailyMetrics";
+import { fetchDailyMetrics } from "@/api/dailyMetrics";
 import { fetchWaterLog, saveWaterLog } from "@/api/notifications";
 import { trackEvent } from "@/lib/analytics";
 import { syncCheckin } from "@/lib/checkinSync";
@@ -112,29 +112,22 @@ export function useDailyActivity(date?: string): DailyActivity {
         if (cancelled) return;
         if (water.daily_target_ml != null) setWaterTargetMl(water.daily_target_ml);
         const latest = getHabitDay(selectedDate, ownerUserId);
-        const keepLocalMetrics = local.metricsPending || latest.metricsPending || local.metricsRevision !== latest.metricsRevision;
+        // A missing server row may still have a legacy device-only check-in.
+        const keepLegacyMetrics = metrics.id === null && latest.metricsRevision === undefined;
+        const keepLocalMetrics = local.metricsPending || latest.metricsPending
+          || local.metricsRevision !== latest.metricsRevision || keepLegacyMetrics;
+        const serverSleepHours = metrics.sleep_minutes == null ? null : metrics.sleep_minutes / 60;
         const merged: HabitDay = {
           ...latest,
           waterMl: latest.waterPending ? latest.waterMl : Number(water.ml) || 0,
-          sleepHours: keepLocalMetrics || metrics.sleep_minutes == null ? latest.sleepHours : metrics.sleep_minutes / 60,
-          steps: keepLocalMetrics ? latest.steps : metrics.steps ?? latest.steps ?? null,
-          activeMinutes: keepLocalMetrics ? latest.activeMinutes : metrics.active_minutes ?? latest.activeMinutes ?? null,
+          sleepHours: keepLocalMetrics ? latest.sleepHours : serverSleepHours,
+          steps: keepLocalMetrics ? latest.steps : metrics.steps ?? null,
+          activeMinutes: keepLocalMetrics ? latest.activeMinutes : metrics.active_minutes ?? null,
         };
         setDay(cacheHabitDay(merged, ownerUserId));
         setSleep(valueOrEmpty(merged.sleepHours));
         setSteps(valueOrEmpty(merged.steps));
         setActiveMinutes(valueOrEmpty(merged.activeMinutes));
-        const hasOfflineMetrics =
-          (metrics.sleep_minutes == null && local.sleepHours != null) ||
-          (metrics.steps == null && local.steps != null) ||
-          (metrics.active_minutes == null && local.activeMinutes != null);
-        if (hasOfflineMetrics && !keepLocalMetrics && useUserStore.getState().user?.id === ownerUserId) {
-          void saveDailyMetrics({
-            sleepMinutes: metrics.sleep_minutes == null && merged.sleepHours != null ? Math.round(merged.sleepHours * 60) : undefined,
-            steps: metrics.steps == null ? merged.steps ?? undefined : undefined,
-            activeMinutes: metrics.active_minutes == null ? merged.activeMinutes ?? undefined : undefined,
-          }, selectedDate).catch(() => null);
-        }
         if (merged.waterPending) syncPendingWater(selectedDate);
       })
       .catch(() => null)

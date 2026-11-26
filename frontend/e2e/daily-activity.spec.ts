@@ -2,6 +2,46 @@ import { acceptedLegalStatus } from "./legal-fixture";
 import { expect, test } from "@playwright/test";
 
 const USER_ID = "89999999-9999-4999-8999-999999999999";
+const METRICS_ID = "89999999-9999-4999-8999-999999999998";
+
+test("opening a cached check-in respects metrics cleared on another device", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("fitness_jwt", "cleared-activity-e2e"));
+  await page.route("**/users/me", route => route.fulfill({ json: {
+    legal_status: acceptedLegalStatus(USER_ID), id: USER_ID, username: "checkin-qa", telegram_id: null, auth_email: null,
+    anthropometry: {}, goals: { onboarding_completed: true }, subscription_status: "free", stars_balance: 0,
+    onboarding_completed: true,
+  } }));
+  await page.route("**/notifications/water**", route => route.fulfill({ json: {
+    date: new URL(route.request().url()).searchParams.get("date"), ml: 750, daily_target_ml: 2500,
+  } }));
+  let clearedOnOtherDevice = false;
+  const writes: unknown[] = [];
+  await page.route("**/metrics/daily**", route => {
+    const date = new URL(route.request().url()).searchParams.get("date");
+    if (route.request().method() === "PUT") writes.push(route.request().postDataJSON());
+    return route.fulfill({ json: {
+      id: METRICS_ID, date, steps: clearedOnOtherDevice ? null : 8000,
+      sleep_minutes: clearedOnOtherDevice ? null : 420, active_minutes: clearedOnOtherDevice ? null : 30,
+      sources: {},
+    } });
+  });
+
+  await page.goto("/activity");
+  const steps = page.getByRole("region", { name: "Шаги" }).getByRole("textbox", { name: "Шаги" });
+  const sleep = page.getByRole("region", { name: "Сон" }).getByLabel("Сон, часов");
+  await expect(steps).toHaveValue("8000");
+  await expect(sleep).toHaveValue("7");
+
+  clearedOnOtherDevice = true;
+  const refreshed = page.waitForResponse(response => response.url().includes("/metrics/daily") && response.request().method() === "GET");
+  await page.reload();
+  await refreshed;
+  await expect(steps).toHaveValue("");
+  await expect(sleep).toHaveValue("");
+  await page.getByText("Дополнительно").click();
+  await expect(page.getByLabel("Активность, минут")).toHaveValue("");
+  expect(writes).toEqual([]);
+});
 
 test("an offline correction to an existing check-in survives reload and is synced", async ({ page, context }) => {
   await page.addInitScript(() => localStorage.setItem("fitness_jwt", "offline-activity-e2e"));
