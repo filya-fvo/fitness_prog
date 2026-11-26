@@ -18,6 +18,7 @@ it("shows real diary values and leaves missing measurements empty", () => {
   expect(markup).toContain("3 из 4");
   expect(markup).toContain("Нет данных");
   expect(markup).toContain("Добавьте замер");
+  expect(markup.match(/href="\/measurements"/g)).toHaveLength(1);
   expect(markup).toContain("Поддержание формы");
   expect(markup).toContain('href="/"');
 });

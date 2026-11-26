@@ -45,7 +45,7 @@ export function ExerciseHubDiscovery({ catalog, history }: { catalog: Exercise[]
         <section aria-labelledby="hub-popular-title">
           <div className="mb-2 flex items-center justify-between">
             <h2 id="hub-popular-title" className="text-sm font-semibold">Популярные упражнения</h2>
-            <Link to="/workouts" className="text-xs text-tg-link">Все →</Link>
+            {!availableGroups.length ? <Link to="/workouts" className="text-xs text-tg-link">Все →</Link> : null}
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
             {popular.map((exercise) => (

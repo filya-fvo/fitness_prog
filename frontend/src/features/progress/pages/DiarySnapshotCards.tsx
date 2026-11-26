@@ -76,7 +76,7 @@ export function DiarySnapshotCards({ regularity, week, dailyMetrics, measurement
     </section>
 
     <section className="app-card app-card-neutral p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-bold">Вес и замеры</h2><Link to="/measurements" className="flex min-h-11 items-center text-xs text-tg-link">Все ›</Link></div>
+      <h2 className="flex min-h-11 items-center text-sm font-bold">Вес и замеры</h2>
       <div className="grid grid-cols-2 gap-2">
         <div className="relative min-w-0 app-metric overflow-hidden p-2.5"><p className="relative text-[10px] text-tg-hint">Вес</p><p className="relative mt-1 text-lg font-bold tabular-nums">{weight?.latest_value == null ? "—" : `${String(weight.latest_value).replace(".", ",")} кг`}</p><p className="relative text-[10px] text-tg-hint">{weight?.latest_value == null ? "Добавьте замер" : weight.delta == null ? "Нет сравнения" : `${weight.delta > 0 ? "+" : ""}${String(weight.delta).replace(".", ",")} кг за ${measurementMonths} мес.`}</p></div>
         <Link to="/measurements" className="flex min-h-[82px] flex-col justify-center app-metric p-2.5"><svg viewBox="0 0 24 32" className="h-7 w-6 fill-none stroke-[var(--app-info)]" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="4" r="2.5"/><path d="M8 9c-2 1-3 3-3 6l2 2 2-2-1-3 1 7-1 10h3l1-8 1 8h3l-1-10 1-7-1 3 2 2 2-2c0-3-1-5-3-6z"/></svg><span className="text-[10px] text-tg-hint">Замеры</span><span className="text-xs font-semibold text-tg-link">{measureCount ? `${measureCount} ${measureCount === 1 ? "показатель" : measureCount < 5 ? "показателя" : "показателей"}` : "Добавить"} →</span></Link>
