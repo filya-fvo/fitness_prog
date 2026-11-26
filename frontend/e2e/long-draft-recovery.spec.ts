@@ -250,6 +250,118 @@ test("profile body draft survives navigation and reload", async ({ page }) => {
   await expect(page.getByLabel("Рост, см", { exact: true })).toHaveValue("185");
 });
 
+for (const offline of [false, true]) {
+  test(`saving profile height preserves newer schedule and program progress ${offline ? "after offline replay" : "online"}`, async ({ page, context }) => {
+    await setup(page);
+    const activeProgram = "33333333-3333-4333-8333-333333333333";
+    const newerProgram = "44444444-4444-4444-8444-444444444444";
+    let anthropometry = { sex: "male", height_cm: 180, age: 30 };
+    let goals = {
+      onboarding_completed: true, primary_goal: "maintain",
+      active_program_id: activeProgram, active_program_next_day: 1,
+      workout_schedule: { days: [1, 3] }, notification_settings: { workouts: { enabled: true } },
+    };
+    await page.route("**/users/me", async (route) => {
+      if (route.request().method() === "PUT") {
+        const patch = route.request().postDataJSON();
+        anthropometry = { ...anthropometry, ...patch.anthropometry };
+        goals = { ...goals, ...patch.goals };
+      }
+      return route.fulfill({ json: {
+        id: USER, anthropometry, goals, subscription_status: "free", onboarding_completed: true,
+        legal_status: acceptedLegalStatus(USER),
+      } });
+    });
+    await page.goto("/profile/settings");
+    const height = page.getByLabel("Рост, см", { exact: true });
+    await expect(height).toHaveValue("180");
+    goals = {
+      ...goals, active_program_id: newerProgram, active_program_next_day: 2,
+      workout_schedule: { days: [2, 5] }, notification_settings: { workouts: { enabled: false } },
+    };
+    if (offline) await context.setOffline(true);
+    try {
+      await height.fill("185");
+      await page.getByRole("button", { name: "Сохранить тело и калории" }).click();
+      await expect(page.getByText("Профиль сохранён.", { exact: true })).toBeVisible();
+    } finally {
+      if (offline) await context.setOffline(false);
+    }
+    await expect.poll(() => anthropometry.height_cm).toBe(185);
+    expect(goals).toMatchObject({
+      active_program_id: newerProgram, active_program_next_day: 2,
+      workout_schedule: { days: [2, 5] }, notification_settings: { workouts: { enabled: false } },
+    });
+  });
+}
+
+test("removing the active program sends the selection without resaving stale goals", async ({ page }) => {
+  await setup(page);
+  let program: string | null = CAMPAIGN;
+  let trainingDays = 3;
+  let savedPatch: unknown;
+  await page.route("**/users/me", async (route) => {
+    if (route.request().method() === "PUT") {
+      savedPatch = route.request().postDataJSON();
+      program = (savedPatch as { goals: { active_program_id: string | null } }).goals.active_program_id;
+    }
+    return route.fulfill({ json: {
+      id: USER, anthropometry: { sex: "male" },
+      goals: {
+        onboarding_completed: true, active_program_id: program, days_per_week: trainingDays,
+        notification_settings: { workouts: { enabled: false } },
+      },
+      subscription_status: "free", onboarding_completed: true, legal_status: acceptedLegalStatus(USER),
+    } });
+  });
+  await page.goto("/profile/settings?section=program");
+  await page.getByRole("button", { name: "Без фиксированной программы" }).click();
+  trainingDays = 4;
+  await page.getByRole("button", { name: "Сохранить: без программы" }).click();
+  await expect(page.getByText("Активная программа сброшена")).toBeVisible();
+  expect(savedPatch).toEqual({ goals: { active_program_id: null } });
+  await page.getByRole("button", { name: "Тело и цели" }).click();
+  await expect(page.getByRole("spinbutton", { name: "Дней тренировок в неделю" })).toHaveValue("4");
+});
+
+test("saving profile height retains an independent queued preference", async ({ page }) => {
+  await setup(page);
+  let anthropometry = { sex: "male", height_cm: 180, age: 30 };
+  let goals = { onboarding_completed: true, primary_goal: "maintain", auto_advance_exercises: true };
+  let failFirstSave = true;
+  let rejectBody = true;
+  await page.route("**/users/me", async (route) => {
+    if (route.request().method() === "PUT") {
+      if (failFirstSave) {
+        failFirstSave = false;
+        return route.fulfill({ status: 503, json: { detail: "Unavailable" } });
+      }
+      const patch = route.request().postDataJSON();
+      if (rejectBody && patch.anthropometry) {
+        return route.fulfill({ status: 422, json: { detail: "Invalid profile" } });
+      }
+      anthropometry = { ...anthropometry, ...patch.anthropometry };
+      goals = { ...goals, ...patch.goals };
+    }
+    return route.fulfill({ json: {
+      id: USER, anthropometry, goals, subscription_status: "free", onboarding_completed: true,
+      legal_status: acceptedLegalStatus(USER),
+    } });
+  });
+  await page.goto("/profile/settings");
+  await page.getByRole("switch", { name: "Автопереход между упражнениями" }).click();
+  await expect(page.getByText("Настройка автоперехода сохранена на устройстве и синхронизируется.")).toBeVisible();
+  await page.getByLabel("Рост, см", { exact: true }).fill("185");
+  await page.getByRole("button", { name: "Сохранить тело и калории" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Не удалось обработать введённые данные.");
+  expect(anthropometry.height_cm).toBe(180);
+  await expect(page.getByLabel("Рост, см", { exact: true })).toHaveValue("185");
+  await expect.poll(() => goals.auto_advance_exercises).toBe(false);
+  rejectBody = false;
+  await page.getByRole("button", { name: "Сохранить тело и калории" }).click();
+  await expect.poll(() => anthropometry.height_cm).toBe(185);
+});
+
 test("profile existing validation explains all invalid fields and focuses the first", async ({ page }) => {
   await setup(page);
   await page.goto("/profile/settings");

@@ -28,7 +28,7 @@ import { fetchMyProfile, updateMyProfile } from "@/api/users";
 import { Header } from "@/components/layout/Header";
 import { DecimalInput } from "@/components/DecimalInput";
 import { CollapsibleFilterPanel } from "@/components/ui/CollapsibleFilterPanel";
-import { clearQueuedProfileUpdate, enqueueProfileUpdate } from "@/db/syncQueue";
+import { enqueueProfileUpdate, flushSyncQueue, hasQueuedProfileUpdate } from "@/db/syncQueue";
 import { CycleTrainingSettings } from "@/features/profile/components/CycleTrainingSettings";
 import { LinkEmailCard } from "@/features/profile/components/LinkEmailCard";
 import { ExerciseDetailModal } from "@/features/workout/components/ExerciseDetailModal";
@@ -59,7 +59,6 @@ import { hasPlus, plusValidUntilText } from "@/features/subscription/subscriptio
 import { compareProgramToProfile, programMismatchSummary } from "@/utils/programCompatibility";
 import { confirmAction } from "@/lib/telegram";
 import { resolveAutoAdvanceSetting } from "@/utils/workoutSession";
-import { programSelectionGoalsPatch } from "@/utils/programProgress";
 import { useRecoverableDraft } from "@/hooks/useRecoverableDraft";
 import { DraftRecoveryNotice } from "@/components/ui/DraftRecoveryNotice";
 import { useProfileValidation } from "@/features/profile/hooks/useProfileValidation";
@@ -472,20 +471,17 @@ setAuthEmail(p.auth_email ?? null);
             // Persist quietly so home/recommendations use it immediately
             if (isOnline() && getStoredToken()) {
               try {
-                await updateMyProfile({
+                const saved = await updateMyProfile({
                   goals: {
-                    ...g,
-                    ...programSelectionGoalsPatch(g, rec[0].id),
+                    active_program_id: rec[0].id,
                     recommended_program_id: rec[0].id,
                     recommended_program_at: new Date().toISOString(),
                   },
                 });
-                setProfileGoalsKeep((prev) => ({
-                  ...prev,
-                  ...g,
-                  ...programSelectionGoalsPatch(g, rec[0].id),
-                  recommended_program_id: rec[0].id,
-                }));
+                if (!cancelled) {
+                  setProfileGoalsKeep(saved.goals);
+                  setDaysPerWeek(numOrEmpty(saved.goals.days_per_week || 3));
+                }
               } catch {
                 // keep local selection; user can save manually
               }
@@ -548,6 +544,9 @@ setAuthEmail(p.auth_email ?? null);
 
   const activeProgram = programs.find((p) => p.id === activeProgramId) || null;
   const savedProgramId = String(profileGoalsKeep.active_program_id || "");
+  const trainingDays = Number(daysPerWeek) || 3;
+  const trainingDaysPatch = trainingDays === (Number(profileGoalsKeep.days_per_week) || 3)
+    ? {} : { days_per_week: trainingDays };
   const unusedCatalog = catalog.filter((c) => !stack.some((s) => s.key === c.key && !s.custom));
 
   const recommendedPrograms = useMemo(
@@ -659,36 +658,33 @@ setAuthEmail(p.auth_email ?? null);
         activity_level: activity,
       };
       const goals = {
-        ...profileGoalsKeep,
         primary_goal: primaryGoal,
         activity_level: activity,
         calorie_adjustment_pct: Number(adjPct),
         manual_calorie_target: sex === "unspecified" ? manualTargetNum : null,
         target_weight_kg: targetWeightNum,
-        days_per_week: Number(daysPerWeek) || 3,
-        ...(activeProgramId
-          ? programSelectionGoalsPatch(profileGoalsKeep, activeProgramId)
-          : { active_program_id: null }),
+        ...trainingDaysPatch,
+        ...(activeProgramId !== savedProgramId ? { active_program_id: activeProgramId || null } : {}),
         sex,
+        limitations: profileGoalsKeep.limitations,
         cycle_training_enabled:
           sex === "male" ? false : profileGoalsKeep.cycle_training_enabled === true,
-        auto_advance_exercises: autoAdvanceExercises,
       };
-      if (isOnline() && getStoredToken()) {
+      const owner = storeUser?.id;
+      const canSend = isOnline() && Boolean(getStoredToken());
+      if (canSend && owner && await hasQueuedProfileUpdate(owner)) {
+        await flushSyncQueue(owner);
+        if (await hasQueuedProfileUpdate(owner)) {
+          throw new Error("Не удалось отправить ожидающие изменения профиля. Повторите сохранение.");
+        }
+      }
+      if (useUserStore.getState().user?.id !== owner) throw new Error("Аккаунт изменился");
+      if (canSend) {
         await updateMyProfile({ anthropometry, goals });
-        await clearQueuedProfileUpdate();
       } else {
         await enqueueProfileUpdate({ anthropometry, goals });
       }
-      try {
-        localStorage.setItem(
-          "fitness_auto_advance_exercises",
-          autoAdvanceExercises ? "1" : "0",
-        );
-      } catch {
-        // The queued/server profile remains authoritative when storage is unavailable.
-      }
-      setProfileGoalsKeep(goals);
+      setProfileGoalsKeep((current) => ({ ...current, ...goals }));
       bodyDraft.clear();
       programDraft.clear();
       setOk("Профиль сохранён.");
@@ -710,21 +706,15 @@ setAuthEmail(p.auth_email ?? null);
     setError(null);
     setOk(null);
     try {
-      const programPatch = activeProgramId
-        ? programSelectionGoalsPatch(profileGoalsKeep, activeProgramId)
-        : { active_program_id: null };
-      await updateMyProfile({
-        goals: {
-          ...profileGoalsKeep,
-          ...programPatch,
-          days_per_week: Number(daysPerWeek) || 3,
-        },
-      });
-      setProfileGoalsKeep((prev) => ({
-        ...prev,
-        ...programPatch,
-        days_per_week: Number(daysPerWeek) || 3,
+      const goals = { active_program_id: activeProgramId || null, ...trainingDaysPatch };
+      const saved = await updateMyProfile({ goals });
+      setProfileGoalsKeep((current) => ({
+        ...current,
+        active_program_id: saved.goals.active_program_id,
+        days_per_week: saved.goals.days_per_week,
       }));
+      setDaysPerWeek((current) => current === daysPerWeek
+        ? numOrEmpty(saved.goals.days_per_week || 3) : current);
       setAutoAssignedProgram(false);
       setOk(
         activeProgram

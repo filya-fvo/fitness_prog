@@ -625,6 +625,13 @@ export function startSyncListeners(ownerUserId: string): () => void {
   };
 }
 
+export async function hasQueuedProfileUpdate(ownerUserId: string): Promise<boolean> {
+  return Boolean(await db.syncQueue
+    .where("ownerUserId").equals(ownerUserId)
+    .and((item) => item.type === "update_profile")
+    .first());
+}
+
 export async function enqueueProfileUpdate(input: ProfileUpdatePayload): Promise<void> {
   const ownerUserId = requireOwnerUserId();
   const existing = await db.syncQueue
