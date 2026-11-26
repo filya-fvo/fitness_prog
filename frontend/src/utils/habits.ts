@@ -116,15 +116,16 @@ function readStore(ownerUserId?: string | null): Store {
   }
 }
 
-function writeStore(s: Store, ownerUserId?: string | null) {
+function writeStore(s: Store, ownerUserId?: string | null): boolean {
   try {
     localStorage.setItem(ownerKey(ownerUserId), JSON.stringify(s));
-    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("fitness:habits-updated", {
-      detail: { owner: ownerUserId ?? null },
-    }));
   } catch {
-    /* quota */
+    return false;
   }
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("fitness:habits-updated", {
+    detail: { owner: ownerUserId ?? null },
+  }));
+  return true;
 }
 
 export function getHabitDay(
@@ -167,11 +168,16 @@ export function cacheHabitDay(day: HabitDay, ownerUserId?: string | null): Habit
   return next;
 }
 
-export function saveHabitDay(day: HabitDay, ownerUserId?: string | null): HabitDay {
+export function saveHabitDay(
+  day: HabitDay,
+  ownerUserId?: string | null,
+  options?: { requireStorage: boolean },
+): HabitDay {
   const s = readStore(ownerUserId);
   const next = { ...day, checkedIn: true };
   s[day.date] = next;
-  writeStore(s, ownerUserId);
+  const saved = writeStore(s, ownerUserId);
+  if (!saved && options?.requireStorage) throw new Error("Не удалось записать отметку в локальное хранилище");
   return next;
 }
 

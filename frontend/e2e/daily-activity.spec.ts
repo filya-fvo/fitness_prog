@@ -77,6 +77,52 @@ test("an offline correction to an existing check-in survives reload and is synce
   await expect(steps).toHaveValue("6500");
 });
 
+test("a rejected local check-in write keeps the edit and reports the save failure", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("fitness_jwt", "failed-activity-e2e"));
+  await page.route("**/users/me", route => route.fulfill({ json: {
+    legal_status: acceptedLegalStatus(USER_ID), id: USER_ID, username: "checkin-qa", telegram_id: null, auth_email: null,
+    anthropometry: {}, goals: { onboarding_completed: true }, subscription_status: "free", stars_balance: 0,
+    onboarding_completed: true,
+  } }));
+  await page.route("**/notifications/water**", route => route.fulfill({ json: {
+    date: new URL(route.request().url()).searchParams.get("date"), ml: 750, daily_target_ml: 2500,
+  } }));
+  const writes: unknown[] = [];
+  await page.route("**/metrics/daily**", route => {
+    const date = new URL(route.request().url()).searchParams.get("date");
+    if (route.request().method() === "PUT") writes.push(route.request().postDataJSON());
+    return route.fulfill({ json: {
+      id: METRICS_ID, date, steps: 5000, sleep_minutes: 420, active_minutes: 30, sources: {},
+    } });
+  });
+  await page.goto("/activity");
+  const steps = page.getByRole("region", { name: "Шаги" }).getByRole("textbox", { name: "Шаги" });
+  await expect(steps).toHaveValue("5000");
+  const restoreStorage = await page.evaluateHandle(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (this === localStorage && key.startsWith("fitness_habits_v1:")) {
+        throw new DOMException("Test storage quota", "QuotaExceededError");
+      }
+      setItem.call(this, key, value);
+    };
+    return () => { Storage.prototype.setItem = setItem; };
+  });
+  await steps.fill("6500");
+  const save = page.getByRole("button", { name: "Сохранить показатели", exact: true });
+  await save.click();
+
+  await expect(page.getByText("Не удалось сохранить показатели на устройстве")).toBeVisible();
+  await expect(page.getByText("Показатели сохранены", { exact: true })).toHaveCount(0);
+  await expect(steps).toHaveValue("6500");
+  expect(writes).toEqual([]);
+
+  await restoreStorage.evaluate(restore => restore());
+  await save.click();
+  await expect(page.getByText("Показатели сохранены", { exact: true })).toBeVisible();
+  expect(writes).toMatchObject([{ steps: 6500 }]);
+});
+
 test("home activity cards open the dated activity page with direct controls", async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 });
   await page.clock.install({ time: new Date("2026-09-07T12:00:00+03:00") });

@@ -155,14 +155,20 @@ export function useDailyActivity(date?: string): DailyActivity {
       toast("Проверьте введённые значения", "error");
       return;
     }
-    const next = saveHabitDay({
-      ...getHabitDay(selectedDate, ownerUserId),
-      sleepHours,
-      steps: stepsValue == null ? null : Math.round(stepsValue),
-      activeMinutes: activeValue == null ? null : Math.round(activeValue),
-      metricsPending: Boolean(ownerUserId),
-      metricsRevision: ownerUserId ? crypto.randomUUID() : undefined,
-    }, ownerUserId);
+    let next: HabitDay;
+    try {
+      next = saveHabitDay({
+        ...getHabitDay(selectedDate, ownerUserId),
+        sleepHours,
+        steps: stepsValue == null ? null : Math.round(stepsValue),
+        activeMinutes: activeValue == null ? null : Math.round(activeValue),
+        metricsPending: Boolean(ownerUserId),
+        metricsRevision: ownerUserId ? crypto.randomUUID() : undefined,
+      }, ownerUserId, { requireStorage: true });
+    } catch {
+      toast("Не удалось сохранить показатели на устройстве", "error");
+      return;
+    }
     setDay(next);
     setSaving(true);
     try {
