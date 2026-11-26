@@ -89,9 +89,8 @@ for (const [width, theme] of [[320, "light"], [393, "light"], [393, "dark"]] as 
     expect(await banner.evaluate((node) => getComputedStyle(node).backgroundImage)).toContain("training-programs-hero.webp");
 
     await page.goto("/train");
-    const muscleGroups = page.getByRole("region", { name: "Фильтр по группам мышц" });
     const popular = page.getByRole("region", { name: "Популярные упражнения" });
-    await expect(muscleGroups.or(popular).locator('a[href="/workouts"]')).toHaveCount(1);
+    await expect(page.locator('a[href="/workouts"]')).toHaveCount(1);
     await expect(popular.getByRole("link")).toHaveCount(2);
     await expect(page.getByRole("link", { name: "Пресс", exact: true })).toBeVisible();
     const firstCard = popular.getByRole("link").first();
