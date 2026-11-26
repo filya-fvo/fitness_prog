@@ -191,7 +191,7 @@ async def test_completion_advances_or_repairs_program_cursor(monkeypatch, initia
 
     monkeypatch.setattr(workout_service, "_get_workout_for_user", fake_get)
     session = AsyncMock()
-    session.scalar = AsyncMock(side_effect=[four_day_program(program_id), workout_id])
+    session.scalar = AsyncMock(side_effect=[workout, four_day_program(program_id), workout_id])
 
     result = await workout_service.complete_workout(
         session,
@@ -236,7 +236,7 @@ async def test_completion_wraps_program_and_phase(monkeypatch) -> None:
 
     monkeypatch.setattr(workout_service, "_get_workout_for_user", fake_get)
     session = AsyncMock()
-    session.scalar = AsyncMock(side_effect=[four_day_program(program_id), workout_id])
+    session.scalar = AsyncMock(side_effect=[workout, four_day_program(program_id), workout_id])
 
     await workout_service.complete_workout(
         session,
@@ -288,6 +288,8 @@ async def test_completion_flushes_before_latest_completed_guard(monkeypatch) -> 
 
     async def scalar_after_flush(*_args, **_kwargs):
         if session.scalar.await_count == 1:
+            return workout
+        if session.scalar.await_count == 2:
             return four_day_program(program_id)
         return workout_id if flushed else uuid4()
 

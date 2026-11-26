@@ -803,9 +803,11 @@ async def complete_workout(
     data: WorkoutCompleteRequest,
 ) -> Workout:
     workout = await _get_workout_for_user(session, workout_id=workout_id, user_id=user.id)
-    if (workout.plan or {}).get("execution_version") == 2:
-        await session.execute(select(User.id).where(User.id == user.id).with_for_update())
+    if workout.program_id is not None or (workout.plan or {}).get("execution_version") == 2:
+        # Authentication may have loaded goals before another device saved settings.
+        await session.refresh(user, attribute_names=["goals"], with_for_update=True)
         workout = await workout_execution.lock_workout(session, workout.id, user.id)
+    if (workout.plan or {}).get("execution_version") == 2:
         workout_execution.require_execution_version(workout.plan, data.execution_version)
         require_active_plan_revision(workout.plan, data.active_plan_revision)
     if workout.status == "completed":

@@ -1,7 +1,7 @@
 """Concurrent program starts against an isolated PostgreSQL schema."""
 
 import asyncio
-from datetime import date
+from datetime import date, time
 from pathlib import Path
 from uuid import uuid4
 
@@ -15,8 +15,8 @@ from app.core.database import Base
 from app.models.user import User
 from app.models.workout import Workout
 from app.schemas.android_sync import Operation
-from app.schemas.workout import WorkoutCreate
-from app.services import workout_service
+from app.schemas.workout import WorkoutCompleteRequest, WorkoutCreate
+from app.services import scheduler, workout_service
 from app.services.android_sync import service as android_sync
 from app.services.android_sync.prepared_start import canonical_prepared_start
 from tests.test_workout_customization import database as database
@@ -102,6 +102,40 @@ async def test_online_start_reuses_a_deferred_start_and_offline_retry_keeps_its_
     )
     replay = await workout_service.create_workout(session, owner, payload)
     assert created.id == online.id == replay.id
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("execution_version", [1, 2], ids=["legacy", "structured"])
+async def test_completion_preserves_schedule_committed_after_authentication(database, execution_version):
+    session, owner, _, program, *_ = database
+    day = program.structure["schedule"][0]
+    program.structure = {"schedule": [day, {**day, "day_index": 2}]}
+    owner.goals = {"active_program_id": str(program.id), "active_program_next_day": 1}
+    workout = Workout(
+        user_id=owner.id, program_id=program.id, scheduled_date=date(2026, 10, 19),
+        plan={"execution_version": execution_version, "day_index": 1, "week_phase": "medium"},
+    )
+    session.add(workout)
+    await session.commit()
+
+    factory = async_sessionmaker(session.bind, expire_on_commit=False)
+    async with factory() as completion, factory() as settings:
+        stale_owner = await completion.get(User, owner.id)
+        assert stale_owner is not None and "workout_schedule" not in stale_owner.goals
+        settings_owner = await settings.get(User, owner.id)
+        assert settings_owner is not None
+        newest_schedule = await scheduler.update_workout_schedule_settings(
+            settings, settings_owner, days={1, 4}, start_time=time(19, 30),
+        )
+        completed = await workout_service.complete_workout(
+            completion, stale_owner, workout.id,
+            WorkoutCompleteRequest(execution_version=execution_version if execution_version == 2 else None),
+        )
+        assert completed.status == "completed"
+
+    await session.refresh(owner, attribute_names=["goals"])
+    assert owner.goals["active_program_next_day"] == 2
+    assert scheduler.workout_schedule_settings(owner.goals) == newest_schedule
 
 
 @pytest.mark.asyncio

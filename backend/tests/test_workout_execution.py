@@ -298,7 +298,9 @@ async def test_completion_obeys_calendar_lock_order(database):
     session, owner, workout = await create_method_workout(database)
     await session.execute(select(User.id).where(User.id == owner.id).with_for_update())
     async with async_sessionmaker(session.bind, expire_on_commit=False)() as concurrent:
-        task = asyncio.create_task(workout_service.complete_workout(concurrent, owner, workout.id, WorkoutCompleteRequest(execution_version=2)))
+        current_user = await concurrent.get(User, owner.id)
+        assert current_user is not None
+        task = asyncio.create_task(workout_service.complete_workout(concurrent, current_user, workout.id, WorkoutCompleteRequest(execution_version=2)))
         try:
             with pytest.raises(asyncio.TimeoutError):
                 await asyncio.wait_for(asyncio.shield(task), .15)
