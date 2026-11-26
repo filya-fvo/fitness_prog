@@ -951,6 +951,10 @@ async def delete_workout(
 ) -> None:
     """Soft-delete a workout and its sets so it disappears from all progress metrics."""
     workout = await _get_workout_for_user(session, workout_id=workout_id, user_id=user.id)
+    if workout.program_id is not None:
+        # Match completion's lock order and use the latest programme and workout state.
+        await session.refresh(user, attribute_names=["goals"], with_for_update=True)
+        workout = await workout_execution.lock_workout(session, workout.id, user.id)
     await _rollback_program_cursor_for_deleted_workout(session, user, workout)
     now = datetime.now(UTC)
     workout.is_deleted = True
@@ -994,13 +998,13 @@ async def _rollback_program_cursor_for_deleted_workout(
     user: User,
     workout: Workout,
 ) -> None:
-    """Make a deleted program workout the next workout again.
+    """Make a deleted completed program workout the next workout again.
 
     Deletion means that the program day is no longer completed. This must not
     depend on whether another workout was created later or whether a client-side
     cursor update arrived out of order.
     """
-    if workout.program_id is None:
+    if workout.program_id is None or workout.status != "completed":
         return
     goals = dict(user.goals or {})
     if str(goals.get("active_program_id") or "") != str(workout.program_id):
