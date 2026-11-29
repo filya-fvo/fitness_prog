@@ -308,142 +308,154 @@ legal_status: acceptedLegalStatus(USER_ID),
   await expect(page.locator("article")).toHaveCount(25);
 });
 
-test("workout completion is instant and AI coach runs only on request", async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
-  const startedAt = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-  let aiRequests = 0;
-  let completionPayload: Record<string, unknown> | null = null;
-  const workout = {
-    id: WORKOUT_ID,
-    user_id: USER_ID,
-    program_id: null,
-    scheduled_date: "2026-08-20",
-    status: "planned",
-    ai_notes: null,
-    rpe: null,
-    started_at: startedAt,
-    completed_at: null,
-    title: "Итоговая тренировка",
-    workout_type: "custom",
-    plan: {
+for (const offline of [false, true]) {
+  test(`legacy ${offline ? "offline" : "online"} completion keeps its confirmation time and AI coach runs only on request`, async ({ page, context }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    const completedAt = "2026-08-20T20:55:00.000Z";
+    await page.clock.setFixedTime(new Date(completedAt));
+    const startedAt = "2026-08-20T20:45:00.000Z";
+    let aiRequests = 0;
+    let completionPayload: Record<string, unknown> | null = null;
+    const workout = {
+      id: WORKOUT_ID,
+      user_id: USER_ID,
+      program_id: null,
+      scheduled_date: "2026-08-20",
+      status: "planned",
+      ai_notes: null,
+      rpe: null,
+      started_at: startedAt,
+      completed_at: null,
       title: "Итоговая тренировка",
       workout_type: "custom",
-      exercises: [
-        {
-          exercise_id: EXERCISE_ID,
-          order: 1,
-          target_sets: 2,
-          target_reps: "10",
-          rest_sec: 60,
-          name_ru: "Тестовый жим",
-        },
-      ],
-    },
-    duration_sec: null,
-    sets: [],
-  };
-
-  await page.addInitScript(() => localStorage.setItem("fitness_jwt", "e2e-token"));
-  await page.route("**/users/me", (route) =>
-    route.fulfill({
-      contentType: "application/json",
-      body: JSON.stringify({
-legal_status: acceptedLegalStatus(USER_ID),
-        id: USER_ID,
-        telegram_id: null,
-        username: "e2e-user",
-        auth_email: "e2e@example.test",
-        anthropometry: {},
-        goals: { onboarding_completed: true },
-        subscription_status: "free",
-        stars_balance: 0,
-        onboarding_completed: true,
-      }),
-    }),
-  );
-  await page.route(`**/workouts/${WORKOUT_ID}`, (route) =>
-    route.fulfill({ contentType: "application/json", body: JSON.stringify(workout) }),
-  );
-  await page.route(`**/workouts/${WORKOUT_ID}/complete`, async (route) => {
-    completionPayload = route.request().postDataJSON() as Record<string, unknown>;
-    await route.fulfill({
-      contentType: "application/json",
-      body: JSON.stringify({
-        ...workout,
-        status: "completed",
-        rpe: 7,
-        completed_at: new Date().toISOString(),
-        duration_sec: 600,
-      }),
-    });
-  });
-  await page.route(/\/exercises(?:\?|$)/, (route) =>
-    route.fulfill({
-      contentType: "application/json",
-      body: JSON.stringify({
-        items: [
+      plan: {
+        title: "Итоговая тренировка",
+        workout_type: "custom",
+        exercises: [
           {
-            id: EXERCISE_ID,
+            exercise_id: EXERCISE_ID,
+            order: 1,
+            target_sets: 2,
+            target_reps: "10",
+            rest_sec: 60,
             name_ru: "Тестовый жим",
-            muscle_group: "грудь",
-            equipment: "гантели",
-            description: "Тест",
-            technique: "Подконтрольное движение",
-            common_mistakes: null,
-            difficulty: 2,
-            video_url: null,
-            animation_url: null,
-            thumbnail_url: null,
-            media_duration_sec: null,
-            media_source: "none",
-            tags: [],
           },
         ],
-        total: 1,
-        page: 1,
-        page_size: 200,
+      },
+      duration_sec: null,
+      sets: [],
+    };
+
+    await page.addInitScript(() => localStorage.setItem("fitness_jwt", "e2e-token"));
+    await page.route("**/users/me", (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+  legal_status: acceptedLegalStatus(USER_ID),
+          id: USER_ID,
+          telegram_id: null,
+          username: "e2e-user",
+          auth_email: "e2e@example.test",
+          anthropometry: {},
+          goals: { onboarding_completed: true },
+          subscription_status: "free",
+          stars_balance: 0,
+          onboarding_completed: true,
+        }),
       }),
-    }),
-  );
-  await page.route("**/workouts/history", (route) =>
-    route.fulfill({ contentType: "application/json", body: JSON.stringify({ items: [], total: 0 }) }),
-  );
-  await page.route("**/ai/chat", async (route) => {
-    aiRequests += 1;
-    await route.fulfill({
-      contentType: "application/json",
-      body: JSON.stringify({
-        session_id: "44444444-4444-4444-8444-444444444444",
-        reply: "Вы сохранили 2 запланированных подхода и честно отметили нагрузку. Возвращайтесь к плану в комфортном темпе.",
-        source: "local",
-        remaining_requests: 9,
-      }),
+    );
+    await page.route(`**/workouts/${WORKOUT_ID}`, (route) =>
+      route.fulfill({ contentType: "application/json", body: JSON.stringify(workout) }),
+    );
+    await page.route(`**/workouts/${WORKOUT_ID}/complete`, async (route) => {
+      completionPayload = route.request().postDataJSON() as Record<string, unknown>;
+      await route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          ...workout,
+          status: "completed",
+          rpe: 7,
+          completed_at: completionPayload.completed_at ?? new Date().toISOString(),
+          duration_sec: completionPayload.duration_sec ?? 600,
+        }),
+      });
     });
+    await page.route(/\/exercises(?:\?|$)/, (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          items: [
+            {
+              id: EXERCISE_ID,
+              name_ru: "Тестовый жим",
+              muscle_group: "грудь",
+              equipment: "гантели",
+              description: "Тест",
+              technique: "Подконтрольное движение",
+              common_mistakes: null,
+              difficulty: 2,
+              video_url: null,
+              animation_url: null,
+              thumbnail_url: null,
+              media_duration_sec: null,
+              media_source: "none",
+              tags: [],
+            },
+          ],
+          total: 1,
+          page: 1,
+          page_size: 200,
+        }),
+      }),
+    );
+    await page.route("**/workouts/history", (route) =>
+      route.fulfill({ contentType: "application/json", body: JSON.stringify({ items: [], total: 0 }) }),
+    );
+    await page.route("**/ai/chat", async (route) => {
+      aiRequests += 1;
+      await route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          session_id: "44444444-4444-4444-8444-444444444444",
+          reply: "Вы сохранили 2 запланированных подхода и честно отметили нагрузку. Возвращайтесь к плану в комфортном темпе.",
+          source: "local",
+          remaining_requests: 9,
+        }),
+      });
+    });
+
+    await page.goto(`/workouts/active/${WORKOUT_ID}`);
+    await expect(page.getByRole("heading", { name: "Итоговая тренировка" })).toBeVisible();
+    await page.getByText("Завершить тренировку", { exact: true }).click();
+    const finishDialog = page.getByRole("dialog", { name: "Завершить тренировку" });
+    await expect(finishDialog).toHaveClass(/app-card-hero/);
+    await expect(finishDialog.getByRole("button", { name: /Завершить · тяжесть 7\/10/ })).toHaveClass(/app-gradient-action/);
+    if (offline) await context.setOffline(true);
+    await page.getByRole("button", { name: /Завершить · тяжесть 7\/10/ }).click();
+
+    await expect(page.getByRole("heading", { name: "Тренировка завершена" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "К прогрессу" })).toHaveClass(/app-gradient-action/);
+    await expect(page.getByLabel("Итоги тренировки").getByText("0/1")).toBeVisible();
+    await expect(page.getByLabel("Итоги тренировки").getByText("0/2")).toBeVisible();
+    await expect(page.getByText(/Выполненный объём уже учтён/)).toBeVisible();
+    expect(aiRequests).toBe(0);
+    if (offline) {
+      expect(completionPayload).toBeNull();
+      await page.clock.setFixedTime(new Date("2026-08-21T08:00:00.000Z"));
+      await context.setOffline(false);
+    }
+    await expect.poll(() => completionPayload).toEqual({
+      execution_version: 1, completed_at: completedAt, duration_sec: 600, rpe: 7, ai_notes: null,
+    });
+
+    await page.getByRole("button", { name: "Получить комментарий ИИ" }).click();
+    await expect(page.getByText(/Возвращайтесь к плану в комфортном темпе/)).toBeVisible();
+    expect(aiRequests).toBe(1);
+    const progressButton = page.getByRole("button", { name: "К прогрессу" });
+    await progressButton.scrollIntoViewIfNeeded();
+    const bottomGap = await progressButton.evaluate(
+      (element) => window.innerHeight - element.getBoundingClientRect().bottom,
+    );
+    expect(bottomGap).toBeGreaterThanOrEqual(20);
   });
-
-  await page.goto(`/workouts/active/${WORKOUT_ID}`);
-  await expect(page.getByRole("heading", { name: "Итоговая тренировка" })).toBeVisible();
-  await page.getByText("Завершить тренировку", { exact: true }).click();
-  const finishDialog = page.getByRole("dialog", { name: "Завершить тренировку" });
-  await expect(finishDialog).toHaveClass(/app-card-hero/);
-  await expect(finishDialog.getByRole("button", { name: /Завершить · тяжесть 7\/10/ })).toHaveClass(/app-gradient-action/);
-  await page.getByRole("button", { name: /Завершить · тяжесть 7\/10/ }).click();
-
-  await expect(page.getByRole("heading", { name: "Тренировка завершена" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "К прогрессу" })).toHaveClass(/app-gradient-action/);
-  await expect(page.getByLabel("Итоги тренировки").getByText("0/1")).toBeVisible();
-  await expect(page.getByLabel("Итоги тренировки").getByText("0/2")).toBeVisible();
-  await expect(page.getByText(/Выполненный объём уже учтён/)).toBeVisible();
-  expect(completionPayload).toEqual({ rpe: 7, ai_notes: null });
-  expect(aiRequests).toBe(0);
-
-  await page.getByRole("button", { name: "Получить комментарий ИИ" }).click();
-  await expect(page.getByText(/Возвращайтесь к плану в комфортном темпе/)).toBeVisible();
-  expect(aiRequests).toBe(1);
-  const progressButton = page.getByRole("button", { name: "К прогрессу" });
-  await progressButton.scrollIntoViewIfNeeded();
-  const bottomGap = await progressButton.evaluate(
-    (element) => window.innerHeight - element.getBoundingClientRect().bottom,
-  );
-  expect(bottomGap).toBeGreaterThanOrEqual(20);
-});
+}

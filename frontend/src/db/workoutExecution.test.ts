@@ -4,7 +4,7 @@ import { db } from "./schema";
 import { adoptMergedLocalData } from "./accountMerge";
 import { assertExecutionSessionSnapshot } from "@/utils/workoutExecutionState";
 import { apiClient } from "@/api/client";
-import { saveLocalSession, flushSyncQueue } from "./syncQueue";
+import { enqueueSync, saveLocalSession, flushSyncQueue } from "./syncQueue";
 import { useUserStore } from "@/store/userStore";
 import { draftsFromWorkoutSnapshot } from "@/utils/workoutSession";
 import { buildExecutionSteps } from "@/utils/workoutExecution";
@@ -357,6 +357,23 @@ it("outbox preserves offline completion confirmation and duration through the RE
   const put = vi.spyOn(apiClient, "put").mockResolvedValue({ data: { ...workout, status: "completed", completed_at: completedAt, duration_sec: 600 } });
   await flushSyncQueue(owner);
   expect(put).toHaveBeenCalledWith(`/workouts/${client}/complete`, expect.objectContaining({ execution_version: 2, completed_at: completedAt, duration_sec: 600 }));
+  expect(await db.syncQueue.count()).toBe(0);
+});
+
+it("recovers a legacy queue item's completion time from its completed local workout", async () => {
+  vi.stubGlobal("navigator", { onLine: true });
+  const completedAt = "2026-10-19T09:10:00.000Z";
+  const legacy = { ...workout, plan: { exercises: [] }, status: "completed" as const,
+    completed_at: completedAt, duration_sec: 600 };
+  await db.workouts.put(legacy);
+  await enqueueSync({ ownerUserId: owner, clientWorkoutId: client, type: "complete_workout", payload: { rpe: 7 } });
+  const put = vi.spyOn(apiClient, "put").mockResolvedValue({ data: legacy });
+
+  await flushSyncQueue(owner);
+
+  expect(put).toHaveBeenCalledWith(`/workouts/${client}/complete`, expect.objectContaining({
+    execution_version: 1, completed_at: completedAt, duration_sec: 600,
+  }));
   expect(await db.syncQueue.count()).toBe(0);
 });
 

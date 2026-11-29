@@ -77,6 +77,7 @@ import {
   buildInstantWorkoutMessage,
   buildWorkoutCoachPrompt,
   buildWorkoutCompletionFacts,
+  legacyCompletionTiming,
   type WorkoutCompletionFacts,
 } from "@/utils/workoutCompletion";
 
@@ -818,10 +819,11 @@ export function ActiveWorkout() {
     setCompleting(true);
     setError(null);
     setOfflineNote(null);
+    const confirmedAtMs = Date.now();
     const finalElapsed = (() => {
       const started = activeWorkout.started_at ? Date.parse(activeWorkout.started_at) : NaN;
       if (!Number.isFinite(started)) return 0;
-      return Math.max(0, Math.floor((Date.now() - started) / 1000));
+      return Math.max(0, Math.floor((confirmedAtMs - started) / 1000));
     })();
     setElapsedFinalSec(finalElapsed);
     const completionFacts = buildWorkoutCompletionFacts({
@@ -831,62 +833,66 @@ export function ActiveWorkout() {
       rpe,
     });
     try {
+      const owner = activeWorkout.user_id;
+      const assertOwner = () => {
+        if (useUserStore.getState().user?.id !== owner) throw new Error("Аккаунт изменился. Откройте тренировку заново");
+      };
+      assertOwner();
       const aiNotes = notes.trim() || null;
       const clientId = useWorkoutStore.getState().clientWorkoutId ?? stableClientId;
 
       let result: Workout;
       if (isV2) {
-        const owner = useUserStore.getState().user?.id;
-        if (!owner || owner !== activeWorkout.user_id) throw new Error("Аккаунт изменился. Откройте тренировку заново");
         const session = await finishExecutionSession({ owner, clientWorkoutId: clientId, actionId: crypto.randomUUID(), now: workoutClockSnapshot(), rpe, aiNotes });
         result = session.workout;
+        assertOwner();
         useWorkoutStore.getState().applyExecutionSession(session, workoutClockSnapshot());
         void flushSyncQueue(owner).catch(() => { /* results remain in the durable queue */ });
         setOfflineNote("Результат сохранён. Синхронизация выполняется в фоне.");
-      } else if (isOnline()) {
-        try {
-          await flushSyncQueue();
-          const wid = await apiWorkoutId();
-          result = await completeWorkout({ workoutId: wid, rpe, aiNotes });
-        } catch {
+      } else {
+        const completedAt = new Date(confirmedAtMs).toISOString();
+        const timing = legacyCompletionTiming(completedAt, finalElapsed);
+        const finishOffline = async (message: string): Promise<Workout> => {
+          assertOwner();
           await enqueueSync({
+            ownerUserId: owner,
             type: "complete_workout",
             clientWorkoutId: clientId,
-            payload: { rpe, aiNotes },
+            payload: { rpe, aiNotes, ...timing },
           });
-          result = {
+          setOfflineNote(message);
+          return {
             ...activeWorkout,
             status: "completed",
             rpe,
             ai_notes: aiNotes,
-            completed_at: new Date().toISOString(),
+            completed_at: completedAt,
             duration_sec: finalElapsed,
           };
-          setOfflineNote("Завершение в очереди синхронизации.");
-        }
-      } else {
-        await enqueueSync({
-          type: "complete_workout",
-          clientWorkoutId: clientId,
-          payload: { rpe, aiNotes },
-        });
-        result = {
-          ...activeWorkout,
-          status: "completed",
-          rpe,
-          ai_notes: aiNotes,
-          completed_at: new Date().toISOString(),
-          duration_sec: finalElapsed,
         };
-        setOfflineNote("Оффлайн: завершение сохранено локально.");
+
+        if (isOnline()) {
+          try {
+            await flushSyncQueue();
+            const wid = await apiWorkoutId();
+            assertOwner();
+            result = await completeWorkout({ workoutId: wid, rpe, aiNotes, ...timing });
+          } catch {
+            result = await finishOffline("Завершение в очереди синхронизации.");
+          }
+        } else {
+          result = await finishOffline("Оффлайн: завершение сохранено локально.");
+        }
       }
 
       if (result.duration_sec == null) {
         result = { ...result, duration_sec: finalElapsed };
       }
 
+      assertOwner();
       setActiveWorkout(result);
       await persistSession(result, drafts);
+      assertOwner();
       await cacheCompletedDraftHints(
         drafts,
         result.completed_at || new Date().toISOString(),
@@ -894,7 +900,9 @@ export function ActiveWorkout() {
         weekPhase.phase,
       );
 
+      assertOwner();
       if (!isV2) await deleteLocalSession(clientId);
+      assertOwner();
       resetSession();
       hapticNotification("success");
       trackEvent("workout_completed", {

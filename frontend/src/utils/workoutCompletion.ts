@@ -1,5 +1,5 @@
 import { draftVolume } from "./workoutLoad";
-import type { LocalSetDraft } from "@/types/workout";
+import type { LocalSetDraft, Workout } from "@/types/workout";
 import { formatElapsed } from "@/utils/format";
 
 export type WorkoutCompletionFacts = {
@@ -14,6 +14,14 @@ export type WorkoutCompletionFacts = {
   completedParts?: number;
   totalParts?: number;
 };
+
+export function legacyCompletionTiming(completedAt: Workout["completed_at"], durationSec: Workout["duration_sec"]) {
+  if (!completedAt || !/(?:Z|[+-]\d{2}:\d{2})$/i.test(completedAt) ||
+      durationSec == null || !Number.isInteger(durationSec) || durationSec < 0 || durationSec > 7 * 24 * 60 * 60) return undefined;
+  const confirmed = new Date(completedAt);
+  if (!Number.isFinite(confirmed.getTime()) || confirmed.getUTCFullYear() < 2000) return undefined;
+  return { executionVersion: 1 as const, completedAt: confirmed.toISOString(), durationSec };
+}
 
 export function buildWorkoutCompletionFacts(input: {
   drafts: LocalSetDraft[];

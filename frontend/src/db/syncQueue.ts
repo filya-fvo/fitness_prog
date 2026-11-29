@@ -29,6 +29,7 @@ import {
 } from "@/db/profileUpdate";
 import { db, type SyncQueueItem } from "@/db/schema";
 import { retryPendingActivity } from "@/lib/checkinSync";
+import { legacyCompletionTiming } from "@/utils/workoutCompletion";
 import { syncItemBelongsToUser, workoutsForUser } from "@/db/userScope";
 import { useUserStore } from "@/store/userStore";
 import { useWorkoutStore } from "@/store/workoutStore";
@@ -577,11 +578,22 @@ async function processQueueItem(item: SyncQueueItem, ownerUserId: string): Promi
       rpe?: number | null;
       aiNotes?: string | null;
     };
+    let recoveredTiming: ReturnType<typeof legacyCompletionTiming>;
+    if (payload.executionVersion !== 2 && payload.completedAt === undefined && payload.durationSec === undefined) {
+      // Older clients saved timing on the completed cache row, without copying it into the queue.
+      const ids = [...new Set([serverWorkoutId, item.clientWorkoutId])];
+      const cached = (await db.workouts.bulkGet(ids)).find(row =>
+        row?.user_id === ownerUserId && row.status === "completed" && (row.plan as WorkoutPlan)?.execution_version !== 2,
+      );
+      if (cached) recoveredTiming = legacyCompletionTiming(cached.completed_at, cached.duration_sec);
+    }
+    if (useUserStore.getState().user?.id !== ownerUserId) throw new Error("Аккаунт изменился");
     const workout = await completeWorkout({
       executionVersion: payload.executionVersion,
       activePlanRevision: payload.activePlanRevision,
       completedAt: payload.completedAt,
       durationSec: payload.durationSec,
+      ...recoveredTiming,
       workoutId: serverWorkoutId,
       rpe: payload.rpe ?? null,
       aiNotes: payload.aiNotes ?? null,

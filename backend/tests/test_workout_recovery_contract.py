@@ -37,6 +37,25 @@ async def test_offline_finish_preserves_confirmation_time_and_duration_on_retry(
 
 
 @pytest.mark.asyncio
+async def test_legacy_offline_finish_keeps_confirmation_time_and_duration(database):
+    session, owner, _, _, _, exercise, _ = database
+    finished = datetime.now(UTC) - timedelta(days=1)
+    workout = await workout_service.create_workout(
+        session, owner, WorkoutCreate(scheduled_date=finished.date(), exercise_ids=[exercise.id])
+    )
+    payload = WorkoutCompleteRequest.model_validate({
+        "execution_version": 1, "completed_at": finished.isoformat(), "duration_sec": 600, "rpe": 7,
+    })
+
+    result = await workout_service.complete_workout(session, owner, workout.id, payload)
+    assert result.completed_at == finished
+    assert result.duration_sec == 600
+    assert result.started_at == finished - timedelta(seconds=600)
+    repeated = await workout_service.complete_workout(session, owner, workout.id, payload)
+    assert repeated.completed_at == finished and repeated.duration_sec == 600
+
+
+@pytest.mark.asyncio
 async def test_start_consumes_only_occurrence_and_prevents_late_preparation_write(database):
     session, owner, _, program, added, base, _ = database
     permanent = request(program, patch={"exercise_overrides": [{"exercise_id": str(base.id), "rest_sec": 90}]})
@@ -53,15 +72,16 @@ async def test_start_consumes_only_occurrence_and_prevents_late_preparation_writ
         await workout_customization.save_customization(session, owner, occurrence.model_copy(update={"operation_id": uuid4(), "base_revision": stored.revision}))
     assert caught.value.status_code == 409
 
+@pytest.mark.parametrize("version", [1, 2])
 @pytest.mark.parametrize("extra", [
     {"completed_at": "2026-10-19T09:10:00Z"}, {"duration_sec": 600},
     {"completed_at": "2026-10-19T09:10:00", "duration_sec": 600},
     {"completed_at": "2026-10-19T09:10:00Z", "duration_sec": 604801},
 ])
-def test_completion_confirmation_is_bounded_and_requires_aware_timestamp_pair(extra):
+def test_completion_confirmation_is_bounded_and_requires_aware_timestamp_pair(version, extra):
     from pydantic import ValidationError
     with pytest.raises(ValidationError):
-        WorkoutCompleteRequest.model_validate({"execution_version": 2, **extra})
+        WorkoutCompleteRequest.model_validate({"execution_version": version, **extra})
 
 
 @pytest.mark.asyncio

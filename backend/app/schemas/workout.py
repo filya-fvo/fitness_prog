@@ -159,7 +159,7 @@ class WorkoutCompleteRequest(BaseModel):
     def validate_confirmation(self):
         if (self.completed_at is None) != (self.duration_sec is None):
             raise ValueError("Передайте время завершения вместе с длительностью")
-        if self.completed_at is not None and (self.execution_version != 2 or self.completed_at.year < 2000):
+        if self.completed_at is not None and (self.execution_version is None or self.completed_at.year < 2000):
             raise ValueError("Проверьте формат и время завершения")
         return self
 
