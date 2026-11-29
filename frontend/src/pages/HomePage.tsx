@@ -60,7 +60,7 @@ import {
   readProgramCursor,
 } from "@/utils/programProgress";
 import { toast } from "@/store/toastStore";
-import { cacheHabitDay, getHabitDay } from "@/utils/habits";
+import { cacheHabitDay, getHabitDay, shouldKeepLocalWater } from "@/utils/habits";
 import { cycleTrainingEnabledForProfile, phaseFromPlan } from "@/utils/cycleTraining";
 import { buildHomeTips } from "@/utils/homeTips";
 import { recommendPrograms } from "@/utils/programRecommend";
@@ -390,23 +390,23 @@ export function HomePage() {
 
         if (getStoredToken()) {
           try {
+            const waterDate = progressLocalDate(new Date());
+            const beforeWaterRead = getHabitDay(waterDate, user?.id);
             const [daily, water] = await Promise.all([
               fetchDailyNutrition(undefined, "cache").catch(() => null),
-              fetchWaterLog(undefined, "cache").catch(() => null),
+              fetchWaterLog(waterDate, "cache").catch(() => null),
             ]);
             if (!cancelled && daily) {
               setTodayNutrition(daily);
             }
-            if (!cancelled && water) {
+            if (!cancelled && water?.date === waterDate && waterDate === progressLocalDate(new Date())) {
               if (water.daily_target_ml != null) setWaterTargetMl(water.daily_target_ml);
-              if (typeof water.ml === "number") {
-                const local = getHabitDay(undefined, user?.id);
-                const value = local.waterPending ? local.waterMl : water.ml;
-                if (!local.waterPending) {
-                  cacheHabitDay({ ...local, waterMl: water.ml, waterPending: false }, user?.id);
-                }
-                setWaterMl(value);
+              const latest = getHabitDay(waterDate, user?.id);
+              const preserveLocal = shouldKeepLocalWater(beforeWaterRead, latest);
+              if (!preserveLocal) {
+                cacheHabitDay({ ...latest, waterMl: water.ml, waterPending: false }, user?.id);
               }
+              setWaterMl(preserveLocal ? latest.waterMl : water.ml);
             }
           } catch {
             /* soft */

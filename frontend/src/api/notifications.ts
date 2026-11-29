@@ -121,11 +121,13 @@ export async function saveWaterLog(input: {
   ml: number;
   date?: string;
   mode?: "set" | "add";
+  expectedOwner?: string;
 }): Promise<WaterLogPayload> {
   const { data } = await apiClient.put("/notifications/water", {
     ml: input.ml,
     date: input.date,
     mode: input.mode ?? "set",
+    expected_owner: input.expectedOwner,
   });
   return waterSchema.parse(data);
 }

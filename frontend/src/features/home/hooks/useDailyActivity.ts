@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getStoredToken } from "@/api/client";
 import { fetchDailyMetrics } from "@/api/dailyMetrics";
-import { fetchWaterLog, saveWaterLog } from "@/api/notifications";
+import { fetchWaterLog } from "@/api/notifications";
 import { trackEvent } from "@/lib/analytics";
-import { syncCheckin } from "@/lib/checkinSync";
+import { syncCheckin, syncWater } from "@/lib/checkinSync";
 import { toast } from "@/store/toastStore";
 import { useUserStore } from "@/store/userStore";
 import {
@@ -13,6 +13,7 @@ import {
   getHabitDay,
   habitStreak,
   saveHabitDay,
+  shouldKeepLocalWater,
   type HabitDay,
 } from "@/utils/habits";
 import { isOnline } from "@/utils/network";
@@ -71,26 +72,13 @@ export function useDailyActivity(date?: string): DailyActivity {
   const streak = habitStreak(new Date(), ownerUserId);
 
   const syncPendingWater = useCallback((targetDate: string) => {
+    if (!ownerUserId) return;
     setSyncingWater(true);
-    const sync = async () => {
-      if (!getStoredToken() || !isOnline()) return;
-      const pending = getHabitDay(targetDate, ownerUserId);
-      if (!pending.waterPending) return;
-      try {
-        const response = await saveWaterLog({ ml: pending.waterMl, date: targetDate, mode: "set" });
-        const latest = getHabitDay(targetDate, ownerUserId);
-        if (latest.waterPending && latest.waterMl === pending.waterMl) {
-          cacheHabitDay({ ...latest, waterPending: false }, ownerUserId);
-        }
-        if (response.daily_target_ml != null) setWaterTargetMl(response.daily_target_ml);
-        window.dispatchEvent(new CustomEvent("fitness:water-updated", {
-          detail: { date: targetDate, ml: response.ml },
-        }));
-      } catch {
-        // Keep the pending local value; the online event or next load retries it.
-      }
-    };
-    const queued = waterSyncQueue.current.then(sync, sync);
+    const queued = syncWater(ownerUserId, targetDate).then(response => {
+      if (response?.daily_target_ml != null) setWaterTargetMl(response.daily_target_ml);
+    }).catch(() => {
+      // Keep the pending local value; the global retry handles reconnect or API recovery.
+    });
     waterSyncQueue.current = queued;
     void queued.finally(() => {
       if (waterSyncQueue.current === queued) setSyncingWater(false);
@@ -116,10 +104,11 @@ export function useDailyActivity(date?: string): DailyActivity {
         const keepLegacyMetrics = metrics.id === null && latest.metricsRevision === undefined;
         const keepLocalMetrics = local.metricsPending || latest.metricsPending
           || local.metricsRevision !== latest.metricsRevision || keepLegacyMetrics;
+        const keepLocalWater = shouldKeepLocalWater(local, latest);
         const serverSleepHours = metrics.sleep_minutes == null ? null : metrics.sleep_minutes / 60;
         const merged: HabitDay = {
           ...latest,
-          waterMl: latest.waterPending ? latest.waterMl : Number(water.ml) || 0,
+          waterMl: keepLocalWater ? latest.waterMl : Number(water.ml) || 0,
           sleepHours: keepLocalMetrics ? latest.sleepHours : serverSleepHours,
           steps: keepLocalMetrics ? latest.steps : metrics.steps ?? null,
           activeMinutes: keepLocalMetrics ? latest.activeMinutes : metrics.active_minutes ?? null,

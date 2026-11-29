@@ -131,7 +131,7 @@ class WaterLogBody(BaseModel):
     ml: int = Field(..., ge=0, le=20000)
     date: date_cls | None = None
     mode: Literal["set", "add"] = "set"
-
+    expected_owner: uuid.UUID | None = None
 
 
 class WaterLogResponse(BaseModel):
@@ -414,6 +414,9 @@ async def put_water_log(
     session: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> WaterLogResponse:
+    if body.expected_owner is not None and body.expected_owner != user.id:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Аккаунт изменился")
+
     # Water is stored in the user's JSON goals. Serialize writes for one user so
     # rapid taps (and Telegram callbacks) cannot overwrite a newer total.
     locked_user = await session.scalar(

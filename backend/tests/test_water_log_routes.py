@@ -4,6 +4,7 @@ from datetime import date
 from uuid import uuid4
 
 import pytest
+from fastapi import HTTPException
 from pydantic import ValidationError
 
 from app.routers.notifications import WaterLogBody, get_water_log, put_water_log
@@ -64,6 +65,22 @@ async def test_put_water_log_locks_user_and_updates_only_requested_date() -> Non
     assert user.goals["water_log"]["2026-09-02"] == 1500
     assert session.commits == 1
     assert "FOR UPDATE" in str(session.statement).upper()
+
+
+@pytest.mark.asyncio
+async def test_pending_water_cannot_be_written_to_a_different_account() -> None:
+    user = water_user()
+    session = WaterSession(user)
+    body = WaterLogBody.model_validate({
+        "ml": 1000, "date": "2026-09-01", "expected_owner": str(uuid4()),
+    })
+    with pytest.raises(HTTPException) as failure:
+        await put_water_log(body, session=session, user=user)  # type: ignore[arg-type]
+
+    assert failure.value.status_code == 409
+    assert session.statement is None
+    assert session.commits == 0
+    assert user.goals["water_log"]["2026-09-01"] == 750
 
 
 def test_water_log_rejects_invalid_date_and_mode() -> None:

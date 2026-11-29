@@ -123,6 +123,107 @@ test("a rejected local check-in write keeps the edit and reports the save failur
   expect(writes).toMatchObject([{ steps: 6500 }]);
 });
 
+test("reconnect syncs water for an earlier day while today is visible", async ({ page, context }) => {
+  await page.clock.setFixedTime(new Date("2026-09-07T12:00:00+03:00"));
+  await page.addInitScript(() => localStorage.setItem("fitness_jwt", "offline-water-e2e"));
+  await page.route("**/users/me", route => route.fulfill({ json: {
+    legal_status: acceptedLegalStatus(USER_ID), id: USER_ID, username: "water-qa", telegram_id: null, auth_email: null,
+    anthropometry: {}, goals: { onboarding_completed: true }, subscription_status: "free", stars_balance: 0,
+    onboarding_completed: true,
+  } }));
+  await page.route("**/metrics/daily**", route => route.fulfill({ json: {
+    id: METRICS_ID, date: new URL(route.request().url()).searchParams.get("date"), sources: {},
+  } }));
+  const writes: { date: string; ml: number; mode: string; expected_owner: string }[] = [];
+  const totals = new Map([["2026-09-07", 500], ["2026-09-06", 750]]);
+  await page.route("**/notifications/water**", route => {
+    const request = route.request();
+    let date = new URL(request.url()).searchParams.get("date") ?? "2026-09-07";
+    if (request.method() === "PUT") {
+      const input = request.postDataJSON();
+      writes.push(input);
+      date = input.date;
+      totals.set(date, input.ml);
+    }
+    return route.fulfill({ json: { date, ml: totals.get(date) ?? 0, daily_target_ml: 2500 } });
+  });
+  await page.goto("/activity");
+  const date = page.getByLabel("Выбрать день");
+  const water = page.getByLabel("Вода, мл");
+  await expect(date).toHaveValue("2026-09-07");
+  await expect(water).toHaveValue("500");
+  await page.getByRole("button", { name: "Предыдущий день" }).click();
+  await expect(water).toHaveValue("750");
+
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "+250 мл", exact: true }).click();
+  await expect(water).toHaveValue("1000");
+  await page.getByRole("button", { name: "Следующий день" }).click();
+  await expect(date).toHaveValue("2026-09-07");
+  expect(writes).toEqual([]);
+
+  await context.setOffline(false);
+  await expect.poll(() => writes).toEqual([{ date: "2026-09-06", ml: 1000, mode: "set", expected_owner: USER_ID }]);
+  await expect(water).toHaveValue("500");
+  await page.getByRole("button", { name: "Предыдущий день" }).click();
+  await expect(water).toHaveValue("1000");
+});
+
+test("a water read started before reconnect confirmation preserves the saved value", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-09-07T12:00:00+03:00"));
+  const ownerKey = `fitness_habits_v1:${USER_ID}`;
+  await page.addInitScript(key => {
+    localStorage.setItem("fitness_jwt", "water-read-race-e2e");
+    localStorage.setItem(key, JSON.stringify({
+      "2026-09-07": { date: "2026-09-07", waterMl: 1000, waterPending: true, checkedIn: true },
+    }));
+  }, ownerKey);
+  await page.route("**/users/me", route => route.fulfill({ json: {
+    legal_status: acceptedLegalStatus(USER_ID), id: USER_ID, username: "water-qa", telegram_id: null, auth_email: null,
+    anthropometry: {}, goals: { onboarding_completed: true }, subscription_status: "free", stars_balance: 0,
+    onboarding_completed: true,
+  } }));
+  await page.route("**/metrics/daily**", route => route.fulfill({ json: {
+    id: METRICS_ID, date: "2026-09-07", sources: {},
+  } }));
+  let releaseReads!: () => void;
+  let releaseWrite!: () => void;
+  const readsGate = new Promise<void>(resolve => { releaseReads = resolve; });
+  const writeGate = new Promise<void>(resolve => { releaseWrite = resolve; });
+  let reads = 0;
+  let writes = 0;
+  let completedReads = 0;
+  await page.route("**/notifications/water**", async route => {
+    if (route.request().method() === "PUT") {
+      writes++;
+      await writeGate;
+      await route.fulfill({ json: { date: "2026-09-07", ml: 1000, daily_target_ml: 2500 } });
+    } else {
+      reads++;
+      await readsGate;
+      await route.fulfill({ json: { date: "2026-09-07", ml: 750, daily_target_ml: 4000 } });
+      completedReads++;
+    }
+  });
+  const readStoredWater = () => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "{}")["2026-09-07"], ownerKey);
+  try {
+    await page.goto("/");
+    await expect.poll(() => reads).toBeGreaterThanOrEqual(2);
+    await expect.poll(() => writes).toBe(1);
+    releaseWrite();
+    await expect.poll(readStoredWater).toMatchObject({ waterMl: 1000, waterPending: false });
+    releaseReads();
+    await expect.poll(() => completedReads).toBeGreaterThanOrEqual(2);
+    const waterCard = page.getByRole("button", { name: "Заполнить: Вода" });
+    await expect(waterCard).toContainText("из 4 л");
+    await expect.poll(readStoredWater).toMatchObject({ waterMl: 1000, waterPending: false });
+    await expect(waterCard).toContainText("1 л");
+  } finally {
+    releaseReads();
+    releaseWrite();
+  }
+});
+
 test("home activity cards open the dated activity page with direct controls", async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 });
   await page.clock.install({ time: new Date("2026-09-07T12:00:00+03:00") });

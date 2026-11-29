@@ -160,6 +160,15 @@ export function pendingCheckinDates(ownerUserId: string): string[] {
   return Object.entries(readStore(ownerUserId)).filter(([, day]) => day?.metricsPending === true).map(([date]) => date);
 }
 
+/** Keep the local value if an edit was pending or arrived while a server read was in flight. */
+export function shouldKeepLocalWater(beforeRead: HabitDay, latest: HabitDay): boolean {
+  return Boolean(beforeRead.waterPending || latest.waterPending || beforeRead.waterMl !== latest.waterMl);
+}
+
+export function pendingWaterDates(ownerUserId: string): string[] {
+  return Object.entries(readStore(ownerUserId)).filter(([, day]) => day?.waterPending === true).map(([date]) => date);
+}
+
 export function cacheHabitDay(day: HabitDay, ownerUserId?: string | null): HabitDay {
   const s = readStore(ownerUserId);
   const next = { ...day };
