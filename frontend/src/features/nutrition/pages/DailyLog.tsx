@@ -46,7 +46,6 @@ import { MEAL_TEMPLATES } from "@/utils/mealTemplates";
 import {
   loadFavoriteProducts,
   loadRecentProducts,
-  localYesterdayISO,
   productFromQuick,
   rememberRecentProduct,
   toggleFavoriteProduct,
@@ -659,9 +658,11 @@ export function DailyLog() {
     setCopyingYesterday(true);
     setError(null);
     try {
-      const yDay = await fetchDailyNutrition(localYesterdayISO());
+      const sourceDay = shiftISODate(day, -1);
+      const previous = await fetchDailyNutrition(sourceDay);
       if (!isCurrentScope()) return;
-      const entries = yesterdayEntries(yDay);
+      if (previous.date !== sourceDay) throw new Error("Сервер вернул рацион за другую дату");
+      const entries = yesterdayEntries(previous);
       if (!entries.length) {
         setError("Вчера записей нет");
         return;

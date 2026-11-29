@@ -399,7 +399,7 @@ test("both save actions fit mobile and desktop layouts in both themes", async ({
 });
 
 async function fixtureDates(page: Page) {
-  return page.evaluate(() => [0, -1].map((offset) => {
+  return page.evaluate(() => [0, -1, -2].map((offset) => {
     const date = new Date(); date.setDate(date.getDate() + offset);
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   }));
@@ -438,6 +438,31 @@ test("late deletion cannot subtract nutrition from another selected day", async 
       await expect(page.getByRole("progressbar", { name, exact: true })).toHaveAttribute("aria-valuenow", value);
     }
   } finally { gate.resolve(); }
+});
+
+test("copy previous meals uses the day before the selected date", async ({ page }) => {
+  const [, target, source] = await fixtureDates(page);
+  const entries: SavedEntry[] = [];
+  saveEntry(entries, { product_id: PRODUCT_ID, quantity_grams: 200, meal_type: "breakfast", date: target });
+  saveEntry(entries, { product_id: PRODUCT_ID, quantity_grams: 100, meal_type: "lunch", date: source });
+  const requests: Entry[] = [];
+  await page.route("**/nutrition/log", async route => {
+    const entry = route.request().postDataJSON() as Entry;
+    requests.push(entry);
+    await route.fulfill({ status: 201, json: saveEntry(entries, entry) });
+  });
+  await setup(page, entries);
+  await page.getByRole("dialog", { name: "Добавить продукт", exact: true }).press("Escape");
+  await page.getByRole("button", { name: "Предыдущий день", exact: true }).click();
+  await expect(page.getByText("Тестовый йогурт · 200г", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "+ Добавить продукт", exact: true }).click();
+  await page.getByRole("button", { name: "Как вчера", exact: true }).click();
+
+  await expect.poll(() => requests).toEqual([{
+    product_id: PRODUCT_ID, quantity_grams: 100, meal_type: "lunch", date: target,
+  }]);
+  await expect.poll(() => entries.filter(entry => entry.date === target).map(entry => entry.quantity_grams))
+    .toEqual([200, 100]);
 });
 
 for (const boundary of ["source read", "first write"] as const) {
