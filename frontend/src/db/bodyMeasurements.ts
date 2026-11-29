@@ -6,6 +6,12 @@ const MEASUREMENT_QUEUE_TYPES = new Set<SyncQueueItem["type"]>([
   "delete_measurement",
 ]);
 
+let platformPendingDates: ((owner: string) => Promise<readonly string[]>) | undefined;
+
+export function installMeasurementPendingDates(read?: typeof platformPendingDates): void {
+  platformPendingDates = read;
+}
+
 export function bodyMeasurementKey(ownerUserId: string, date: string): string {
   return `${ownerUserId}:${date}`;
 }
@@ -53,16 +59,26 @@ export async function removeCachedBodyMeasurement(
   await db.bodyMeasurements.delete(bodyMeasurementKey(ownerUserId, date));
 }
 
+export async function cacheServerBodyMeasurementForDate(
+  ownerUserId: string,
+  date: string,
+  measurement: BodyMeasurement | null,
+): Promise<void> {
+  if (measurement && measurement.date !== date) throw new Error("Сервер вернул замер за другой день");
+  await db.transaction("rw", db.bodyMeasurements, db.syncQueue, async () => {
+    if ((await getPendingBodyMeasurementDates(ownerUserId)).has(date)) return;
+    if (measurement) await putCachedBodyMeasurement(ownerUserId, measurement);
+    else await removeCachedBodyMeasurement(ownerUserId, date);
+  });
+}
+
 /** Replace server-backed dates while preserving newer, still queued local changes. */
 export async function cacheServerBodyMeasurements(
   ownerUserId: string,
   measurements: BodyMeasurement[],
 ): Promise<void> {
   await db.transaction("rw", db.bodyMeasurements, db.syncQueue, async () => {
-    const queued = await db.syncQueue.where("ownerUserId").equals(ownerUserId).toArray();
-    const pendingDates = new Set(
-      queued.map(measurementDateFromQueueItem).filter((date): date is string => Boolean(date)),
-    );
+    const pendingDates = await getPendingBodyMeasurementDates(ownerUserId);
     const serverDates = new Set(measurements.map((item) => item.date));
     const cached = await db.bodyMeasurements.where("ownerUserId").equals(ownerUserId).toArray();
     const staleKeys = cached
@@ -84,9 +100,11 @@ export async function cacheServerBodyMeasurements(
 
 export async function getPendingBodyMeasurementDates(ownerUserId: string): Promise<Set<string>> {
   const queued = await db.syncQueue.where("ownerUserId").equals(ownerUserId).toArray();
-  return new Set(
-    queued.map(measurementDateFromQueueItem).filter((date): date is string => Boolean(date)),
-  );
+  const dates = new Set(queued.map(measurementDateFromQueueItem).filter((date): date is string => Boolean(date)));
+  if (platformPendingDates) {
+    for (const date of await platformPendingDates(ownerUserId)) dates.add(date);
+  }
+  return dates;
 }
 
 export async function clearCachedBodyMeasurements(ownerUserId: string): Promise<void> {

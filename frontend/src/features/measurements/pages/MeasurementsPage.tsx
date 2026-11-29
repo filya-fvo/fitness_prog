@@ -14,12 +14,11 @@ import { DecimalInput } from "@/components/DecimalInput";
 import { Header } from "@/components/layout/Header";
 import { trackEvent } from "@/lib/analytics";
 import {
+  cacheServerBodyMeasurementForDate,
   cacheServerBodyMeasurements,
   getPendingBodyMeasurementDates,
-  putCachedBodyMeasurement,
   readCachedBodyMeasurementForDate,
   readCachedBodyMeasurements,
-  removeCachedBodyMeasurement,
 } from "@/db/bodyMeasurements";
 import {
   enqueueBodyMeasurementDelete,
@@ -118,10 +117,11 @@ export function MeasurementsPage() {
   }
 
   const showCached = useCallback(async (owner: string, isCurrent: () => boolean = () => true) => {
-    const visibleRows = plusAccess
-      ? await readCachedBodyMeasurements(owner)
-      : [await readCachedBodyMeasurementForDate(owner, todayISO())]
-        .filter((item): item is BodyMeasurement => item !== null);
+    const visibleRows = plusAccess ? await readCachedBodyMeasurements(owner) : [];
+    if (!plusAccess && date === todayISO()) {
+      const row = await readCachedBodyMeasurementForDate(owner, date);
+      if (row) visibleRows.push(row);
+    }
     const current = visibleRows.find((item) => item.date === date);
     const draft = measurementDraft(current);
     const pending = await getPendingBodyMeasurementDates(owner);
@@ -152,30 +152,21 @@ export function MeasurementsPage() {
       }
       const current = await fetchBodyMeasurement(date);
       if (!isCurrent()) return;
+      if (current.date !== date) throw new Error("Сервер вернул замер за другой день");
       if (!plusAccess) {
-        const pending = await getPendingBodyMeasurementDates(ownerUserId);
-        if (!isCurrent()) return;
-        if (measurementHasContent(current)) await putCachedBodyMeasurement(ownerUserId, current);
-        else if (!pending.has(date)) {
-          await removeCachedBodyMeasurement(ownerUserId, date);
-        }
+        await cacheServerBodyMeasurementForDate(ownerUserId, date, measurementHasContent(current) ? current : null);
         await showCached(ownerUserId, isCurrent);
         return;
       }
       const range = await fetchBodyMeasurementRange({ days: 366, end: todayISO() });
-      const pending = await getPendingBodyMeasurementDates(ownerUserId);
       if (!isCurrent()) return;
       const serverItems = range.items.filter((item) => item.date !== date);
       if (measurementHasContent(current)) serverItems.push(current);
-      if (!pending.has(date) && !measurementHasContent(current)) {
-        await removeCachedBodyMeasurement(ownerUserId, date);
-      }
-      if (!isCurrent()) return;
       await cacheServerBodyMeasurements(ownerUserId, serverItems);
       await showCached(ownerUserId, isCurrent);
     } catch (err) {
       if (!isCurrent()) return;
-      const cached = await showCached(ownerUserId, isCurrent);
+      const cached = await showCached(ownerUserId, isCurrent).catch(() => []);
       if (!isCurrent()) return;
       if (cached.length && isRetryableApiError(err)) {
         setNotice("Сервер временно недоступен. Показаны сохранённые на устройстве данные.");
