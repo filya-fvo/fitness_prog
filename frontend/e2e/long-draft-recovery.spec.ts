@@ -568,12 +568,6 @@ for (const action of ["add", "remove"] as const) {
 
 test("late save from an exited profile cannot clear edits in the reopened form", async ({ page }) => {
   await setup(page);
-  await page.addInitScript(() => {
-    const removed: string[] = [];
-    Reflect.set(window, "auditStorageRemoved", removed);
-    const remove = Storage.prototype.removeItem;
-    Storage.prototype.removeItem = function(key: string) { removed.push(key); return remove.call(this, key); };
-  });
   let savedHeight = 180;
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
@@ -595,6 +589,7 @@ legal_status: acceptedLegalStatus(USER), id: USER, telegram_id: 42, username: "F
   const submitted = page.waitForRequest(request => request.url().endsWith("/users/me") && request.method() === "PUT");
   await page.getByRole("button", { name: "Сохранить тело и калории", exact: true }).click();
   await submitted;
+  const response = page.waitForResponse(result => result.url().endsWith("/users/me") && result.request().method() === "PUT");
   try {
     await page.getByRole("link", { name: "Профиль", exact: true }).click();
     await page.getByRole("link", { name: /Настройки профиля/ }).click();
@@ -603,9 +598,10 @@ legal_status: acceptedLegalStatus(USER), id: USER, telegram_id: 42, username: "F
     await page.getByLabel("Рост, см", { exact: true }).fill("195");
     await expect.poll(() => page.evaluate(owner => JSON.parse(localStorage.getItem(`fitness_form_draft:v1:${owner}:profile:body`) ?? "{}").height, USER)).toBe("195");
   } finally { release(); }
-  // This existing queue cleanup finishes before the exited instance clears recovery.
-  await expect.poll(() => page.evaluate(owner => (Reflect.get(window, "auditStorageRemoved") as string[]).includes(`fitness_profile_draft_v2:${owner}`), USER)).toBe(true);
+  expect((await response).ok()).toBe(true);
+  await (await response).finished();
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await expect(page.getByLabel("Рост, см", { exact: true })).toHaveValue("195");
   await page.reload();
   await expect(page.getByLabel("Рост, см", { exact: true })).toHaveValue("195");
 });
