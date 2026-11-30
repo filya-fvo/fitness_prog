@@ -37,7 +37,7 @@ export const RestTimerHost = memo(function RestTimerHost({ restContext, workoutI
     const update = () => {
       const before = useWorkoutStore.getState();
       syncRest();
-      if (before.restSecondsLeft <= 1 && !notified.current) {
+      if (before.restEndsAtMs !== null && !useWorkoutStore.getState().isResting && !notified.current) {
         notified.current = true;
         hapticImpact("medium");
         hapticNotification("success");

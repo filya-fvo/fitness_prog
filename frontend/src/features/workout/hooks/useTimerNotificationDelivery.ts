@@ -25,6 +25,8 @@ export function createTimerNotificationDelivery(deps: Dependencies) {
   let endedOwner: string | null = null;
   let serverEnd: number | null = null;
   let serverId: string | undefined;
+  let serverOwner: string | null = null;
+  let serverGeneration: string | null = null;
   const nativeMode = (status: Awaited<ReturnType<NotificationPlatform["status"]>>) =>
     status.available && (status.active || status.pending);
 
@@ -37,6 +39,11 @@ export function createTimerNotificationDelivery(deps: Dependencies) {
       const status = await deps.platform.status();
       if (request !== sequence || owner !== deps.owner() || (snapshot.restOwner && snapshot.restOwner !== owner)) return;
       if (status.available && (!owner || status.owner !== owner)) return;
+      if (serverOwner !== owner) {
+        serverEnd = null;
+        serverGeneration = null;
+        serverOwner = owner;
+      }
       if (nativeKey && !nativeKey.startsWith(`${owner}:`)) {
         nativeKey = null;
         nativeEnd = null;
@@ -77,6 +84,7 @@ export function createTimerNotificationDelivery(deps: Dependencies) {
         nativeKey = null;
         nativeEnd = null;
       }
+      if (request !== sequence || owner !== deps.owner()) return;
       if (!deps.online()) return;
       if (!snapshot.isResting || !snapshot.restEndsAtMs) {
         if (serverEnd !== null && (!snapshot.activeWorkoutId || serverEnd > deps.now())) {
@@ -85,10 +93,18 @@ export function createTimerNotificationDelivery(deps: Dependencies) {
         }
         return;
       }
-      if (serverEnd === snapshot.restEndsAtMs) return;
-      serverId = snapshot.serverWorkoutId ?? undefined;
+      const sameTimer = serverEnd !== null && serverGeneration === snapshot.restNotificationId;
+      if (sameTimer && serverEnd === snapshot.restEndsAtMs) return;
+      const nextServerId = sameTimer ? serverId : snapshot.serverWorkoutId ?? undefined;
+      if (serverEnd !== null && serverEnd > deps.now() && serverId !== nextServerId) {
+        await deps.cancel(serverId);
+        serverEnd = null;
+        if (request !== sequence || owner !== deps.owner()) return;
+      }
       await deps.schedule({ seconds: Math.max(1, Math.ceil((snapshot.restEndsAtMs - deps.now()) / 1000)),
-        title: "Отдых завершён", text, workoutId: serverId });
+        title: "Отдых завершён", text, workoutId: nextServerId });
+      serverId = nextServerId;
+      serverGeneration = snapshot.restNotificationId;
       serverEnd = snapshot.restEndsAtMs;
     };
     queue = queue.catch(() => undefined).then(run);
@@ -96,9 +112,12 @@ export function createTimerNotificationDelivery(deps: Dependencies) {
   }
 
   async function finish(end: number | null, text: string, snapshot: TimerDeliverySnapshot) {
+    if (end === null || end > deps.now() || (snapshot.isResting && snapshot.restEndsAtMs !== end)) return;
     const request = sequence;
+    const owner = deps.owner();
+    await queue.catch(() => undefined);
     const status = await deps.platform.status();
-    if (request !== sequence || (snapshot.restOwner && snapshot.restOwner !== deps.owner())) return;
+    if (request !== sequence || owner !== deps.owner() || (snapshot.restOwner && snapshot.restOwner !== owner)) return;
     if (nativeMode(status) || !deps.online() || serverEnd === end) return;
     await deps.notify({ kind: "rest", title: "Отдых завершён", text,
       workoutId: snapshot.serverWorkoutId ?? undefined, startapp: "home" });

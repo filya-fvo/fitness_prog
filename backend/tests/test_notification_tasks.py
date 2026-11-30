@@ -105,3 +105,40 @@ async def test_queued_timer_reloads_android_selection_under_lock(monkeypatch):
     result = await notifications.send_timer_finished_task({}, user_id=str(user.id), title="test", text="test")
     assert result == {"ok": True, "delivered": 0, "detail": "android_delivery"}
     send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_replaced_timer_job_cannot_deliver_a_notification(monkeypatch):
+    from unittest.mock import AsyncMock
+    from uuid import uuid4
+    from app.models.user import User
+
+    user = User(id=uuid4(), telegram_id=1, goals={})
+    redis = AsyncMock()
+    redis.get.return_value = b"replacement-job"
+
+    class Session:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            pass
+
+        async def scalar(self, _statement):
+            return user
+
+        async def commit(self):
+            pass
+
+    telegram = AsyncMock()
+    web_push = AsyncMock(return_value=0)
+    monkeypatch.setattr(notifications, "AsyncSessionLocal", Session)
+    monkeypatch.setattr(notifications, "send_app_notification", telegram)
+    monkeypatch.setattr(notifications, "send_user_web_push", web_push)
+    result = await notifications.send_timer_finished_task(
+        {"redis": redis, "job_id": "replaced-job"},
+        user_id=str(user.id), title="Отдых", text="Готово",
+    )
+    assert result["delivered"] == 0
+    telegram.assert_not_awaited()
+    web_push.assert_not_awaited()

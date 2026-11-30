@@ -20,7 +20,7 @@ from app.core.database import AsyncSessionLocal
 from app.core.logging import setup_logging
 from app.models.user import User
 from app.models.support import SupportMessage, SupportTicket
-from app.routers.notifications import dispatch_all_users
+from app.routers.notifications import dispatch_all_users, timer_job_ref
 from app.services.admin_system import NOTIFICATION_STATUS_KEY, WORKER_STATUS_KEY
 from app.services.admin_system_history import collect_and_record_system_status
 from app.services.admin_broadcast_delivery import deliver_batch
@@ -225,6 +225,12 @@ async def send_timer_finished_task(
         if android_delivery_state(user.goals or {}).enabled:
             await _record_worker_status(redis, task="Завершение таймера", state="completed")
             return {"ok": True, "delivered": 0, "detail": "android_delivery"}
+        job_id = ctx.get("job_id")
+        if redis is not None and job_id is not None:
+            current = await redis.get(timer_job_ref(user.id, workout_id))
+            if current not in (job_id, job_id.encode()):
+                await _record_worker_status(redis, task="Завершение таймера", state="completed")
+                return {"ok": True, "delivered": 0, "detail": "superseded"}
         delivered = 0
         retry_telegram = False
         if user.telegram_id is not None:

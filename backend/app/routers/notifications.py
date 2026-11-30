@@ -69,7 +69,7 @@ def _timer_job_id(user_id: Any, workout_id: Any = None) -> str:
     return f"rest-timer:{user_id}:{workout_id or 'active'}:{uuid.uuid4().hex}"
 
 
-def _timer_job_ref(user_id: Any, workout_id: Any = None) -> str:
+def timer_job_ref(user_id: Any, workout_id: Any = None) -> str:
     return f"rest-timer-ref:{user_id}:{workout_id or 'active'}"
 
 
@@ -923,7 +923,7 @@ async def schedule_timer_notification(
     from arq.jobs import Job
 
     redis = await create_pool(RedisSettings.from_dsn(settings.redis_url))
-    ref_key = _timer_job_ref(user.id, body.workout_id)
+    ref_key = timer_job_ref(user.id, body.workout_id)
     job_id = _timer_job_id(user.id, body.workout_id)
     lock_key = ""
     lock_token = ""
@@ -956,16 +956,18 @@ async def cancel_timer_notification(
     workout_id: str | None = None,
     user: User = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
+    session: AsyncSession = Depends(get_db),
 ) -> TimerNotifyResponse:
     from arq import create_pool
     from arq.connections import RedisSettings
     from arq.jobs import Job
 
+    user = await lock_notification_user(session, user.id)
     redis = await create_pool(RedisSettings.from_dsn(settings.redis_url))
     lock_key = ""
     lock_token = ""
     try:
-        ref_key = _timer_job_ref(user.id, workout_id)
+        ref_key = timer_job_ref(user.id, workout_id)
         lock_key, lock_token = await _acquire_timer_lock(redis, ref_key)
         current = await redis.get(ref_key)
         if current:

@@ -46,6 +46,21 @@ it("web_timer_keeps_legacy_calls", async () => {
   expect(deps.cancel).toHaveBeenCalled();
   expect(platform.setTimer).not.toHaveBeenCalled();
 });
+it("does not send an immediate fallback before the timer deadline", async () => {
+  const { delivery, deps } = scenario(false);
+  await delivery.finish(input.restEndsAtMs, "Готово", input);
+  expect(deps.notify).not.toHaveBeenCalled();
+  deps.now = () => 61_000;
+  await delivery.finish(input.restEndsAtMs, "Готово", { ...input, isResting: false, restEndsAtMs: null });
+  expect(deps.notify).toHaveBeenCalledOnce();
+});
+it("replaces the same server timer when an offline workout receives its server ID", async () => {
+  const { delivery, deps } = scenario(false);
+  await delivery.update(input, "Готово");
+  await delivery.update({ ...input, serverWorkoutId: owner, restEndsAtMs: 76_000 }, "Готово");
+  expect(deps.schedule).toHaveBeenCalledTimes(2);
+  expect(deps.schedule).toHaveBeenLastCalledWith(expect.objectContaining({ seconds: 75, workoutId: undefined }));
+});
 it("completion_cancels_native_rest_and_natural_expiry_keeps_due_alarm", async () => {
   const { delivery, platform, deps } = scenario(true, false);
   await delivery.update(input, "Готово");
