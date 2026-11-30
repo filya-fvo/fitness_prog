@@ -9,6 +9,7 @@ import { getStoredToken } from "@/api/client";
 import type { ReadPolicy } from "@/api/readPolicy";
 import {
   addNutritionLog,
+  copyPreviousNutritionDay,
   createNutritionProduct,
   deleteNutritionLog,
   fetchDailyNutrition,
@@ -651,7 +652,7 @@ export function DailyLog() {
 
   async function copyYesterday() {
     if (copyingYesterday || saving) return;
-    if (!getStoredToken() || !isOnline()) {
+    if (!ownerId || !getStoredToken() || !isOnline()) {
       setError("«Как вчера» доступно онлайн");
       return;
     }
@@ -667,26 +668,26 @@ export function DailyLog() {
         setError("Вчера записей нет");
         return;
       }
-      for (const e of entries) {
-        if (!isCurrentScope()) return;
-        await addNutritionLog({
-          productId: e.product.id,
-          quantityGrams: e.quantityGrams,
-          mealType: e.mealType,
-          date: day,
-        });
-        if (!isCurrentScope()) return;
-        rememberRecentProduct(e.product, {
-          grams: e.quantityGrams,
-          mealType: e.mealType,
+      const copiedIds = new Set(await copyPreviousNutritionDay({
+        date: day, ownerId, sourceLogIds: entries.map(entry => entry.sourceLogId),
+      }));
+      if (!isCurrentScope()) return;
+      const copied = entries.filter(entry => copiedIds.has(entry.sourceLogId));
+      for (const entry of copied) {
+        rememberRecentProduct(entry.product, {
+          grams: entry.quantityGrams, mealType: entry.mealType,
         }, ownerId);
       }
-      trackEvent("nutrition_logged", {
-        meal_type: "mixed",
-        grams: entries.reduce((a, e) => a + e.quantityGrams, 0),
-        source: "copy_yesterday",
-        items: entries.length,
-      });
+      if (copied.length) {
+        trackEvent("nutrition_logged", {
+          meal_type: "mixed",
+          grams: copied.reduce((grams, entry) => grams + entry.quantityGrams, 0),
+          source: "copy_yesterday",
+          items: copied.length,
+        });
+      } else {
+        toast("Рацион за предыдущий день уже скопирован", "info");
+      }
       setRecent(loadRecentProducts(ownerId));
       await reload(isOnline() ? "fresh" : undefined);
       if (!isCurrentScope()) return;

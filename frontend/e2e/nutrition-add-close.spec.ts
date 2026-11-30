@@ -440,16 +440,27 @@ test("late deletion cannot subtract nutrition from another selected day", async 
   } finally { gate.resolve(); }
 });
 
+type CopyRequest = { date: string; expected_owner: string; source_log_ids: string[] };
+
+function saveCopiedDay(entries: SavedEntry[], input: CopyRequest) {
+  for (const sourceId of input.source_log_ids) {
+    const item = entries.find(entry => entry.id === sourceId);
+    expect(item).toBeDefined();
+    saveEntry(entries, { product_id: item!.product_id, quantity_grams: item!.quantity_grams, meal_type: item!.meal_type, date: input.date });
+  }
+  return { copied_source_ids: input.source_log_ids };
+}
+
 test("copy previous meals uses the day before the selected date", async ({ page }) => {
   const [, target, source] = await fixtureDates(page);
   const entries: SavedEntry[] = [];
   saveEntry(entries, { product_id: PRODUCT_ID, quantity_grams: 200, meal_type: "breakfast", date: target });
-  saveEntry(entries, { product_id: PRODUCT_ID, quantity_grams: 100, meal_type: "lunch", date: source });
-  const requests: Entry[] = [];
-  await page.route("**/nutrition/log", async route => {
-    const entry = route.request().postDataJSON() as Entry;
-    requests.push(entry);
-    await route.fulfill({ status: 201, json: saveEntry(entries, entry) });
+  const original = saveEntry(entries, { product_id: PRODUCT_ID, quantity_grams: 100, meal_type: "lunch", date: source });
+  const requests: CopyRequest[] = [];
+  await page.route("**/nutrition/log/copy-previous", async route => {
+    const input = route.request().postDataJSON() as CopyRequest;
+    requests.push(input);
+    await route.fulfill({ json: saveCopiedDay(entries, input) });
   });
   await setup(page, entries);
   await page.getByRole("dialog", { name: "Добавить продукт", exact: true }).press("Escape");
@@ -459,13 +470,51 @@ test("copy previous meals uses the day before the selected date", async ({ page 
   await page.getByRole("button", { name: "Как вчера", exact: true }).click();
 
   await expect.poll(() => requests).toEqual([{
-    product_id: PRODUCT_ID, quantity_grams: 100, meal_type: "lunch", date: target,
+    date: target, expected_owner: USER_ID, source_log_ids: [original.id],
   }]);
   await expect.poll(() => entries.filter(entry => entry.date === target).map(entry => entry.quantity_grams))
     .toEqual([200, 100]);
 });
 
-for (const boundary of ["source read", "first write"] as const) {
+test("retrying a copy after the server response is lost does not duplicate meals", async ({ page }) => {
+  const [target, source] = await fixtureDates(page);
+  const entries: SavedEntry[] = [];
+  const originals = [
+    saveEntry(entries, { product_id: PRODUCT_ID, quantity_grams: 100, meal_type: "breakfast", date: source }),
+    saveEntry(entries, { product_id: PRODUCT_ID, quantity_grams: 200, meal_type: "lunch", date: source }),
+  ];
+  let attempts = 0;
+  let individualWrites = 0;
+  await page.route("**/nutrition/log", async route => {
+    const entry = saveEntry(entries, route.request().postDataJSON() as Entry);
+    individualWrites++;
+    if (individualWrites === 1) await route.abort("failed");
+    else await route.fulfill({ status: 201, json: entry });
+  });
+  await page.route("**/nutrition/log/copy-previous", async route => {
+    const input = route.request().postDataJSON();
+    expect(input).toEqual({ date: target, expected_owner: USER_ID, source_log_ids: originals.map(entry => entry.id) });
+    attempts++;
+    if (attempts === 1) {
+      saveCopiedDay(entries, input);
+      await route.abort("failed");
+    } else {
+      await route.fulfill({ json: { copied_source_ids: [] } });
+    }
+  });
+  await setup(page, entries);
+  const copy = page.getByRole("button", { name: "Как вчера", exact: true });
+  await copy.click();
+  await expect(page.getByText("Не удалось связаться с сервером. Проверьте интернет.", { exact: true })).toBeVisible();
+  await copy.click();
+  await expect.poll(() => attempts || individualWrites).toBeGreaterThanOrEqual(2);
+  await expect.poll(() => entries.filter(entry => entry.date === target).map(entry => entry.quantity_grams))
+    .toEqual([100, 200]);
+  expect(attempts).toBe(2);
+  expect(individualWrites).toBe(0);
+});
+
+for (const boundary of ["source read", "batch write"] as const) {
   for (const transition of ["owner", "unmount"] as const) {
     test(`copy yesterday stops after ${boundary} when ${transition} changes`, async ({ page }) => {
       const entries: SavedEntry[] = [];
@@ -475,10 +524,10 @@ for (const boundary of ["source read", "first write"] as const) {
       if (transition === "unmount") await page.route("**/src/pages/KnowledgeBasePage.tsx*", async route => { await navigation.promise; await route.continue(); });
       let held = false;
       const writes: string[] = [];
-      await page.route("**/nutrition/log", async (route) => {
+      await page.route("**/nutrition/log/copy-previous", async (route) => {
         writes.push(route.request().headers().authorization ?? "");
-        if (boundary === "first write" && writes.length === 1) { held = true; await gate.promise; }
-        await route.fulfill({ json: saveEntry(entries, route.request().postDataJSON() as Entry) });
+        if (boundary === "batch write" && writes.length === 1) { held = true; await gate.promise; }
+        await route.fulfill({ json: saveCopiedDay(entries, route.request().postDataJSON() as CopyRequest) });
       });
       await setup(page, entries, async (route, snapshot) => {
         if (boundary === "source read" && snapshot.date === dates[1]) { held = true; await gate.promise; }
@@ -503,7 +552,7 @@ for (const boundary of ["source read", "first write"] as const) {
         }
         gate.resolve();
         await page.waitForTimeout(500);
-        expect(writes).toHaveLength(boundary === "first write" ? 1 : 0);
+        expect(writes).toHaveLength(boundary === "batch write" ? 1 : 0);
         expect(writes).not.toContain("Bearer new-owner-token");
       } finally { gate.resolve(); navigation.resolve(); }
       if (transition === "unmount") await expect(page.getByRole("meter", { name: "Калории за день" })).toHaveCount(0);

@@ -89,6 +89,16 @@ class NutritionLogCreate(BaseModel):
     model_config = {"populate_by_name": True}
 
 
+class CopyNutritionDayRequest(BaseModel):
+    date: Date = Field(gt=Date.min)
+    expected_owner: uuid.UUID
+    source_log_ids: list[uuid.UUID] = Field(min_length=1, max_length=2000)
+
+
+class CopyNutritionDayResponse(BaseModel):
+    copied_source_ids: list[uuid.UUID]
+
+
 class NutritionLogUpdate(BaseModel):
     """Partial update for an existing diary entry (grams / meal / optional KBJU override)."""
 

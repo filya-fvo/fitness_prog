@@ -283,6 +283,8 @@ async def clear_user_data(
         title = "История тренировок очищена"
         text = "Администратор очистил тренировки и подходы. Анкета и выбранная программа сохранены."
     elif scope == "nutrition":
+        # Copying meals and changing water lock the owner before touching diary data.
+        await session.refresh(user, attribute_names=["goals"], with_for_update=True)
         stats = await _delete_nutrition_rows(session, user.id)
         goals = dict(user.goals or {})
         water = goals.pop("water_log", None)

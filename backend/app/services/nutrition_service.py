@@ -5,7 +5,7 @@ from __future__ import annotations
 import html
 import re
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -18,7 +18,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from app.models.nutrition import NutritionLog, NutritionProduct
 from app.models.user import User
-from app.schemas.nutrition import NutritionLogCreate, NutritionLogUpdate
+from app.schemas.nutrition import CopyNutritionDayRequest, NutritionLogCreate, NutritionLogUpdate
 from app.services import nutrition_corrections
 
 _BARCODE_RE = re.compile(r"^\d{8,14}$")
@@ -114,6 +114,70 @@ async def list_categories(session: AsyncSession) -> list[str]:
     if has_barcodes and "barcode" not in categories:
         categories.append("barcode")
     return categories
+
+
+async def copy_previous_day(
+    session: AsyncSession, user: User, data: CopyNutritionDayRequest,
+) -> list[uuid.UUID]:
+    if data.expected_owner != user.id:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Аккаунт изменился")
+
+    # Copy requests and account merges take the owner lock before reading diary rows.
+    owner_id = await session.scalar(
+        select(User.id).where(User.id == user.id, User.is_deleted.is_(False)).with_for_update()
+    )
+    if owner_id is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Аккаунт недоступен")
+
+    source_ids = list(dict.fromkeys(data.source_log_ids))
+    target_ids = {
+        source_id: uuid.uuid5(uuid.NAMESPACE_URL, f"filfit:nutrition-copy:v1:{source_id}:{data.date}")
+        for source_id in source_ids
+    }
+    # Existing copies include tombstones and can be acknowledged after the source changes.
+    existing_ids = set(await session.scalars(
+        select(NutritionLog.id).where(
+            NutritionLog.user_id == owner_id,
+            NutritionLog.date == data.date,
+            NutritionLog.id.in_(target_ids.values()),
+        )
+    ))
+    copied = [source_id for source_id in source_ids if target_ids[source_id] not in existing_ids]
+    if not copied:
+        await session.commit()
+        return []
+
+    source_day = data.date - timedelta(days=1)
+    source_rows = await session.scalars(
+        select(NutritionLog)
+        .join(NutritionProduct, NutritionProduct.id == NutritionLog.product_id)
+        .where(
+            NutritionLog.user_id == owner_id,
+            NutritionLog.date == source_day,
+            NutritionLog.id.in_(copied),
+            NutritionLog.is_deleted.is_(False),
+            NutritionProduct.is_deleted.is_(False),
+        )
+    )
+    source_by_id = {row.id: row for row in source_rows}
+    if len(source_by_id) != len(copied):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Рацион предыдущего дня изменился. Обновите экран после синхронизации",
+        )
+
+    session.add_all([
+        NutritionLog(
+            id=target_ids[source_id], user_id=owner_id, date=data.date,
+            meal_type=source_by_id[source_id].meal_type,
+            product_id=source_by_id[source_id].product_id,
+            quantity_grams=source_by_id[source_id].quantity_grams,
+            calculated_kbj=dict(source_by_id[source_id].calculated_kbj or {}),
+        )
+        for source_id in copied
+    ])
+    await session.commit()
+    return copied
 
 
 async def add_log(

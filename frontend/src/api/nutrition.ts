@@ -95,6 +95,19 @@ export async function fetchProductCategories(): Promise<string[]> {
   return parsed.items;
 }
 
+export async function copyPreviousNutritionDay(input: {
+  date: string;
+  ownerId: string;
+  sourceLogIds: string[];
+}): Promise<string[]> {
+  const { data } = await apiClient.post("/nutrition/log/copy-previous", {
+    date: input.date,
+    expected_owner: input.ownerId,
+    source_log_ids: input.sourceLogIds,
+  });
+  return z.object({ copied_source_ids: z.array(z.string().uuid()) }).parse(data).copied_source_ids;
+}
+
 export async function addNutritionLog(input: {
   productId: string;
   quantityGrams: number;

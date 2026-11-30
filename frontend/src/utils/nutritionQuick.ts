@@ -143,14 +143,16 @@ export function logsFromDaily(daily: DailyNutrition | null | undefined): Nutriti
   return out;
 }
 
-/** Unique product+meal+grams rows suitable for re-logging. */
+/** Source diary rows eligible for copying. */
 export function yesterdayEntries(daily: DailyNutrition | null | undefined): Array<{
+  sourceLogId: string;
   product: NutritionProduct;
   quantityGrams: number;
   mealType: "breakfast" | "lunch" | "dinner" | "snack";
 }> {
   const logs = logsFromDaily(daily);
   const out: Array<{
+    sourceLogId: string;
     product: NutritionProduct;
     quantityGrams: number;
     mealType: "breakfast" | "lunch" | "dinner" | "snack";
@@ -161,6 +163,7 @@ export function yesterdayEntries(daily: DailyNutrition | null | undefined): Arra
     const p = log.product;
     if (!p?.id) continue;
     out.push({
+      sourceLogId: log.id,
       product: {
         id: p.id,
         name_ru: p.name_ru,

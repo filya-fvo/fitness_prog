@@ -16,6 +16,8 @@ from app.models.user import User
 from app.models.nutrition import NutritionProduct
 from app.schemas.nutrition import (
     BarcodeLookupResponse,
+    CopyNutritionDayRequest,
+    CopyNutritionDayResponse,
     DailyNutritionResponse,
     EnergyTargetsResponse,
     NutritionDayTotal,
@@ -187,6 +189,17 @@ async def list_categories(
     _ = user
     cats = await nutrition_service.list_categories(session)
     return {"items": cats, "total": len(cats)}
+
+
+@router.post("/log/copy-previous", response_model=CopyNutritionDayResponse)
+async def copy_previous_day(
+    body: CopyNutritionDayRequest,
+    session: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> CopyNutritionDayResponse:
+    return CopyNutritionDayResponse(
+        copied_source_ids=await nutrition_service.copy_previous_day(session, user, body),
+    )
 
 
 @router.post("/log", response_model=NutritionLogResponse, status_code=201)
