@@ -25,8 +25,9 @@ export function ExecutionSetList({ exercise, row, drafts, steps, facts, viewedId
       const method = entries[0]?.kind;
       if (!entries.length) return null;
       return <li key={draft.setNumber} className="space-y-1 text-sm">
-        {method !== "standard" ? <p className="px-1 text-xs font-medium text-tg-hint">
+        {method !== "standard" ? <p className="px-1 text-xs font-medium text-tg-hint break-words">
           Подход {draft.setNumber} · {method === "cluster" ? "Кластер" : "Дроп-сет"}
+          {draft.note ? ` · ${draft.note}` : ""}
         </p> : null}
         {entries.map(entry => {
           const status = facts[entry.id];
@@ -38,7 +39,8 @@ export function ExecutionSetList({ exercise, row, drafts, steps, facts, viewedId
           const editLabel = entry.partOrdinal === null ? `Править подход ${entry.setNumber}` : `Править часть ${entry.partOrdinal}`;
           return <div key={entry.id} aria-current={viewed ? "step" : undefined} className={`flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl px-3 py-2 ${viewed ? "ring-2 ring-tg-button/40" : ""}`}>
             <div className="min-w-0 flex-1 basis-24">
-              <p className="text-xs text-tg-hint">{label}{status === "completed" ? <span aria-label="Выполнено" className="ml-1">✓</span> : null}</p>
+              <p className="break-words text-xs text-tg-hint">{label}{status === "completed" ? <span aria-label="Выполнено" className="ml-1">✓</span> : null}
+                {method === "standard" && draft.note ? ` · ${draft.note}` : ""}</p>
               <p className={`font-medium ${viewed ? "text-base" : ""}`}>{status === "skipped" ? "Пропущено" : blockedPart ? "Ожидает" : executionSetLabel(exercise, input)}</p>
             </div>
             {status !== "skipped" ? <div className="flex flex-wrap items-center gap-1.5">

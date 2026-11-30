@@ -12,7 +12,7 @@ import { resolveInitialWorkoutTarget } from "@/utils/workoutTargets";
 import { formatDurationLabel, inferLoadType } from "@/utils/exerciseLoadType";
 import { AddSetModal } from "./AddSetModal";
 import { ActiveTopologyEditor, type TopologyControls } from "./ActiveTopologyEditor";
-import { WorkoutExerciseNavigation } from "./WorkoutExerciseNavigation";
+import { WorkoutExerciseNavigation, WorkoutExercisePager } from "./WorkoutExerciseNavigation";
 import { workoutActionStyles } from "./workoutActionStyles";
 import { WorkoutRestControl } from "./WorkoutRestControl";
 import { RestTimer } from "./RestTimer";
@@ -86,6 +86,18 @@ export function WorkoutExecutionNavigator({ autoAdvance, weekPhase, simpleMode, 
   const last = execution.progress.lastAction;
   const pendingExercise = step && controller.steps.find(item =>
     item.exerciseId === step.exerciseId && execution.progress.facts[item.id] === "pending");
+  const exerciseItems = [...plan.exercises].sort((a, b) => a.order - b.order).map(item => {
+    const available = controller.steps.filter(candidate => candidate.exerciseId === item.exercise_id);
+    const pending = available.find(candidate => execution.progress.facts[candidate.id] === "pending");
+    const target = pending ?? available[0];
+    return {
+      id: item.exercise_id,
+      name: item.name_ru ?? catalog.find(candidate => candidate.id === item.exercise_id)?.name_ru ?? "Упражнение",
+      done: available.length > 0 && available.every(candidate => execution.progress.facts[candidate.id] === "completed"),
+      onSelect: target ? () => void controller.show(target.id) : undefined,
+    };
+  });
+  const selectedIndex = exerciseItems.findIndex(item => item.id === step?.exerciseId);
   const modalStep = editingStep?.step;
   const modalDraft = editingStep?.draft;
   const modalExercise = editingStep?.exercise;
@@ -159,18 +171,7 @@ export function WorkoutExecutionNavigator({ autoAdvance, weekPhase, simpleMode, 
   };
   const renderWorkout = (controls?: TopologyControls) => <section className="space-y-3" aria-label="Выполнение тренировки">
     {controller.error ? <p role="alert" className="app-card p-3 text-sm text-red-500">{controller.error}</p> : null}
-    <WorkoutExerciseNavigation currentId={step?.exerciseId}
-      items={[...plan.exercises].sort((a, b) => a.order - b.order).map(item => {
-        const available = controller.steps.filter(candidate => candidate.exerciseId === item.exercise_id);
-        const pending = available.find(candidate => execution.progress.facts[candidate.id] === "pending");
-        const target = pending ?? available[0];
-        return {
-          id: item.exercise_id,
-          name: item.name_ru ?? catalog.find(candidate => candidate.id === item.exercise_id)?.name_ru ?? "Упражнение",
-          done: available.length > 0 && available.every(candidate => execution.progress.facts[candidate.id] === "completed"),
-          onSelect: target ? () => void controller.show(target.id) : undefined,
-        };
-      })} />
+    <WorkoutExerciseNavigation currentId={step?.exerciseId} items={exerciseItems} />
     {controls?.add}
     {rest && seconds > 0 && !uncertain ? <RestTimer key={rest.transitionId} isResting secondsLeft={seconds}
       totalSeconds={rest.durationSec} label={restLabels[rest.restKind]} nextStep={nextStep}
@@ -235,6 +236,8 @@ export function WorkoutExecutionNavigator({ autoAdvance, weekPhase, simpleMode, 
           if (!await confirmAction("Пропустить оставшиеся подходы этого упражнения?")) return;
           await controller.act("skip_exercise", pendingExercise.id, undefined, undefined, execution.revision);
         })()}>Пропустить упражнение</button> : null}
+      <WorkoutExercisePager previous={controller.busy ? undefined : exerciseItems[selectedIndex - 1]?.onSelect}
+        next={controller.busy ? undefined : exerciseItems[selectedIndex + 1]?.onSelect} />
     </article> : null}
     {last ? <button className={`${btn} w-full`} disabled={controller.busy} onClick={() => void controller.act("undo", last.stepId, undefined, last.actionId)}>Отменить последнее действие</button> : null}
     {editingStep && modalStep && modalDraft && modalExercise && modalTarget ? <AddSetModal key={`${modalStep.id}:${formVersion}`} open exercise={modalExercise}

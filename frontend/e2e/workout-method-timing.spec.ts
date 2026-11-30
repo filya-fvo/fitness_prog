@@ -144,6 +144,10 @@ test("superset uses the ordinary workout navigation and action styles", async ({
   await second.click();
   await expect(second).toHaveAttribute("aria-current", "true");
   await expect(card.getByRole("heading", { name: "Сгибания со штангой" })).toBeVisible();
+  await card.getByRole("button", { name: "← Назад", exact: true }).click();
+  await expect(card.getByRole("heading", { name: "Жим штанги лёжа" })).toBeVisible();
+  await card.getByRole("button", { name: "Далее →", exact: true }).click();
+  await expect(second).toHaveAttribute("aria-current", "true");
 });
 
 test("manual selection shows every superset exercise and records a later one", async ({ page }) => {

@@ -26,7 +26,7 @@ import { hasPlus, isPlusRequiredError } from "@/features/subscription/subscripti
 import { WorkoutReplacementPicker } from "@/features/workout/components/WorkoutReplacementPicker";
 import { rankWorkoutReplacementOptions } from "@/utils/exerciseAlternatives";
 import { WorkoutExecutionNavigator } from "@/features/workout/components/WorkoutExecutionNavigator";
-import { WorkoutExerciseNavigation } from "@/features/workout/components/WorkoutExerciseNavigation";
+import { WorkoutExerciseNavigation, WorkoutExercisePager } from "@/features/workout/components/WorkoutExerciseNavigation";
 import { WorkoutExerciseMedia } from "@/features/workout/components/WorkoutExerciseMedia";
 import { workoutActionStyles } from "@/features/workout/components/workoutActionStyles";
 import { exerciseWeightInput } from "@/utils/exerciseWeightRule";
@@ -2025,38 +2025,13 @@ export function ActiveWorkout() {
             />
           ) : null}
 
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={currentExerciseIndex <= 0}
-              onClick={() => {
-                prevExercise();
-                if (activeWorkout) {
-                  void persistSession(activeWorkout, drafts, Math.max(0, currentExerciseIndex - 1));
-                }
-              }}
-              className="rounded-xl bg-tg-bg px-3 py-2 text-sm disabled:opacity-40"
-            >
-              ← Назад
-            </button>
-            <button
-              type="button"
-              disabled={currentExerciseIndex >= exerciseIds.length - 1}
-              onClick={() => {
-                nextExercise();
-                if (activeWorkout) {
-                  void persistSession(
-                    activeWorkout,
-                    drafts,
-                    Math.min(exerciseIds.length - 1, currentExerciseIndex + 1),
-                  );
-                }
-              }}
-              className="rounded-xl bg-tg-bg px-3 py-2 text-sm disabled:opacity-40"
-            >
-              Далее →
-            </button>
-          </div>
+          <WorkoutExercisePager previous={currentExerciseIndex > 0 ? () => {
+            prevExercise();
+            void persistSession(activeWorkout, drafts, currentExerciseIndex - 1);
+          } : undefined} next={currentExerciseIndex < exerciseIds.length - 1 ? () => {
+            nextExercise();
+            void persistSession(activeWorkout, drafts, currentExerciseIndex + 1);
+          } : undefined} />
         </article>
       ) : null}
 

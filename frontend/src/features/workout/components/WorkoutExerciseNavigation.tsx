@@ -23,3 +23,13 @@ export function WorkoutExerciseNavigation({ items, currentId }: { items: Item[];
     </nav>
   );
 }
+
+export function WorkoutExercisePager({ previous, next }: { previous?: () => void; next?: () => void }) {
+  const action = "min-h-11 rounded-xl bg-tg-bg px-3 py-2 text-sm disabled:opacity-40";
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <button type="button" className={action} disabled={!previous} onClick={previous}>← Назад</button>
+      <button type="button" className={action} disabled={!next} onClick={next}>Далее →</button>
+    </div>
+  );
+}
