@@ -67,8 +67,11 @@ test("an offline correction to an existing check-in survives reload and is synce
   const steps = page.getByRole("region", { name: "Шаги" }).getByRole("textbox", { name: "Шаги" });
   await expect(steps).toHaveValue("5000");
   await context.setOffline(true);
+  await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
+  const save = page.getByRole("button", { name: "Сохранить показатели" });
+  await expect(save).toBeEnabled();
   await steps.fill("6500");
-  await page.getByRole("button", { name: "Сохранить показатели" }).click();
+  await save.click();
   await expect(page.getByText("Сохранено на устройстве — синхронизируем позже")).toBeVisible();
   expect(writes).toEqual([]);
   await context.setOffline(false);
@@ -193,15 +196,18 @@ test("a water read started before reconnect confirmation preserves the saved val
   let reads = 0;
   let writes = 0;
   let completedReads = 0;
+  let serverWater = 750;
   await page.route("**/notifications/water**", async route => {
     if (route.request().method() === "PUT") {
       writes++;
       await writeGate;
-      await route.fulfill({ json: { date: "2026-09-07", ml: 1000, daily_target_ml: 2500 } });
+      serverWater = route.request().postDataJSON().ml;
+      await route.fulfill({ json: { date: "2026-09-07", ml: serverWater, daily_target_ml: 2500 } });
     } else {
       reads++;
+      const waterAtRequest = serverWater;
       await readsGate;
-      await route.fulfill({ json: { date: "2026-09-07", ml: 750, daily_target_ml: 4000 } });
+      await route.fulfill({ json: { date: "2026-09-07", ml: waterAtRequest, daily_target_ml: 4000 } });
       completedReads++;
     }
   });
