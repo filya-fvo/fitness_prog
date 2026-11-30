@@ -205,6 +205,7 @@ export function ActiveWorkout() {
   });
   const [moreOpen, setMoreOpen] = useState(false);
   const [executionEditorOpen, setExecutionEditorOpen] = useState(false);
+  const [restDialogOpen, setRestDialogOpen] = useState(false);
   const [restInputDrafts, setRestInputDrafts] = useState<Record<string, string>>({});
   const [finishOpen, setFinishOpen] = useState(false);
   const finishDialogRef = useModalAccessibility(finishOpen, () => setFinishOpen(false));
@@ -1053,6 +1054,7 @@ export function ActiveWorkout() {
         !bulkReplacementPlan &&
         !finishOpen &&
         !executionEditorOpen &&
+        !restDialogOpen &&
         !addSetOpen,
     ),
     enabled: !completing,
@@ -1581,7 +1583,8 @@ export function ActiveWorkout() {
           setAutoAdvance(null); setAppendError(null); setExercisePicker("append");
         }}>Добавить упражнение</button> : null}
       {isV2 ? <WorkoutExecutionNavigator key={`${authenticatedUserId}:${stableClientId}`} autoAdvance={autoAdvanceExercises} weekPhase={weekPhase}
-        simpleMode={simpleMode} moreOpen={moreOpen} setMoreOpen={setMoreOpen} onEditorOpenChange={setExecutionEditorOpen} /> : null}
+        simpleMode={simpleMode} moreOpen={moreOpen} setMoreOpen={setMoreOpen} onEditorOpenChange={setExecutionEditorOpen}
+        onRestDialogOpenChange={setRestDialogOpen} /> : null}
       {!isV2 && currentExercise ? (
         <article className="app-card app-card-indigo space-y-3 p-4">
           <div className="flex items-start justify-between gap-2">
@@ -2035,7 +2038,7 @@ export function ActiveWorkout() {
         </article>
       ) : null}
 
-      {!isV2 ? <RestTimerHost restContext={restContext} workoutId={activeWorkout.id} /> : null}
+      {!isV2 ? <RestTimerHost restContext={restContext} workoutId={activeWorkout.id} onOpenChange={setRestDialogOpen} /> : null}
 
       {!isV2 && autoAdvance != null ? (
         <div className="app-card app-card-indigo fixed inset-x-3 bottom-24 z-50 p-4 text-tg-text shadow-2xl">

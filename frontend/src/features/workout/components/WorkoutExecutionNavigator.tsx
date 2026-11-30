@@ -32,9 +32,10 @@ type Props = {
   moreOpen: boolean;
   setMoreOpen: (open: boolean) => void;
   onEditorOpenChange: (open: boolean) => void;
+  onRestDialogOpenChange: (open: boolean) => void;
 };
 
-export function WorkoutExecutionNavigator({ autoAdvance, weekPhase, simpleMode, moreOpen, setMoreOpen, onEditorOpenChange }: Props) {
+export function WorkoutExecutionNavigator({ autoAdvance, weekPhase, simpleMode, moreOpen, setMoreOpen, onEditorOpenChange, onRestDialogOpenChange }: Props) {
   const controller = useWorkoutExecution(true, autoAdvance);
   const workout = useWorkoutStore(state => state.activeWorkout);
   const catalog = useWorkoutStore(state => state.catalog);
@@ -175,7 +176,8 @@ export function WorkoutExecutionNavigator({ autoAdvance, weekPhase, simpleMode, 
     {controls?.add}
     {rest && seconds > 0 && !uncertain ? <RestTimer key={rest.transitionId} isResting secondsLeft={seconds}
       totalSeconds={rest.durationSec} label={restLabels[rest.restKind]} nextStep={nextStep}
-      busy={controller.busy} onAdjust={delta => void controller.restAction(delta)} onSkip={() => void controller.restAction()} />
+      busy={controller.busy} onOpenChange={onRestDialogOpenChange}
+      onAdjust={delta => void controller.restAction(delta)} onSkip={() => void controller.restAction()} />
       : rest ? <section className="app-card app-card-hero space-y-2 p-4" aria-label="Отдых">
       <p className="text-xs font-semibold uppercase tracking-wide text-tg-hint">{restLabels[rest.restKind]}</p>
       {uncertain ? <p role="status" className="text-sm">Время устройства изменилось. Подтвердите окончание отдыха, чтобы продолжить.</p> : <p role="status" className="font-semibold">Отдых завершён</p>}

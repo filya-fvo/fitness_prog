@@ -8,18 +8,31 @@ for (const [label, query] of [["ordinary", "target=weight-v1"], ["modified", "ki
     await page.setViewportSize({ width: 393, height: 660 });
     await page.clock.setFixedTime(new Date("2026-10-19T09:00:00Z"));
     await installTimingApi(page);
+    await page.addInitScript(() => {
+      const noop = () => undefined;
+      const mainButton = {
+        text: "", isVisible: false, show: () => { mainButton.isVisible = true; },
+        hide: () => { mainButton.isVisible = false; }, setText: noop, onClick: noop,
+        offClick: noop, enable: noop, disable: noop, showProgress: noop, hideProgress: noop,
+      };
+      window.Telegram = { WebApp: { initData: "", ready: noop, expand: noop, MainButton: mainButton } };
+    });
     await page.goto(`/e2e/fixtures/workout-method-runner.html?${query}`);
+    const telegramFinishVisible = () => page.evaluate(() => window.Telegram?.WebApp?.MainButton?.isVisible);
+    await expect.poll(telegramFinishVisible).toBe(true);
     await page.getByRole("button", { name: "Таймер отдыха", exact: true }).click();
     const chip = page.getByRole("button", { name: /Открыть таймер/ });
     await expect(chip).toBeInViewport();
     await chip.click();
     const timer = page.getByRole("dialog", { name: "Таймер отдыха" });
+    await expect.poll(telegramFinishVisible).toBe(false);
     await expect(timer.getByRole("button", { name: "− 15 сек", exact: true })).toBeEnabled();
     await timer.getByRole("button", { name: "+ 15 сек", exact: true }).click();
     await expect(timer).toBeVisible();
     await timer.getByRole("button", { name: "Стоп", exact: true }).click();
     await expect(timer).toHaveCount(0);
     await expect(chip).toHaveCount(0);
+    await expect.poll(telegramFinishVisible).toBe(true);
   });
 }
 

@@ -10,9 +10,9 @@ export type RestContext = {
   isLastSetOfExercise: boolean;
   isLastExercise: boolean;
 };
-type Props = { restContext: RestContext | null; workoutId?: string | null };
+type Props = { restContext: RestContext | null; workoutId?: string | null; onOpenChange?: (open: boolean) => void };
 
-export const RestTimerHost = memo(function RestTimerHost({ restContext, workoutId }: Props) {
+export const RestTimerHost = memo(function RestTimerHost({ restContext, workoutId, onOpenChange }: Props) {
   const isResting = useWorkoutStore((state) => state.isResting);
   const restSecondsLeft = useWorkoutStore((state) => state.restSecondsLeft);
   const syncRest = useWorkoutStore((state) => state.syncRest);
@@ -62,5 +62,6 @@ export const RestTimerHost = memo(function RestTimerHost({ restContext, workoutI
   }, [isResting, syncRest]);
 
   if (!isResting) return null;
-  return <RestTimer isResting={isResting} secondsLeft={restSecondsLeft} onSkip={stopRest} onAdjust={adjustRest} />;
+  return <RestTimer isResting={isResting} secondsLeft={restSecondsLeft} onSkip={stopRest}
+    onAdjust={adjustRest} onOpenChange={onOpenChange} />;
 });

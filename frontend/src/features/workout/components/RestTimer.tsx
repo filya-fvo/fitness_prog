@@ -14,6 +14,7 @@ type RestTimerProps = {
   busy?: boolean;
   label?: string;
   nextStep?: string;
+  onOpenChange?: (open: boolean) => void;
 };
 
 /**
@@ -29,12 +30,19 @@ export function RestTimer({
   busy = false,
   label,
   nextStep,
+  onOpenChange,
 }: RestTimerProps) {
   const [expanded, setExpanded] = useState(false);
   const chip = useRef<HTMLButtonElement>(null);
   const dialogRef = useModalAccessibility(expanded, () => setExpanded(false), chip.current ?? undefined);
   const titleId = useId();
   const totalRef = useRef<number>(Math.max(1, totalSeconds || secondsLeft || 1));
+
+  useEffect(() => {
+    if (!expanded || !isResting) return;
+    onOpenChange?.(true);
+    return () => onOpenChange?.(false);
+  }, [expanded, isResting, onOpenChange]);
 
   useEffect(() => {
     if (!expanded) return;
