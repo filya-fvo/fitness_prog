@@ -15,6 +15,7 @@ import { ActiveTopologyEditor, type TopologyControls } from "./ActiveTopologyEdi
 import { WorkoutExerciseNavigation } from "./WorkoutExerciseNavigation";
 import { workoutActionStyles } from "./workoutActionStyles";
 import { WorkoutRestControl } from "./WorkoutRestControl";
+import { RestTimer } from "./RestTimer";
 import { validProgramNumber } from "./programNumbers";
 import { enumLabel } from "@/utils/localization";
 import { resolveExecutionTransition, type ExecutionStep } from "@/utils/workoutExecution";
@@ -75,6 +76,10 @@ export function WorkoutExecutionNavigator({ autoAdvance, weekPhase, simpleMode, 
   const seconds = rest ? Math.ceil(remainingRestMs(rest, controller.clock) / 1000) : 0;
   const blockedRest = Boolean(rest && (seconds > 0 || uncertain));
   const nextRow = plan.exercises.find(row => row.exercise_id === controller.next?.exerciseId);
+  const nextName = nextRow && (nextRow.name_ru ?? catalog.find(item => item.id === nextRow.exercise_id)?.name_ru ?? "Упражнение");
+  const nextStep = rest?.restKind !== "manual" && nextName && controller.next
+    ? `${nextName} · ${controller.next.partOrdinal ? `часть ${controller.next.partOrdinal}` : `подход ${controller.next.setNumber}`}`
+    : undefined;
   const group = plan.groups?.find(group => group.exercise_ids.includes(step?.exerciseId ?? ""));
   const earlierPartPending = Boolean(step?.partOrdinal && controller.steps.some(item => item.exerciseId === step.exerciseId && item.setNumber === step.setNumber && item.partOrdinal !== null && item.partOrdinal < step.partOrdinal! && execution.progress.facts[item.id] === "pending"));
   const last = execution.progress.lastAction;
@@ -164,12 +169,15 @@ export function WorkoutExecutionNavigator({ autoAdvance, weekPhase, simpleMode, 
         };
       })} />
     {controls?.add}
-    {rest ? <section className="app-card app-card-hero space-y-2 p-4" aria-label="Отдых">
+    {rest && seconds > 0 && !uncertain ? <RestTimer key={rest.transitionId} isResting secondsLeft={seconds}
+      totalSeconds={rest.durationSec} label={restLabels[rest.restKind]} nextStep={nextStep}
+      busy={controller.busy} onAdjust={delta => void controller.restAction(delta)} onSkip={() => void controller.restAction()} />
+      : rest ? <section className="app-card app-card-hero space-y-2 p-4" aria-label="Отдых">
       <p className="text-xs font-semibold uppercase tracking-wide text-tg-hint">{restLabels[rest.restKind]}</p>
-      {uncertain ? <p role="status" className="text-sm">Время устройства изменилось. Подтвердите окончание отдыха, чтобы продолжить.</p> : seconds > 0 ? <output aria-label="Осталось отдыха" className="block text-4xl font-semibold tabular-nums">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</output> : <p role="status" className="font-semibold">Отдых завершён</p>}
-      {nextRow && rest.restKind !== "manual" ? <p className="text-sm text-tg-hint">Далее: {nextRow.name_ru ?? catalog.find(row => row.id === nextRow.exercise_id)?.name_ru ?? "Упражнение"}{controller.next?.partOrdinal ? ` · часть ${controller.next.partOrdinal}` : ` · подход ${controller.next?.setNumber}`}</p> : null}
-      <div className="flex gap-2">{seconds > 0 && !uncertain ? <button className={btn} disabled={controller.busy} onClick={() => void controller.restAction(15)}>+15 с</button> : null}
-        <button className={btn} disabled={controller.busy} onClick={() => { if (!blockedRest && controller.next) void controller.show(controller.next.id); else void controller.restAction(); }}>{blockedRest ? "Закончить отдых" : "Продолжить"}</button></div>
+      {uncertain ? <p role="status" className="text-sm">Время устройства изменилось. Подтвердите окончание отдыха, чтобы продолжить.</p> : <p role="status" className="font-semibold">Отдых завершён</p>}
+      {nextStep ? <p className="text-sm text-tg-hint">Далее: {nextStep}</p> : null}
+      <button type="button" className={btn} data-rest-timer-return disabled={controller.busy}
+        onClick={() => { if (!uncertain && controller.next) void controller.show(controller.next.id); else void controller.restAction(); }}>{uncertain ? "Закончить отдых" : "Продолжить"}</button>
     </section> : null}
     {!controller.next ? <p role="status" className="app-card p-4 text-sm">Все шаги обработаны. Можно проверить записи и завершить тренировку.</p> : execution.progress.manualContinue ? <p role="status" className="app-card p-3 text-sm">Шаг пропущен. Продолжите, когда будете готовы.</p> : null}
     {controller.next && step?.id !== controller.next.id && !blockedRest ? <button className={`${btn} w-full`} onClick={() => void controller.show(controller.next!.id)}>К текущему шагу</button> : null}

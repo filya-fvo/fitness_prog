@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useId, useRef, useState } from "react";
 
 import { formatRestTime } from "@/utils/format";
 import { useModalAccessibility } from "@/hooks/useModalAccessibility";
@@ -11,6 +11,9 @@ type RestTimerProps = {
   onSkip: () => void;
   /** Adjust remaining rest time while timer runs (e.g. ±15 / ±30). */
   onAdjust?: (deltaSeconds: number) => void;
+  busy?: boolean;
+  label?: string;
+  nextStep?: string;
 };
 
 /**
@@ -23,10 +26,28 @@ export function RestTimer({
   totalSeconds,
   onSkip,
   onAdjust,
+  busy = false,
+  label,
+  nextStep,
 }: RestTimerProps) {
   const [expanded, setExpanded] = useState(false);
-  const dialogRef = useModalAccessibility(expanded, () => setExpanded(false));
+  const chip = useRef<HTMLButtonElement>(null);
+  const dialogRef = useModalAccessibility(expanded, () => setExpanded(false), chip.current ?? undefined);
+  const titleId = useId();
   const totalRef = useRef<number>(Math.max(1, totalSeconds || secondsLeft || 1));
+
+  useEffect(() => {
+    if (!expanded) return;
+    const opener = chip.current;
+    return () => {
+      if (opener?.isConnected && !opener.classList.contains("hidden")) return;
+      window.requestAnimationFrame(() => {
+        if (document.activeElement === document.body) {
+          document.querySelector<HTMLElement>("[data-rest-timer-return]:not(:disabled)")?.focus();
+        }
+      });
+    };
+  }, [expanded]);
 
   useEffect(() => {
     if (!isResting) {
@@ -66,11 +87,11 @@ export function RestTimer({
   return (
     <>
       {/* Compact chip — bottom-left, does not block the page */}
-      {!expanded ? (
         <button
+          ref={chip}
           type="button"
           onClick={() => setExpanded(true)}
-          className="app-rest-chip fixed bottom-24 left-3 z-40 flex h-[68px] w-[68px] items-center justify-center rounded-full shadow-lg backdrop-blur"
+          className={`app-rest-chip fixed bottom-24 left-3 z-40 h-[68px] w-[68px] items-center justify-center rounded-full shadow-lg backdrop-blur ${expanded ? "hidden" : "flex"}`}
           aria-label={`Отдых ${formatRestTime(secondsLeft)}. Открыть таймер`}
         >
           <svg width={size} height={size} className={reduceMotion ? "" : "-rotate-90"}>
@@ -94,11 +115,10 @@ export function RestTimer({
               opacity={reduceMotion ? 0.35 : 1}
             />
           </svg>
-          <span className="absolute text-xs font-semibold tabular-nums text-tg-text">
+          <span role="timer" aria-label={expanded ? undefined : "Осталось отдыха"} className="absolute text-xs font-semibold tabular-nums text-tg-text">
             {formatRestTime(secondsLeft)}
           </span>
         </button>
-      ) : null}
 
       {/* Full modal — only when user opens the chip */}
       {expanded ? (
@@ -106,12 +126,12 @@ export function RestTimer({
           ref={dialogRef}
           role="dialog"
           aria-modal="true"
-          aria-labelledby="rest-timer-title"
+          aria-labelledby={titleId}
           tabIndex={-1}
           className="app-rest-timer fixed inset-0 z-50 flex flex-col"
         >
           <div className="flex items-center justify-between px-4 py-3">
-            <p id="rest-timer-title" className="text-sm font-medium text-tg-hint">Таймер отдыха</p>
+            <p id={titleId} className="text-sm font-medium text-tg-hint">Таймер отдыха</p>
             <button
               type="button"
               onClick={() => setExpanded(false)}
@@ -122,7 +142,8 @@ export function RestTimer({
             </button>
           </div>
 
-          <div className="flex flex-1 flex-col items-center justify-center gap-6 px-4">
+          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-y-auto px-4">
+            {label ? <p className="text-sm text-tg-hint">{label}</p> : null}
             <div className="relative flex items-center justify-center">
               <svg width={bigSize} height={bigSize} viewBox={`0 0 ${bigSize} ${bigSize}`} style={{ width: "min(88vw, 58vh, 420px)", height: "auto" }} className={reduceMotion ? "" : "-rotate-90"}>
                 <circle
@@ -145,17 +166,18 @@ export function RestTimer({
                   opacity={reduceMotion ? 0.4 : 1}
                 />
               </svg>
-              <p className="absolute text-6xl font-semibold tabular-nums tracking-tight sm:text-7xl">
+              <p role="timer" aria-label="Осталось отдыха" className="absolute text-6xl font-semibold tabular-nums tracking-tight sm:text-7xl">
                 {formatRestTime(secondsLeft)}
               </p>
             </div>
+            {nextStep ? <p className="text-center text-sm text-tg-hint">Далее: {nextStep}</p> : null}
           </div>
 
           <div className="safe-pb grid grid-cols-3 gap-3 px-4 pb-6 pt-2">
             <button
               type="button"
               onClick={() => onAdjust?.(-15)}
-              disabled={!onAdjust}
+              disabled={!onAdjust || busy}
               className="app-button app-secondary-action rounded-full"
             >
               − 15 сек
@@ -163,6 +185,7 @@ export function RestTimer({
             <button
               type="button"
               onClick={onSkip}
+              disabled={busy}
               className="app-button app-gradient-action rounded-full"
             >
               Стоп
@@ -170,7 +193,7 @@ export function RestTimer({
             <button
               type="button"
               onClick={() => onAdjust?.(15)}
-              disabled={!onAdjust}
+              disabled={!onAdjust || busy}
               className="app-button app-secondary-action rounded-full"
             >
               + 15 сек

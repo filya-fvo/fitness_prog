@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { installTimingApi, openPartEditor, openSetEditor, quickComplete } from "./fixtures/workout-execution-api";
+import { installTimingApi, openPartEditor, openSetEditor, quickComplete, stopActiveRest } from "./fixtures/workout-execution-api";
 
 test("synthetic V1 missing-slot control reaches the real timed modal; durable values survive reload", async ({ page }) => {
   await installTimingApi(page);
@@ -75,7 +75,7 @@ test("method goals initialize forms while ordinary targets keep their range and 
   expect(parts).toHaveLength(3);
   expect(parts.every((part: { reps: number | null; weight: number | null; status: string }) => part.reps === null && part.weight === null && part.status === "pending")).toBe(true);
   await quickComplete(page).click();
-  await page.getByRole("button", { name: "Закончить отдых", exact: true }).click();
+  await stopActiveRest(page);
   await page.getByRole("button", { name: "Пропустить часть", exact: true }).click();
   await page.getByText("Все шаги и записи", { exact: true }).click();
   await page.getByRole("button", { name: /Жим штанги лёжа · 2Ожидает/ }).click();

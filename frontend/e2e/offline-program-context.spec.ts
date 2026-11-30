@@ -1,4 +1,4 @@
-import { quickComplete } from "./fixtures/workout-execution-api";
+import { quickComplete, stopActiveRest } from "./fixtures/workout-execution-api";
 import { createServer, type Server } from "node:http";
 import { expect, test } from "@playwright/test";
 import { acceptedLegalStatus } from "./legal-fixture";
@@ -75,7 +75,7 @@ for (const width of [320, 393, 1440]) {
     await expect(page.getByLabel("Осталось отдыха", { exact: true })).toHaveText("0:20");
     await page.reload();
     await expect(page.getByLabel("Осталось отдыха", { exact: true })).toHaveText("0:20");
-    await page.getByRole("button", { name: "Закончить отдых", exact: true }).click();
+    await stopActiveRest(page);
     await expect(page.getByText("Часть 2 из 3", { exact: true })).toBeVisible();
     expect(requests).toBe(before);
   });

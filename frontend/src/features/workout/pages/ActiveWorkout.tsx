@@ -1810,6 +1810,7 @@ export function ActiveWorkout() {
               className={workoutActionStyles.timer}
               disabled={invalidRestInput}
               aria-label="Таймер отдыха"
+              data-rest-timer-return
               title="Таймер"
             >
               ⏱

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { applySetWeight, installTimingApi, openPartEditor, quickComplete } from "./fixtures/workout-execution-api";
+import { applySetWeight, installTimingApi, openPartEditor, quickComplete, stopActiveRest } from "./fixtures/workout-execution-api";
 const initialTime = new Date("2026-10-20T09:00:00Z");
 async function signals(page: Page) {
   await page.addInitScript(() => {
@@ -136,7 +136,7 @@ test("reload between exercises and rounds keeps the next pending slot and round 
   await page.goto("/e2e/fixtures/workout-method-runner.html?kind=clustergroup");
   for (let part = 1; part <= 3; part++) {
     await quickComplete(page).click();
-    if (part < 3) await page.getByRole("button", { name: "Закончить отдых", exact: true }).click();
+    if (part < 3) await stopActiveRest(page);
   }
   await expect(page.getByRole("heading", { name: "Сгибания со штангой", exact: true })).toBeVisible();
   await expect.poll(() => api.writes.length).toBe(3);
@@ -148,7 +148,7 @@ test("reload between exercises and rounds keeps the next pending slot and round 
   await page.clock.runFor(10000);
   await page.reload();
   await expect(page.getByLabel("Осталось отдыха", { exact: true })).toHaveText("1:20");
-  await page.getByRole("button", { name: "Закончить отдых", exact: true }).click();
+  await stopActiveRest(page);
   await expect(page.getByText("Суперсет · круг 2 из 2", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Жим штанги лёжа", exact: true })).toBeVisible();
   await applySetWeight(page, "100", 2);

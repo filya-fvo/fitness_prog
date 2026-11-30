@@ -1,7 +1,27 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { applySetWeight, installTimingApi, openPartEditor, quickComplete } from "./fixtures/workout-execution-api";
+import { applySetWeight, installTimingApi, openPartEditor, quickComplete, openActiveRest, stopActiveRest } from "./fixtures/workout-execution-api";
 const owner = "22222222-2222-4222-8222-222222222222";
+
+for (const [label, query] of [["ordinary", "target=weight-v1"], ["modified", "kind=clustergroup"]] as const) {
+  test(`${label} workout has the shared floating rest timer with adjustment`, async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 660 });
+    await page.clock.setFixedTime(new Date("2026-10-19T09:00:00Z"));
+    await installTimingApi(page);
+    await page.goto(`/e2e/fixtures/workout-method-runner.html?${query}`);
+    await page.getByRole("button", { name: "Таймер отдыха", exact: true }).click();
+    const chip = page.getByRole("button", { name: /Открыть таймер/ });
+    await expect(chip).toBeInViewport();
+    await chip.click();
+    const timer = page.getByRole("dialog", { name: "Таймер отдыха" });
+    await expect(timer.getByRole("button", { name: "− 15 сек", exact: true })).toBeEnabled();
+    await timer.getByRole("button", { name: "+ 15 сек", exact: true }).click();
+    await expect(timer).toBeVisible();
+    await timer.getByRole("button", { name: "Стоп", exact: true }).click();
+    await expect(timer).toHaveCount(0);
+    await expect(chip).toHaveCount(0);
+  });
+}
 
 async function activeTimer(page: Page): Promise<{ durationSec: number; endsAt: number; transitionId: string }> {
   return page.evaluate(async () => {
@@ -22,7 +42,7 @@ test("structured sets expose manual rest and reuse a recorded result", async ({ 
   await expect(page.getByLabel("Осталось отдыха")).toBeVisible();
   expect((await activeTimer(page)).durationSec).toBe(45);
   expect(api.writes).toHaveLength(0);
-  await page.getByRole("button", { name: "Закончить отдых" }).click();
+  await stopActiveRest(page);
   await page.getByRole("button", { name: "Править часть 1", exact: true }).click();
   await dialog.getByRole("checkbox", { name: /Запустить таймер/ }).uncheck();
   await dialog.getByRole("button", { name: "Применить", exact: true }).click();
@@ -45,7 +65,7 @@ test("timer only uses work duration on an out-of-order timed exercise", async ({
   await expect(page.getByLabel("Осталось отдыха")).toBeVisible();
   expect((await activeTimer(page)).durationSec).toBe(40);
   expect(api.writes).toHaveLength(0);
-  await page.getByRole("button", { name: "Закончить отдых" }).click();
+  await stopActiveRest(page);
   await expect(page.getByRole("heading", { name: "Планка", exact: true })).toBeVisible();
 });
 
@@ -386,7 +406,7 @@ test("a later cluster part keeps the original total-weight interpretation", asyn
     session.execution.revision += 1;
     await db.sessions.put(session);
   });
-  await page.getByRole("button", { name: "Закончить отдых", exact: true }).click();
+  await stopActiveRest(page);
   await expect(page.getByText("Часть 2 из 3", { exact: true })).toBeVisible();
   const dialog = await openPartEditor(page, 2);
   await expect(dialog.getByText("Рабочий вес, кг", { exact: true })).toBeVisible();
@@ -484,7 +504,7 @@ test("cluster uses exercise rest once, with no pause after final work", async ({
     await expect(page.getByText(`Часть ${ordinal} из 3`, { exact: true })).toBeVisible();
     await quickComplete(page).click();
     await expect(page.getByLabel("Осталось отдыха", { exact: true })).toHaveText(ordinal < 3 ? "0:20" : "2:00");
-    await page.getByRole("button", { name: "Закончить отдых", exact: true }).click();
+    await stopActiveRest(page);
   }
   await expect(page.getByText("Подход 2 из 2", { exact: true })).toBeVisible();
   await applySetWeight(page, "100", 2);
@@ -531,16 +551,16 @@ test("compound participant switches to partner before one round pause", async ({
   for (let ordinal = 1; ordinal <= 3; ordinal++) {
     await expect(page.getByText(`Часть ${ordinal} из 3`, { exact: true })).toBeVisible();
     await quickComplete(page).click();
-    if (ordinal < 3) await page.getByRole("button", { name: "Закончить отдых", exact: true }).click();
+    if (ordinal < 3) await stopActiveRest(page);
   }
   await expect(page.getByRole("heading", { name: "Сгибания со штангой", exact: true })).toBeVisible();
   await expect(page.getByLabel("Осталось отдыха", { exact: true })).toHaveCount(0);
   await applySetWeight(page, "30");
-  await expect(page.getByText("После круга", { exact: true })).toBeVisible();
+  await expect((await openActiveRest(page)).getByText("После круга", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Осталось отдыха", { exact: true })).toHaveText("1:30");
-  await page.getByRole("button", { name: "+15 с", exact: true }).click();
+  await (await openActiveRest(page)).getByRole("button", { name: "+ 15 сек", exact: true }).click();
   await expect(page.getByLabel("Осталось отдыха", { exact: true })).toHaveText("1:45");
-  await page.getByRole("button", { name: "Закончить отдых", exact: true }).click();
+  await stopActiveRest(page);
   await expect(page.getByText("Суперсет · круг 2 из 2", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Жим штанги лёжа", exact: true })).toBeVisible();
 });
@@ -558,7 +578,7 @@ test("old correction keeps deadline; undo cancels last part only", async ({ page
   await editor.getByRole("button", { name: "Сохранить исправление", exact: true }).click();
   await expect(editor).toHaveCount(0);
   expect(await activeTimer(page)).toMatchObject({ endsAt: originalTimer.endsAt, transitionId: originalTimer.transitionId });
-  await page.getByRole("button", { name: "Закончить отдых", exact: true }).click();
+  await stopActiveRest(page);
   await quickComplete(page).click();
   await page.getByRole("button", { name: "Отменить последнее действие", exact: true }).click();
   await expect(page.getByLabel("Осталось отдыха", { exact: true })).toHaveCount(0);
@@ -572,7 +592,7 @@ test("skip remainder preserves completed parts and requires manual switch", asyn
   const api = await installTimingApi(page);
   await page.goto("/e2e/fixtures/workout-method-runner.html?kind=clustergroup");
   await quickComplete(page).click();
-  await page.getByRole("button", { name: "Закончить отдых", exact: true }).click();
+  await stopActiveRest(page);
   await page.getByRole("button", { name: "Пропустить остаток подхода", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Жим штанги лёжа", exact: true })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Шаг пропущен." })).toBeVisible();
@@ -619,7 +639,7 @@ for (const kind of ["triset", "circuit"]) {
     await page.goto(`/e2e/fixtures/workout-method-runner.html?kind=clustergroup${kind}`);
     for (let ordinal = 1; ordinal <= 3; ordinal++) {
       await quickComplete(page).click();
-      if (ordinal < 3) await page.getByRole("button", { name: "Закончить отдых", exact: true }).click();
+      if (ordinal < 3) await stopActiveRest(page);
     }
     await expect(page.getByRole("heading", { name: "Сгибания со штангой", exact: true })).toBeVisible();
     await applySetWeight(page, "30");
@@ -627,7 +647,7 @@ for (const kind of ["triset", "circuit"]) {
     await expect(page.getByLabel("Осталось отдыха", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("list", { name: "Подходы упражнения" }).getByText("40 с", { exact: true }).first()).toBeVisible();
     await quickComplete(page).click();
-    await expect(page.getByText("После круга", { exact: true })).toBeVisible();
+    await expect((await openActiveRest(page)).getByText("После круга", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Осталось отдыха", { exact: true })).toHaveText("1:30");
   });
 }
@@ -640,7 +660,8 @@ for (const theme of ["light", "dark"]) for (const width of [320, 375, 393, 1440]
     await page.goto("/e2e/fixtures/workout-method-runner.html?kind=cluster");
     await expect(quickComplete(page)).toBeVisible();
     await quickComplete(page).click();
-    await expect(page.getByText("Между кластерами", { exact: true })).toBeVisible();
+    const restDialog = await openActiveRest(page);
+    await expect(restDialog.getByText("Между кластерами", { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     const axe = await new AxeBuilder({ page }).include('[aria-label="Выполнение тренировки"]').analyze();
     expect(axe.violations).toEqual([]);
@@ -676,7 +697,7 @@ test("ordinary group skip persists without starting round rest", async ({ page }
   for (let ordinal = 1; ordinal <= 3; ordinal++) {
     await expect(page.getByText(`Часть ${ordinal} из 3`, { exact: true })).toBeVisible();
     await quickComplete(page).click();
-    if (ordinal < 3) await page.getByRole("button", { name: "Закончить отдых", exact: true }).click();
+    if (ordinal < 3) await stopActiveRest(page);
   }
   await expect(page.getByRole("heading", { name: "Сгибания со штангой", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Пропустить подход", exact: true }).click();

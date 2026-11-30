@@ -7,6 +7,16 @@ export function quickComplete(page: Page) {
     .and(page.locator("button:enabled"));
 }
 
+export async function openActiveRest(page: Page) {
+  const dialog = page.getByRole("dialog", { name: "Таймер отдыха" });
+  if (!await dialog.isVisible()) await page.getByRole("button", { name: /Открыть таймер/ }).click();
+  return dialog;
+}
+
+export async function stopActiveRest(page: Page) {
+  await (await openActiveRest(page)).getByRole("button", { name: "Стоп", exact: true }).click();
+}
+
 export async function openSetEditor(page: Page, setNumber = 1) {
   await page.getByRole("button", { name: `Править подход ${setNumber}`, exact: true }).click();
   return page.getByRole("dialog");

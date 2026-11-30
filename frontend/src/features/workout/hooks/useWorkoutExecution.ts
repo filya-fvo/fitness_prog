@@ -25,7 +25,7 @@ export function useWorkoutExecution(enabled: boolean, autoAdvance: boolean) {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [clock, setClock] = useState(workoutClockSnapshot);
+  const [, setClock] = useState(workoutClockSnapshot);
   const generation = useRef(0);
   const busyRef = useRef(false);
   const claiming = useRef(false);
@@ -190,7 +190,8 @@ export function useWorkoutExecution(enabled: boolean, autoAdvance: boolean) {
   const steps = useMemo(() => enabled && plan?.exercises.length ? buildExecutionSteps(plan) : [], [enabled, plan]);
   const viewed = steps.find(step => step.id === execution?.viewStepId) ?? steps.find(step => step.id === execution?.progress.cursor) ?? null;
   const next = steps.find(step => step.id === execution?.progress.cursor) ?? null;
-  return { ready, busy, error, clock, execution, steps, viewed, next, act, restAction, startTimer, show, finish, prepareModal,
+  // A committed adjustment can move the clock anchor ahead of the last repaint.
+  return { ready, busy, error, clock: workoutClockSnapshot(), execution, steps, viewed, next, act, restAction, startTimer, show, finish, prepareModal,
     markEditing: (value: boolean) => { editing.current = value; }, reload };
 }
 export type WorkoutExecutionController = ReturnType<typeof useWorkoutExecution>;
