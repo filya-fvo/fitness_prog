@@ -121,6 +121,27 @@ it("a pending local set is never removed when topology change is requested", asy
   expect((await db.sessions.get(client))?.drafts).toEqual(recorded.session.drafts);
 });
 
+it("keeps local warmup and the selected exercise when the server confirms another exercise was added", async () => {
+  const second = "44444444-4444-4444-8444-444444444444";
+  const added = "55555555-5555-4555-8555-555555555555";
+  const canonical = { ...plan, exercises: [...plan.exercises, { exercise_id: second, order: 2, target_sets: 2 }] };
+  const local = { ...workout, plan: { ...canonical, warmup_pending: true, warmup_location: "home" } };
+  await initializeExecutionSession({ owner, clientWorkoutId: client, serverWorkoutId: client,
+    workout: local, drafts: draftsFromWorkoutSnapshot(local), now: clock });
+  const selected = buildExecutionSteps(canonical).find(step => step.exerciseId === second)!;
+  await showExecutionStep(owner, client, selected.id);
+  const operation = { operation_id: crypto.randomUUID(), action: "append_exercise" as const, subject_id: added,
+    target_count: 2, expected_plan_revision: 0, preview_fingerprint: "a".repeat(64) };
+  await beginActiveTopology(owner, client, operation);
+  const accepted = await finishActiveTopology(owner, client, operation.operation_id, { ...workout, plan: {
+    ...canonical, active_plan_revision: 1, exercises: [...canonical.exercises, { exercise_id: added, order: 3, target_sets: 2 }],
+  } });
+  expect(accepted.workout.plan).toMatchObject({ active_plan_revision: 1, warmup_pending: true, warmup_location: "home" });
+  expect(accepted.currentExerciseIndex).toBe(1);
+  expect(accepted.execution?.viewStepId).toBe(selected.id);
+  expect(accepted.execution?.progress.cursor).toBe(buildExecutionSteps(canonical)[0].id);
+});
+
 
 it("records a manually chosen later superset exercise and restores unfinished earlier work", async () => {
   const second = "55555555-5555-4555-8555-555555555555";

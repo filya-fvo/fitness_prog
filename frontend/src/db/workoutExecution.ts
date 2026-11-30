@@ -4,7 +4,7 @@ import { useUserStore } from "@/store/userStore";
 import type { LocalSetDraft, Workout, WorkoutPlan, WorkoutSet } from "@/types/workout";
 import { MAX_EXECUTION_ACTIONS, buildExecutionSteps, executionStepId, resolveExecutionTransition, type ExecutionProgress, type TransitionInput } from "@/utils/workoutExecution";
 import { executionFactsFromDrafts } from "@/utils/workoutSession";
-import { ensureExecutionDrafts, executionSnapshotKey, assertExecutionSessionSnapshot } from "@/utils/workoutExecutionState";
+import { ensureExecutionDrafts, executionSnapshotKey, assertExecutionSessionSnapshot, preserveLocalWorkoutWarmup } from "@/utils/workoutExecutionState";
 import { remainingRestMs, adjustExecutionRest, claimRestCompletion, createExecutionRest, executionRestNeedsConfirmation, finishExecutionRest, restoreExecutionRest, type ClockSnapshot, workoutClockSnapshot } from "@/utils/workoutRest";
 import type { ActiveWorkoutTopologyApply } from "@/api/activeWorkoutTopology";
 
@@ -78,7 +78,7 @@ export async function finishActiveTopology(owner: string, client: string, operat
     }
     if (pending?.operation_id !== operationId || incomingRevision <= currentRevision)
       throw new Error("Не удалось сверить изменённый план тренировки");
-    session.workout = workout;
+    session.workout = preserveLocalWorkoutWarmup(workout, session.workout);
     session.drafts = ensureExecutionDrafts(workout, [], () => crypto.randomUUID());
     const execution = session.execution!;
     const steps = buildExecutionSteps(plan);
@@ -86,9 +86,10 @@ export async function finishActiveTopology(owner: string, client: string, operat
     const cursor = steps.find(step => facts[step.id] === "pending") ?? null;
     execution.revision += 1;
     execution.snapshotKey = executionSnapshotKey(plan);
-    execution.viewStepId = cursor?.id ?? steps.at(-1)?.id ?? null;
+    const viewed = steps.find(step => step.id === execution.viewStepId) ?? cursor ?? steps.at(-1);
+    execution.viewStepId = viewed?.id ?? null;
     execution.progress = { ...execution.progress, facts, cursor: cursor?.id ?? null, rest: null, lastAction: null, manualContinue: false };
-    session.currentExerciseIndex = Math.max(0, plan.exercises.findIndex(row => row.exercise_id === cursor?.exerciseId));
+    session.currentExerciseIndex = Math.max(0, [...plan.exercises].sort((a, b) => a.order - b.order).findIndex(row => row.exercise_id === viewed?.exerciseId));
     assertSession(session, owner);
     await writeSession(session);
     await db.meta.delete(activeTopologyKey(owner, client));

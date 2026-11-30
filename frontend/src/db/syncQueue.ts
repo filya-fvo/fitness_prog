@@ -2,7 +2,7 @@ import { workoutSyncError } from "@/utils/workoutSyncErrors";
 import { reconcilePreparedCreate, orderWorkoutQueue } from "./preparedWorkoutStart";
 import { toast } from "@/store/toastStore";
 import { syncWorkoutPreparation } from "./workoutCustomization";
-import { mergeExecutionWorkoutMetadata } from "@/utils/workoutExecutionState";
+import { mergeExecutionWorkoutMetadata, preserveLocalWorkoutWarmup } from "@/utils/workoutExecutionState";
 /**
  * Background sync queue — Sprint 3+.
  * Flushes offline workout mutations when the network is back.
@@ -512,11 +512,11 @@ async function processQueueItem(item: SyncQueueItem, ownerUserId: string): Promi
     await rememberWorkoutId(item.clientWorkoutId, workout.id, ownerUserId);
     const session = await db.sessions.get(item.clientWorkoutId);
     if (session?.ownerUserId === ownerUserId) {
-      const updated: Workout = {
+      const updated = preserveLocalWorkoutWarmup({
         ...workout,
         status: session.workout.status, started_at: session.workout.started_at, completed_at: session.workout.completed_at,
         sets: session.workout.sets.map((s) => ({ ...s, workout_id: workout.id })),
-      };
+      }, session.workout);
       await saveLocalSession({
         clientId: item.clientWorkoutId,
         serverId: workout.id,

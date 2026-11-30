@@ -73,6 +73,13 @@ export function mergeExecutionWorkoutMetadata(current: Workout, incoming: Workou
   } };
 }
 
+/** A server plan can replace topology without replacing device-local warmup progress. */
+export function preserveLocalWorkoutWarmup(received: Workout, local: Workout): Workout {
+  const plan = local.plan as (WorkoutPlan & { warmup_pending?: boolean; warmup_location?: string; warmup_log?: unknown }) | null;
+  if (!plan || plan.warmup_pending === undefined) return received;
+  return { ...received, plan: { ...received.plan, warmup_pending: plan.warmup_pending,
+    warmup_location: plan.warmup_location, ...(plan.warmup_log !== undefined ? { warmup_log: plan.warmup_log } : {}) } };
+}
 
 /** Reject damaged or future state before hydration; retain the durable record for recovery. */
 export function assertExecutionSessionSnapshot(session: LocalWorkoutSession, owner: string, now: ClockSnapshot): void {
