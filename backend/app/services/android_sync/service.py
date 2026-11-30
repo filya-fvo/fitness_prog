@@ -133,13 +133,17 @@ def visible(row, plus, day):
     return row["kind"] == "workout" and not row["deleted"] and data.get("status") == "planned"
 
 
-async def push(engine: AsyncEngine, user_id: uuid.UUID, operation: Operation):
+async def push(
+    engine: AsyncEngine, user_id: uuid.UUID, operation: Operation,
+    *, accept_receipt_only: bool = False,
+):
     if operation.owner != user_id:
         raise HTTPException(403, "Операция принадлежит другому аккаунту")
     raw = operation.model_dump(mode="json")
     if len(json.dumps(raw)) > 1024 * 1024:
         raise HTTPException(413, "Операция слишком большая")
     digest = fingerprint(raw)
+    completes_workout = operation.kind == "workout" and operation.action == "complete"
     async with unit_of_work(engine, user_id) as (session, user):
         receipt = (
             (
@@ -154,9 +158,9 @@ async def push(engine: AsyncEngine, user_id: uuid.UUID, operation: Operation):
             .first()
         )
         if receipt:
-            await refresh(session, user)
             if receipt["fingerprint"] != digest:
                 raise HTTPException(409, "Идентификатор операции уже использован")
+            await refresh(session, user)
             saved = receipt["result"]
             saved = json.loads(saved) if isinstance(saved, str) else saved
             item = saved["entity"]
@@ -172,12 +176,17 @@ async def push(engine: AsyncEngine, user_id: uuid.UUID, operation: Operation):
                 .mappings()
                 .first()
             )
-            if current and not visible(
-                current, await user_has_plus(session, user), user_local_day(user)
-            ):
+            plus, day = await user_has_plus(session, user), user_local_day(user)
+            # The saved result can describe a different day than the current entity.
+            historical_completion = (
+                completes_workout and not plus
+                and item["data"].get("scheduled_date") != day.isoformat()
+            )
+            if historical_completion or (current and not visible(current, plus, day)):
+                if accept_receipt_only and completes_workout:
+                    return {"operationId": saved["operationId"], "acceptedOnly": True}
                 raise HTTPException(403, "История доступна в PLUS")
-            result = receipt["result"]
-            return json.loads(result) if isinstance(result, str) else result
+            return saved
         await refresh(session, user)
         current = (
             (
@@ -198,6 +207,10 @@ async def push(engine: AsyncEngine, user_id: uuid.UUID, operation: Operation):
         if current and not visible(
             current, await user_has_plus(session, user), user_local_day(user)
         ):
+            if accept_receipt_only and completes_workout:
+                raise HTTPException(
+                    403, {"code": "completion_unconfirmed", "message": "История доступна в PLUS"}
+                )
             raise HTTPException(403, "История доступна в PLUS")
         expected = str(current["revision"]) if current else None
         if operation.baseRevision != expected:

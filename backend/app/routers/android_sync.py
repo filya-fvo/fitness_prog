@@ -4,7 +4,7 @@ from pydantic import ValidationError
 from app.deps import get_current_user
 from app.models.user import User
 from app.core.database import engine
-from app.schemas.android_sync import Operation
+from app.schemas.android_sync import Operation, PushReceipt, PushResult
 from app.services.android_sync import service as sync_service
 
 router = APIRouter(prefix="/android-sync/v1", tags=["android-sync"])
@@ -15,10 +15,14 @@ def failure(error: DBAPIError):
     raise HTTPException(503, "Синхронизация временно недоступна. Повторите позже.") from error
 
 
-@router.post("/push")
-async def push(body: Operation, user: User = Depends(get_current_user)):
+@router.post("/push", response_model=PushResult | PushReceipt)
+async def push(
+    body: Operation,
+    accept_receipt_only: bool = Query(False),
+    user: User = Depends(get_current_user),
+):
     try:
-        return await sync_service.push(engine, user.id, body)
+        return await sync_service.push(engine, user.id, body, accept_receipt_only=accept_receipt_only)
     except DBAPIError as error:
         failure(error)
     except (ValidationError, ValueError) as error:

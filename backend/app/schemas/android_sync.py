@@ -34,3 +34,9 @@ class PushResult(BaseModel):
     operationId: str
     entity: Entity
     response: dict | None = None
+
+
+class PushReceipt(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    operationId: str
+    acceptedOnly: Literal[True]
