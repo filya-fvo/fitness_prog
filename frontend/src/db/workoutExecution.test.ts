@@ -427,6 +427,50 @@ it("an ordinary participant skip persists in root, outbox and restored facts", a
   expect(post).toHaveBeenCalledWith(`/workouts/${client}/sets`, expect.objectContaining({ is_skipped: true, is_completed: false }));
 });
 
+it("skips every remaining set of one exercise and undoes the whole action after reopening", async () => {
+  const other = "44444444-4444-4444-8444-444444444444";
+  const ordinaryPlan: WorkoutPlan = { execution_version: 2, exercises: [
+    { exercise_id: exercise, order: 1, target_sets: 3, rest_sec: 0 },
+    { exercise_id: other, order: 2, target_sets: 1, rest_sec: 0 },
+  ] };
+  const ordinary = { ...workout, plan: ordinaryPlan };
+  await initializeExecutionSession({ owner, clientWorkoutId: client, serverWorkoutId: client, workout: ordinary, drafts: draftsFromWorkoutSnapshot(ordinary), now: clock });
+  const [first, second, third, next] = buildExecutionSteps(ordinaryPlan);
+  const recorded = await commitExecutionAction({ ...action(), stepId: first.id });
+  const skipId = crypto.randomUUID();
+  const skip = { ...action(), action: "skip_exercise" as const, stepId: second.id,
+    actionId: skipId, expectedRevision: recorded.session.execution!.revision, values: undefined, autoAdvance: false };
+  const realAdd = db.syncQueue.add.bind(db.syncQueue);
+  const add = vi.spyOn(db.syncQueue, "add").mockImplementationOnce(realAdd)
+    .mockRejectedValueOnce(new Error("storage unavailable"));
+  await expect(commitExecutionAction(skip)).rejects.toThrow("storage unavailable");
+  add.mockRestore();
+  expect(await db.syncQueue.count()).toBe(1);
+  expect(await db.sessions.get(client)).toEqual(recorded.session);
+
+  const skipped = await commitExecutionAction(skip);
+  expect(skipped.session.execution!.progress.facts).toEqual({ [first.id]: "completed", [second.id]: "skipped", [third.id]: "skipped", [next.id]: "pending" });
+  expect(skipped.session.execution).toMatchObject({ viewStepId: next.id, progress: { rest: null } });
+  const queued = await db.syncQueue.orderBy("createdAt").toArray();
+  expect(queued.slice(1).map(item => item.payload)).toMatchObject([{ setNumber: 2, isSkipped: true }, { setNumber: 3, isSkipped: true }]);
+  expect(new Set(queued.map(item => item.payload.clientOperationId)).size).toBe(3);
+  const corrupt = structuredClone(skipped.session);
+  corrupt.execution!.progress.lastAction!.previousFacts[first.id] = "completed";
+  expect(() => assertExecutionSessionSnapshot(corrupt, owner, clock)).toThrow();
+
+  db.close();
+  await db.open();
+  const restored = await initializeExecutionSession({ owner, clientWorkoutId: client, serverWorkoutId: client, workout: ordinary, drafts: [], now: clock });
+  const undo = await commitExecutionAction({ ...action(), action: "undo", stepId: second.id, undoActionId: skipId,
+    expectedRevision: restored.execution!.revision, values: undefined });
+  expect(undo.session.execution!.progress.facts).toEqual(recorded.session.execution!.progress.facts);
+  expect(undo.session.workout.sets.find(set => set.set_number === 1)).toMatchObject({ reps: 4, weight: 100, is_completed: true });
+  expect((await db.syncQueue.orderBy("createdAt").toArray()).slice(-2).map(item => item.payload)).toMatchObject([
+    { setNumber: 2, baseExecutionRevision: 1, isSkipped: false },
+    { setNumber: 3, baseExecutionRevision: 1, isSkipped: false },
+  ]);
+});
+
 it("can end rest and finish at the bounded action history without corrupting recovery", async () => {
   await seed();
   const recorded = await commitExecutionAction(action());

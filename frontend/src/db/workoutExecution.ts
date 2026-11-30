@@ -207,67 +207,84 @@ export async function commitExecutionAction(input: ExecutionAction): Promise<Exe
       throw new Error("Укажите время отдыха от 0 до 600 секунд");
     }
     const restOverrideSec = input.values?.startTimer === false ? 0 : chosenRest;
-    const decision = resolveExecutionTransition({ ...input, ...execution.progress, plan: session.workout.plan as WorkoutPlan, rest: execution.progress.rest,
+    const plan = session.workout.plan as WorkoutPlan;
+    const steps = buildExecutionSteps(plan);
+    const source = steps.find(step => step.id === input.stepId);
+    const viewed = steps.find(step => step.id === execution.viewStepId);
+    const exerciseSelected = input.action === "skip_exercise" && source && source.exerciseId === viewed?.exerciseId;
+    const decision = resolveExecutionTransition({ ...input, ...execution.progress, plan, rest: execution.progress.rest,
       restOverrideSec,
-      allowOutOfOrder: execution.viewStepId === input.stepId || (input.values?.manualSelection === true && input.values.baseDraft !== undefined) });
+      allowOutOfOrder: Boolean(exerciseSelected) || execution.viewStepId === input.stepId ||
+        (input.values?.manualSelection === true && input.values.baseDraft !== undefined) });
     if (!decision.accepted) {
       if (decision.blockedReason === "active_rest") throw new Error("Сначала закончите текущий отдых");
       if (decision.blockedReason === "undo_unavailable") throw new Error("Это действие уже нельзя отменить");
       throw new Error("Текущий шаг изменился. Проверьте порядок выполнения");
     }
-    const step = buildExecutionSteps(session.workout.plan as WorkoutPlan).find(step => step.id === input.stepId)!;
-    const draft = structuredClone(session.drafts.find(row => row.exerciseId === step.exerciseId && row.setNumber === step.setNumber)!);
-    if (!draft) throw new Error("Подход не найден");
-    if (input.values?.baseDraft !== undefined && input.values.baseDraft !== JSON.stringify(draft))
-      throw new Error("Этот подход изменён в другой вкладке. Введённые значения остались в форме");
-    if (input.values?.baseSetRevision !== undefined && input.values.baseSetRevision !== (draft.executionRevision ?? 0))
-      throw new Error("Подход изменён в другой вкладке. Введённые значения остались в форме; обновите её перед сохранением");
-    if (input.values && (input.action === "complete" || input.action === "correct")) {
-      draft.weightMode = input.values.weightMode ?? draft.weightMode ?? null;
-      if (input.values.note !== undefined) draft.note = input.values.note;
-      if (input.values.machineParams !== undefined) draft.machineParams = input.values.machineParams;
-      if (step.partOrdinal === null && chosenRest !== undefined) draft.restTimeSec = chosenRest;
-      if (step.partOrdinal === null) Object.assign(draft, { reps: input.values.reps, weight: input.values.weight, durationSec: input.values.durationSec });
-      else {
-        const { reps, weight, durationSec } = input.values;
-        const partWeight = numberValue(weight);
-        const correctClusterWeight = input.action === "correct" && step.kind === "cluster" &&
-          draft.parts!.some(part => part.ordinal === step.partOrdinal && part.status === "completed");
-        draft.parts = draft.parts!.map(part => {
-          if (part.ordinal === step.partOrdinal) return { ...part, reps: numberValue(reps), weight: partWeight, duration_sec: durationSec };
-          if (correctClusterWeight && part.weight !== null) return { ...part, weight: partWeight };
-          return part;
-        });
+    const undoing = input.action === "undo" ? execution.progress.lastAction : null;
+    const affected = undoing ?? decision.lastAction;
+    const changedSets = affected?.scope === "exercise"
+      ? [...new Map(steps.filter(step => Object.hasOwn(affected.previousFacts, step.id)).map(step => [step.setNumber, step])).values()]
+      : [source!];
+    const queued: SyncQueueItem[] = [];
+    for (const step of changedSets) {
+      const draft = structuredClone(session.drafts.find(row => row.exerciseId === step.exerciseId && row.setNumber === step.setNumber)!);
+      if (!draft) throw new Error("Подход не найден");
+      if (input.values?.baseDraft !== undefined && input.values.baseDraft !== JSON.stringify(draft))
+        throw new Error("Этот подход изменён в другой вкладке. Введённые значения остались в форме");
+      if (input.values?.baseSetRevision !== undefined && input.values.baseSetRevision !== (draft.executionRevision ?? 0))
+        throw new Error("Подход изменён в другой вкладке. Введённые значения остались в форме; обновите её перед сохранением");
+      if (input.values && (input.action === "complete" || input.action === "correct")) {
+        draft.weightMode = input.values.weightMode ?? draft.weightMode ?? null;
+        if (input.values.note !== undefined) draft.note = input.values.note;
+        if (input.values.machineParams !== undefined) draft.machineParams = input.values.machineParams;
+        if (step.partOrdinal === null && chosenRest !== undefined) draft.restTimeSec = chosenRest;
+        if (step.partOrdinal === null) Object.assign(draft, { reps: input.values.reps, weight: input.values.weight, durationSec: input.values.durationSec });
+        else {
+          const { reps, weight, durationSec } = input.values;
+          const partWeight = numberValue(weight);
+          const correctClusterWeight = input.action === "correct" && step.kind === "cluster" &&
+            draft.parts!.some(part => part.ordinal === step.partOrdinal && part.status === "completed");
+          draft.parts = draft.parts!.map(part => {
+            if (part.ordinal === step.partOrdinal) return { ...part, reps: numberValue(reps), weight: partWeight, duration_sec: durationSec };
+            if (correctClusterWeight && part.weight !== null) return { ...part, weight: partWeight };
+            return part;
+          });
+        }
       }
+      if (step.partOrdinal === null) {
+        draft.isCompleted = decision.facts[step.id] === "completed";
+        draft.isSkipped = decision.facts[step.id] === "skipped";
+      }
+      else {
+        draft.parts = draft.parts!.map(part => ({ ...part, status: decision.facts[executionStepId(step.exerciseId, step.setNumber, part.ordinal)] ?? "pending" }));
+        draft.isCompleted = draft.parts.every(part => part.status !== "pending") && draft.parts.some(part => part.status === "completed");
+        draft.reps = ""; draft.weight = "";
+      }
+      validateResult(draft);
+      const baseRevision = draft.executionRevision ?? 0;
+      draft.executionRevision = baseRevision + 1;
+      session.drafts = session.drafts.map(row => row.exerciseId === draft.exerciseId && row.setNumber === draft.setNumber ? draft : row);
+      const result = setFromDraft(session, draft);
+      session.workout = { ...session.workout, sets: [...session.workout.sets.filter(row => row.exercise_id !== draft.exerciseId || row.set_number !== draft.setNumber), result] };
+      const operationId = queued.length === 0 ? input.actionId : crypto.randomUUID();
+      queued.push({ id: operationId, ownerUserId: input.owner, type: "add_set", clientWorkoutId: input.clientWorkoutId,
+        createdAt: queueTime(session), attempts: 0, lastError: null, payload: {
+          executionVersion: 2, executionKind: draft.executionKind, baseExecutionRevision: baseRevision, clientOperationId: operationId,
+          activePlanRevision: plan.active_plan_revision,
+          exerciseId: draft.exerciseId, setNumber: draft.setNumber, reps: result.reps, weight: result.weight, weightMode: result.weight_mode,
+          restTimeSec: result.rest_time_sec, durationSec: result.duration_sec, note: result.note, machineParams: result.machine_params,
+          isCompleted: result.is_completed, isSkipped: result.is_skipped ?? false, parts: result.parts,
+        } });
     }
-    if (step.partOrdinal === null) {
-      draft.isCompleted = decision.facts[step.id] === "completed";
-      draft.isSkipped = decision.facts[step.id] === "skipped";
-    }
-    else {
-      draft.parts = draft.parts!.map(part => ({ ...part, status: decision.facts[executionStepId(step.exerciseId, step.setNumber, part.ordinal)] ?? "pending" }));
-      draft.isCompleted = draft.parts.every(part => part.status !== "pending") && draft.parts.some(part => part.status === "completed");
-      draft.reps = ""; draft.weight = "";
-    }
-    validateResult(draft);
-    const baseRevision = draft.executionRevision ?? 0;
-    draft.executionRevision = baseRevision + 1;
-    session.drafts = session.drafts.map(row => row.exerciseId === draft.exerciseId && row.setNumber === draft.setNumber ? draft : row);
-    const result = setFromDraft(session, draft);
-    session.workout = { ...session.workout, sets: [...session.workout.sets.filter(row => row.exercise_id !== draft.exerciseId || row.set_number !== draft.setNumber), result] };
     execution.progress = progressOf(decision); execution.revision += 1;
-    if (input.action === "undo") session.execution!.viewStepId = step.id;
-    if (!decision.rest && !decision.manualContinue) jumpToCursor(session, input.autoAdvance);
-    const queued: SyncQueueItem = { id: input.actionId, ownerUserId: input.owner, type: "add_set", clientWorkoutId: input.clientWorkoutId,
-      createdAt: queueTime(session), attempts: 0, lastError: null, payload: {
-        executionVersion: 2, executionKind: draft.executionKind, baseExecutionRevision: baseRevision, clientOperationId: input.actionId,
-        activePlanRevision: (session.workout.plan as WorkoutPlan).active_plan_revision,
-        exerciseId: draft.exerciseId, setNumber: draft.setNumber, reps: result.reps, weight: result.weight, weightMode: result.weight_mode,
-        restTimeSec: result.rest_time_sec, durationSec: result.duration_sec, note: result.note, machineParams: result.machine_params,
-        isCompleted: result.is_completed, isSkipped: result.is_skipped ?? false, parts: result.parts,
-      } };
+    if (input.action === "undo" && source) {
+      execution.viewStepId = source.id;
+      session.currentExerciseIndex = [...plan.exercises].sort((a, b) => a.order - b.order).findIndex(row => row.exercise_id === source.exerciseId);
+    }
+    if (!decision.rest && !decision.manualContinue) jumpToCursor(session, input.action === "skip_exercise" || input.autoAdvance);
     await writeSession(session);
-    await db.syncQueue.add(queued);
+    for (const operation of queued) await db.syncQueue.add(operation);
     requireOwner(input.owner);
     return { session, accepted: true };
   });

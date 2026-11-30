@@ -123,9 +123,14 @@ export function assertExecutionSessionSnapshot(session: LocalWorkoutSession, own
   if (last) {
     const source = byId.get(last.stepId);
     if (!source || !progress.processedActionIds.includes(last.actionId) || !last.previousFacts || !Object.keys(last.previousFacts).length) invalid();
+    if (last.scope !== undefined && last.scope !== "exercise") invalid();
+    if (last.scope === "exercise" && !Object.hasOwn(last.previousFacts, last.stepId)) invalid();
     for (const [id, status] of Object.entries(last.previousFacts)) {
       const target = byId.get(id);
-      if (!target || target.exerciseId !== source!.exerciseId || target.setNumber !== source!.setNumber || !["pending", "completed", "skipped"].includes(status)) invalid();
+      if (!target || target.exerciseId !== source!.exerciseId ||
+        (last.scope !== "exercise" && target.setNumber !== source!.setNumber) ||
+        (last.scope === "exercise" && (status !== "pending" || progress.facts[id] !== "skipped")) ||
+        !["pending", "completed", "skipped"].includes(status)) invalid();
     }
   }
   if (progress.rest) {

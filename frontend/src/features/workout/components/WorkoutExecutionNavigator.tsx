@@ -21,6 +21,7 @@ import { enumLabel } from "@/utils/localization";
 import { resolveExecutionTransition, type ExecutionStep } from "@/utils/workoutExecution";
 import { executionInputError, executionSetInput } from "@/utils/executionSetInput";
 import { suggestLoad, type ExerciseHistoryBest, type WeekPhaseMeta } from "@/utils/loadProgression";
+import { confirmAction } from "@/lib/telegram";
 
 const restLabels: Record<RestKind, string> = { cluster: "Между кластерами", drop_transition: "Смена веса", group_transition: "Переход к упражнению", round: "После круга", between_sets: "Между подходами", between_blocks: "Перед следующим блоком", manual: "Таймер" };
 const groupLabels = { superset: "Суперсет", triset: "Трисет", circuit: "Круговая тренировка" };
@@ -83,6 +84,8 @@ export function WorkoutExecutionNavigator({ autoAdvance, weekPhase, simpleMode, 
   const group = plan.groups?.find(group => group.exercise_ids.includes(step?.exerciseId ?? ""));
   const earlierPartPending = Boolean(step?.partOrdinal && controller.steps.some(item => item.exerciseId === step.exerciseId && item.setNumber === step.setNumber && item.partOrdinal !== null && item.partOrdinal < step.partOrdinal! && execution.progress.facts[item.id] === "pending"));
   const last = execution.progress.lastAction;
+  const pendingExercise = step && controller.steps.find(item =>
+    item.exerciseId === step.exerciseId && execution.progress.facts[item.id] === "pending");
   const modalStep = editingStep?.step;
   const modalDraft = editingStep?.draft;
   const modalExercise = editingStep?.exercise;
@@ -226,6 +229,12 @@ export function WorkoutExecutionNavigator({ autoAdvance, weekPhase, simpleMode, 
             onClick={() => void controller.act("skip_participant", step.id)}>Пропустить остаток подхода</button> : null}
         </div>
       </> : null}
+      {pendingExercise ? <button type="button" className={workoutActionStyles.skip}
+        disabled={controller.busy || blockedRest}
+        onClick={() => void (async () => {
+          if (!await confirmAction("Пропустить оставшиеся подходы этого упражнения?")) return;
+          await controller.act("skip_exercise", pendingExercise.id, undefined, undefined, execution.revision);
+        })()}>Пропустить упражнение</button> : null}
     </article> : null}
     {last ? <button className={`${btn} w-full`} disabled={controller.busy} onClick={() => void controller.act("undo", last.stepId, undefined, last.actionId)}>Отменить последнее действие</button> : null}
     {editingStep && modalStep && modalDraft && modalExercise && modalTarget ? <AddSetModal key={`${modalStep.id}:${formVersion}`} open exercise={modalExercise}

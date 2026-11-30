@@ -19,7 +19,7 @@ export type ExecutionStep = {
 };
 export type ExecutionStatus = "pending" | "completed" | "skipped";
 export type ExecutionFacts = Record<string, ExecutionStatus>;
-export type ExecutionUndo = { actionId: string; stepId: string; previousFacts: ExecutionFacts };
+export type ExecutionUndo = { actionId: string; stepId: string; previousFacts: ExecutionFacts; scope?: "exercise" };
 export type ExecutionProgress = {
   manualContinue: boolean;
   facts: ExecutionFacts;
@@ -33,7 +33,7 @@ export type TransitionInput = {
   facts: ExecutionFacts;
   cursor: string | null;
   stepId: string;
-  action: "complete" | "skip" | "skip_participant" | "correct" | "undo";
+  action: "complete" | "skip" | "skip_participant" | "skip_exercise" | "correct" | "undo";
   actionId: string;
   undoActionId?: string;
   confirmedAt: ClockSnapshot;
@@ -157,7 +157,7 @@ export function resolveExecutionTransition(input: TransitionInput): TransitionDe
     processedActionIds: processed, lastAction: input.lastAction ?? null, nextStep: current,
     restKind: input.rest?.restKind ?? null, durationSec: input.rest?.durationSec ?? 0, terminal: current === null, manualContinue: input.manualContinue ?? input.rest?.requiresConfirmation ?? false,
   };
-  if (!["complete", "skip", "skip_participant", "correct", "undo"].includes(input.action)) return { ...base, blockedReason: "invalid_action" };
+  if (!["complete", "skip", "skip_participant", "skip_exercise", "correct", "undo"].includes(input.action)) return { ...base, blockedReason: "invalid_action" };
   if (processed.includes(input.actionId)) return { ...base, blockedReason: "duplicate" };
   if (!input.actionId || processed.length >= MAX_EXECUTION_ACTIONS) return { ...base, blockedReason: "history_limit" };
   const source = steps.find(step => step.id === input.stepId);
@@ -174,11 +174,13 @@ export function resolveExecutionTransition(input: TransitionInput): TransitionDe
       nextStep: firstPending, terminal: firstPending === null, manualContinue: true, rest, restKind: rest?.restKind ?? null, durationSec: rest?.durationSec ?? 0, lastAction: null };
   }
   if ((source.id !== input.cursor && !input.allowOutOfOrder) || (input.facts[source.id] ?? "pending") !== "pending") return { ...base, blockedReason: "stale_step" };
-  if (source.partOrdinal !== null && steps.some(step => step.exerciseId === source.exerciseId && step.setNumber === source.setNumber && step.partOrdinal !== null && step.partOrdinal < source.partOrdinal! && (input.facts[step.id] ?? "pending") === "pending")) return { ...base, blockedReason: "stale_step" };
+  const skipExercise = input.action === "skip_exercise";
+  if (!skipExercise && source.partOrdinal !== null && steps.some(step => step.exerciseId === source.exerciseId && step.setNumber === source.setNumber && step.partOrdinal !== null && step.partOrdinal < source.partOrdinal! && (input.facts[step.id] ?? "pending") === "pending")) return { ...base, blockedReason: "stale_step" };
   if (input.rest && (executionRestNeedsConfirmation(input.rest, input.confirmedAt) || remainingRestMs(input.rest, input.confirmedAt) > 0)) return { ...base, blockedReason: "active_rest" };
-  const skipping = input.action === "skip" || input.action === "skip_participant";
-  const changedSteps = input.action === "skip_participant"
-    ? steps.filter(step => step.exerciseId === source.exerciseId && step.setNumber === source.setNumber && (input.facts[step.id] ?? "pending") === "pending")
+  const skipping = input.action !== "complete";
+  const changedSteps = skipExercise || input.action === "skip_participant"
+    ? steps.filter(step => step.exerciseId === source.exerciseId && (skipExercise || step.setNumber === source.setNumber) &&
+      (input.facts[step.id] ?? "pending") === "pending")
     : [source];
   const previousFacts = Object.fromEntries(changedSteps.map(step => [step.id, input.facts[step.id] ?? "pending"]));
   const facts = { ...input.facts, ...Object.fromEntries(changedSteps.map(step => [step.id, skipping ? "skipped" as const : "completed" as const])) };
@@ -191,7 +193,8 @@ export function resolveExecutionTransition(input: TransitionInput): TransitionDe
     targetStep: nextStep, restKind: pause.restKind, durationSec: pause.durationSec, confirmedAt: input.confirmedAt,
   }) : null;
   return { ...base, ...accepted, facts, nextStep, cursor: nextStep?.id ?? null, rest, ...pause,
-    terminal: nextStep === null, manualContinue: skipping, lastAction: { actionId: input.actionId, stepId: source.id, previousFacts } };
+    terminal: nextStep === null, manualContinue: skipping && !skipExercise,
+    lastAction: { actionId: input.actionId, stepId: source.id, previousFacts, ...(skipExercise ? { scope: "exercise" } : {}) } };
 }
 
 

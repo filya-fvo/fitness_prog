@@ -97,9 +97,9 @@ for (const kind of ["superset", "triset"]) {
   });
 }
 
-test("appends a catalog exercise to the active workout and opens its standard set form", async ({ page }) => {
+test("appends an exercise, retains its result and can skip or restore the remaining sets", async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 740 });
-  await installTimingApi(page, false, false);
+  const api = await installTimingApi(page, false, false);
   const second = "44444444-4444-4444-8444-444444444444";
   const group = "55555555-5555-4555-8555-555555555555";
   const plan: WorkoutPlan = {
@@ -141,7 +141,27 @@ test("appends a catalog exercise to the active workout and opens its standard se
   await expect(page.getByRole("heading", { name: "Молитва", exact: true })).toBeVisible();
   await expect(page.getByRole("list", { name: "Подходы упражнения" }).getByRole("listitem")).toHaveCount(3);
   await page.getByRole("button", { name: "Править подход 1", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Добавить подход" })).toBeVisible();
+  const editor = page.getByRole("dialog", { name: "Добавить подход" });
+  await expect(editor).toBeVisible();
+  await editor.getByRole("textbox", { name: "Точный вес, кг", exact: true }).fill("30");
+  await editor.getByRole("button", { name: "Применить", exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  page.once("dialog", async confirmation => {
+    expect(confirmation.message()).toContain("Пропустить оставшиеся подходы");
+    await confirmation.accept();
+  });
+  await page.getByRole("button", { name: "Пропустить упражнение", exact: true }).click();
+  await expect(navigation.getByRole("button", { name: /Жим штанги лёжа/ })).toHaveAttribute("aria-current", "true");
+  await expect.poll(() => api.writes.map(result => result.is_skipped)).toEqual([false, true, true]);
+
+  await page.reload();
+  await addedExercise.click();
+  const sets = page.getByRole("list", { name: "Подходы упражнения" });
+  await expect(sets.getByLabel("Выполнено", { exact: true })).toHaveCount(1);
+  await expect(sets.getByText("Пропущено", { exact: true })).toHaveCount(2);
+  await page.getByRole("button", { name: "Отменить последнее действие", exact: true }).click();
+  await expect(sets.getByText("Пропущено", { exact: true })).toHaveCount(0);
+  await expect.poll(() => api.writes.map(result => result.is_skipped)).toEqual([false, true, true, false, false]);
 });
 
 test("adds an exercise to an ordinary custom workout through the same catalog", async ({ page }) => {
