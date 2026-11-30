@@ -103,6 +103,7 @@ export default defineConfig({
     // Verification builds must never overwrite the live directory served by FastAPI.
     // Only scripts/publish-build.mjs is allowed to promote a staged build into dist.
     outDir: ".dist-check",
+    minify: "terser",
     sourcemap: true,
     rollupOptions: {
       output: {
