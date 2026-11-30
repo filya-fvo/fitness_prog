@@ -61,6 +61,7 @@ async function start(owner: string, day: string, input: Input): Promise<LocalWor
   checkOwner(owner);
   let workout: Workout;
   let queued: Record<string, unknown> | null = null;
+  let profileLocation: unknown = input.warmupLocation;
   if (isOnline() && getStoredToken() && (!proposal || proposal.receipt)) {
     if (input.cycleReadiness && input.cycleReadiness !== "normal") {
       const preview = await fetchPlannedWorkoutPlan({ ...context, cycleReadiness: input.cycleReadiness });
@@ -75,6 +76,7 @@ async function start(owner: string, day: string, input: Input): Promise<LocalWor
     const bundle = await readOfflineWorkoutContext(owner, localDateKey()) ?? await readOfflineWorkoutContext(owner, day);
     checkOwner(owner);
     if (!bundle?.program || bundle.program.id !== input.programId) throw new Error("Откройте программу с интернетом, чтобы подготовить её без сети");
+    profileLocation ??= bundle.profile.goals.location;
     const phase = input.weekPhase ?? readProgramCursor(bundle.profile.goals, bundle.program).weekPhase;
     const readiness = input.cycleReadiness ?? "normal";
     const prepared = bundle.plans.find(row => row.scheduled_date === day && row.day_index === context.dayIndex && row.week_phase === phase && row.readiness === readiness);
@@ -114,7 +116,11 @@ async function start(owner: string, day: string, input: Input): Promise<LocalWor
       durationSec: draft.durationSec ?? suggestion?.durationSec, machineParams: draft.machineParams ?? suggestion?.machineParams };
   });
   if (rawPlan.execution_version === 2) drafts = ensureExecutionDrafts(workout, drafts, () => crypto.randomUUID());
-  if (input.warmupLocation !== undefined) workout = { ...workout, plan: { ...rawPlan, warmup_pending: true, warmup_location: input.warmupLocation } };
+  const places = new Set<unknown>(["gym", "home", "outdoor"]);
+  const warmupLocation = places.has(rawPlan.location) ? rawPlan.location : places.has(profileLocation) ? String(profileLocation) : "gym";
+  const hasResults = workout.sets.some(set => set.is_completed || set.is_skipped ||
+    set.parts?.some(part => part.status !== "pending"));
+  if (!hasResults) workout = { ...workout, plan: { ...rawPlan, warmup_pending: true, warmup_location: warmupLocation } };
   return db.transaction("rw", db.sessions, db.workouts, db.workoutIdMap, db.syncQueue, async () => {
     checkOwner(owner);
     const other = await existingSession(owner, input.programId, day);

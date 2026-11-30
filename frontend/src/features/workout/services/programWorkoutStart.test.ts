@@ -25,6 +25,23 @@ beforeEach(async () => {
   await saveOfflineWorkoutContext(owner, bundle, profile, [], []);
 });
 afterEach(async () => { vi.restoreAllMocks(); vi.unstubAllGlobals(); await db.delete(); useUserStore.setState({ user: null }); });
+it("offers the plan's warmup from the common offline start and preserves a skipped warmup on resume", async () => {
+  const homePlan = { ...plan, location: "home" };
+  await saveOfflineWorkoutContext(owner, { ...bundle, plans: [{ ...bundle.plans[0], plan: homePlan }] }, profile, [], []);
+  const input = { programId, scheduledDate: date, dayIndex: 1, weekPhase: "medium" as const };
+
+  const session = await startProgramSession(input);
+  expect(session.workout.plan).toMatchObject({ warmup_pending: true, warmup_location: "home" });
+  const queued = await db.syncQueue.where("type").equals("create_workout").first();
+  expect(queued?.payload.plan).toMatchObject(homePlan);
+  expect(queued?.payload.plan).not.toHaveProperty("warmup_pending");
+  await db.sessions.put({ ...session, workout: { ...session.workout,
+    plan: { ...homePlan, warmup_pending: false, warmup_location: "home" } } });
+
+  const resumed = await startProgramSession(input);
+  expect(resumed.clientId).toBe(session.clientId);
+  expect(resumed.workout.plan).toMatchObject({ warmup_pending: false });
+});
 it("initializes explicit goals once and resumes deliberately blank editable slots verbatim", async () => {
   const explicit = { ...plan, exercises: [{ exercise_id: exercise, order: 1, target_sets: 2, rest_sec: 120,
     target: { kind: "weight_reps", reps_min: 12, reps_max: 15, target_weight: 40 } }] };

@@ -6,7 +6,7 @@ const USER_ID = "82222222-2222-4222-8222-222222222222";
 const PROGRAM_ID = "83333333-3333-4333-8333-333333333333";
 const WORKOUT_ID = "84444444-4444-4444-8444-444444444444";
 
-async function mockHome(page: Page, sex: "female" | "male", today = new Date().toISOString().slice(0, 10), explicitTarget = false) {
+async function mockHome(page: Page, sex: "female" | "male", today = new Date().toISOString().slice(0, 10), explicitTarget = false, warmupStart = false) {
   const startPayloads: Array<Record<string, unknown>> = [];
   const exercises = explicitTarget ? [{ exercise_id: "85555555-5555-4555-8555-555555555555", name_ru: "Жим лёжа", order: 1,
     target_sets: 1, rest_sec: 120, target: { kind: "weight_reps", reps_min: 8, reps_max: 12, target_weight: 40 } }] : [];
@@ -25,6 +25,7 @@ legal_status: acceptedLegalStatus(USER_ID),
       active_program_week_phase: "heavy",
       active_program_phase_source: "manual",
       cycle_training_enabled: true,
+      location: "gym",
     },
     subscription_status: "free",
     stars_balance: 0,
@@ -76,12 +77,13 @@ legal_status: acceptedLegalStatus(USER_ID),
         user_id: USER_ID,
         program_id: PROGRAM_ID,
         scheduled_date: today,
-        status: "in_progress",
+        status: warmupStart ? "planned" : "in_progress",
         started_at: new Date().toISOString(),
         title: reduced ? "Всё тело · Лёгкая" : "Всё тело · Тяжёлая",
         workout_type: "strength",
         plan: {
           exercises,
+          ...(warmupStart ? { execution_version: 2, location: "home" } : {}),
           day_index: 1,
           week_phase: reduced ? "light" : "heavy",
           base_week_phase: "heavy",
@@ -160,6 +162,38 @@ legal_status: acceptedLegalStatus(USER_ID),
   }));
 
   return startPayloads;
+}
+
+for (const personal of [false, true]) {
+  test(`starts a ${personal ? "personal" : "template"} program with the same warmup`, async ({ page }) => {
+    const date = "2026-09-24";
+    await page.clock.setFixedTime(new Date(`${date}T10:00:00+03:00`));
+    const requests = await mockHome(page, "male", date, true, true);
+    if (personal) {
+      await page.route("**/programs/mine**", route => route.fulfill({ json: {
+        items: [{ id: PROGRAM_ID, name: "Моя тренировка дома", is_template: false,
+          publication_status: "published", is_current: true, version: 1, workout_type: "strength",
+          structure: { location: "home", schedule: [{ day_index: 1, name: "Всё тело", exercises: [] }] } }],
+        total: 1,
+      } }));
+    }
+    await page.goto(personal ? `/programs?view=mine&id=${PROGRAM_ID}` : "/programs");
+    if (personal) page.once("dialog", async dialog => {
+      expect(dialog.message()).toContain("отличается от вашей анкеты");
+      await dialog.accept();
+    });
+    await page.getByRole("button", { name: /Начать сегодня/ }).first().click();
+    const title = page.getByRole("heading", { name: "Разминка", exact: true });
+    await expect(title).toBeVisible();
+    await expect(page.getByText("Короткая мобильность", { exact: false })).toBeVisible();
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).not.toHaveProperty("warmup_pending");
+    await page.getByRole("button", { name: "Пропустить всё", exact: true }).click();
+    await expect(title).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Выполнение тренировки" })).toBeVisible();
+    await expect(title).toHaveCount(0);
+  });
 }
 
 test("readiness is requested at start and rest can defer without creating a workout", async ({ page }) => {

@@ -33,7 +33,7 @@ import { exerciseWeightInput } from "@/utils/exerciseWeightRule";
 import { finishExecutionSession } from "@/db/workoutExecution";
 import { workoutClockSnapshot } from "@/utils/workoutRest";
 import { RestTimerHost } from "@/features/workout/components/RestTimerHost";
-import { WarmupPanel } from "@/features/workout/components/WarmupPanel";
+import { WarmupPanel, type WarmupCardioResult } from "@/features/workout/components/WarmupPanel";
 import { WorkoutElapsedClock } from "@/features/workout/components/WorkoutElapsedClock";
 import { useMainButton } from "@/features/workout/hooks/useMainButton";
 import { useModalAccessibility } from "@/hooks/useModalAccessibility";
@@ -187,7 +187,6 @@ export function ActiveWorkout() {
   const [addSetOpen, setAddSetOpen] = useState(false);
   /** When set, AddSetModal edits this draft set instead of appending a new one. */
   const [editingSetNumber, setEditingSetNumber] = useState<number | null>(null);
-  const [warmupDone, setWarmupDone] = useState(false);
   const [lastCardioId, setLastCardioId] = useState<string | null>(null);
   const [lastCardioDur, setLastCardioDur] = useState<number | null>(null);
   const [lastCardioParams, setLastCardioParams] = useState<Record<string, string | number> | null>(null);
@@ -484,7 +483,7 @@ export function ActiveWorkout() {
   const currentPlanRow = plan.exercises.find(e => e.exercise_id === currentExerciseId);
   const explicitGoal = currentPlanRow ? resolveInitialWorkoutTarget({ row: currentPlanRow }).label : null;
 
-  const showWarmup = Boolean((plan as { warmup_pending?: boolean }).warmup_pending) && !warmupDone;
+  const showWarmup = Boolean(plan.warmup_pending);
   const warmupPlanBuilt = useMemo(() => {
     if (!showWarmup) return null;
     const loc = String((plan as { warmup_location?: string }).warmup_location || "gym");
@@ -575,6 +574,35 @@ export function ActiveWorkout() {
     },
     [currentExerciseIndex, drafts, stableClientId],
   );
+
+  async function finishWarmup(cardio?: WarmupCardioResult | null) {
+    const state = useWorkoutStore.getState();
+    const workout = state.activeWorkout;
+    const owner = useUserStore.getState().user?.id;
+    if (!owner || !workout || workout.user_id !== owner || !asPlan(workout.plan).warmup_pending) return;
+    const saved = { ...workout, plan: { ...asPlan(workout.plan), warmup_pending: false, ...(cardio ? { warmup_log: cardio } : {}) } };
+    try {
+      await persistSession(saved, state.drafts, state.currentExerciseIndex);
+    } catch (error) {
+      setError(toUserMessage(error, "Не удалось сохранить разминку. Повторите действие"));
+      return;
+    }
+    const current = useWorkoutStore.getState();
+    if (useUserStore.getState().user?.id !== owner || current.clientWorkoutId !== state.clientWorkoutId || !current.activeWorkout) return;
+    setActiveWorkout({ ...current.activeWorkout, plan: { ...asPlan(current.activeWorkout.plan), warmup_pending: false,
+      ...(cardio ? { warmup_log: cardio } : {}) } });
+    if (cardio && isOnline()) {
+      try {
+        await updateMyProfile({ goals: {
+          last_warmup_cardio_exercise_id: cardio.exerciseId,
+          last_warmup_cardio_duration_sec: cardio.durationSec,
+          last_warmup_cardio_params: cardio.params,
+        } });
+      } catch {
+        toast("Разминка сохранена. Не удалось обновить настройки кардио", "info");
+      }
+    }
+  }
 
   const persistPlanReplacement = useCallback(
     (workout: Workout, nextDrafts: LocalSetDraft[], exerciseIndex: number) =>
@@ -1502,45 +1530,8 @@ export function ActiveWorkout() {
             plan={warmupPlanBuilt}
             catalog={catalog}
             lastCardioParams={lastCardioParams}
-            onSkipAll={() => {
-              setWarmupDone(true);
-              if (activeWorkout) {
-                const nextPlan = { ...(asPlan(activeWorkout.plan) as object), warmup_pending: false };
-                const w = { ...activeWorkout, plan: nextPlan as Workout["plan"] };
-                setActiveWorkout(w);
-                void persistSession(w, drafts);
-              }
-            }}
-            onCompleteAll={async (payload) => {
-              setWarmupDone(true);
-              if (activeWorkout) {
-                const nextPlan = {
-                  ...(asPlan(activeWorkout.plan) as object),
-                  warmup_pending: false,
-                  warmup_log: payload.cardio || null,
-                };
-                const w = { ...activeWorkout, plan: nextPlan as Workout["plan"] };
-                setActiveWorkout(w);
-                void persistSession(w, drafts);
-              }
-              // Remember last cardio machine in profile goals
-              if (payload.cardio && isOnline()) {
-                try {
-                  const profile = await fetchMyProfile();
-                  const goals = (profile.goals as Record<string, unknown>) || {};
-                  await updateMyProfile({
-                    goals: {
-                      ...goals,
-                      last_warmup_cardio_exercise_id: payload.cardio.exerciseId,
-                      last_warmup_cardio_duration_sec: payload.cardio.durationSec,
-                      last_warmup_cardio_params: payload.cardio.params,
-                    },
-                  });
-                } catch {
-                  /* soft */
-                }
-              }
-            }}
+            onSkipAll={() => void finishWarmup()}
+            onCompleteAll={({ cardio }) => void finishWarmup(cardio)}
           />
         </div>
       ) : null}

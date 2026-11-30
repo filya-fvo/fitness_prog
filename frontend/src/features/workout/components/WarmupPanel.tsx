@@ -17,6 +17,12 @@ import {
   listCardioMachineOptions,
 } from "@/utils/warmupPlan";
 
+export type WarmupCardioResult = {
+  exerciseId: string | null;
+  title: string;
+  durationSec: number;
+  params: Record<string, string | number>;
+};
 type Props = {
   plan: WarmupPlan;
   catalog: Exercise[];
@@ -24,12 +30,7 @@ type Props = {
   lastCardioParams?: Record<string, string | number> | null;
   onSkipAll: () => void;
   onCompleteAll: (payload: {
-    cardio?: {
-      exerciseId: string | null;
-      title: string;
-      durationSec: number;
-      params: Record<string, string | number>;
-    } | null;
+    cardio?: WarmupCardioResult | null;
   }) => void;
 };
 
@@ -78,12 +79,7 @@ export function WarmupPanel({
 
   function finish() {
     const cardioStep = steps.find((s) => s.kind === "cardio");
-    let cardio: {
-      exerciseId: string | null;
-      title: string;
-      durationSec: number;
-      params: Record<string, string | number>;
-    } | null = null;
+    let cardio: WarmupCardioResult | null = null;
     if (cardioStep && !cardioStep.skipped) {
       cardio = {
         exerciseId: cardioId,

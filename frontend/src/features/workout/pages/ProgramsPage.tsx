@@ -451,6 +451,7 @@ export function ProgramsPage() {
         programId: program.id,
         dayIndex,
         cycleReadiness,
+        warmupLocation: typeof profileGoals.location === "string" ? profileGoals.location : undefined,
       });
       if (useUserStore.getState().user?.id !== session.ownerUserId) return;
       useWorkoutStore.getState().hydrateSession(session);
