@@ -646,24 +646,31 @@ export async function hasQueuedProfileUpdate(ownerUserId: string): Promise<boole
 
 export async function enqueueProfileUpdate(input: ProfileUpdatePayload): Promise<void> {
   const ownerUserId = requireOwnerUserId();
-  const existing = await db.syncQueue
-    .where("ownerUserId")
-    .equals(ownerUserId)
-    .and((item) => item.type === "update_profile")
-    .sortBy("createdAt");
-  const payload = existing.reduce(
-    (merged, item) => mergeProfileUpdates(merged, item.payload as ProfileUpdatePayload),
-    {} as ProfileUpdatePayload,
-  );
-  const mergedPayload = mergeProfileUpdates(payload, input);
-  if (existing.length) await db.syncQueue.bulkDelete(existing.map((item) => item.id));
-  localStorage.setItem(profileDraftKey(ownerUserId), JSON.stringify(mergedPayload));
-  await enqueueSync({
-    ownerUserId,
-    type: "update_profile",
-    clientWorkoutId: `profile:${ownerUserId}`,
-    payload: mergedPayload,
+  const mergedPayload = await db.transaction("rw", db.syncQueue, async () => {
+    const existing = await db.syncQueue
+      .where("ownerUserId")
+      .equals(ownerUserId)
+      .and((item) => item.type === "update_profile")
+      .sortBy("createdAt");
+    const pending = existing.reduce<ProfileUpdatePayload>(
+      (merged, item) => mergeProfileUpdates(merged, item.payload as ProfileUpdatePayload),
+      {},
+    );
+    const payload = mergeProfileUpdates(pending, input);
+    if (existing.length) await db.syncQueue.bulkDelete(existing.map((item) => item.id));
+    await enqueueSync({
+      ownerUserId,
+      type: "update_profile",
+      clientWorkoutId: `profile:${ownerUserId}`,
+      payload,
+    });
+    return payload;
   });
+  try {
+    localStorage.setItem(profileDraftKey(ownerUserId), JSON.stringify(mergedPayload));
+  } catch {
+    // The IndexedDB transaction has already saved the authoritative draft.
+  }
 }
 
 export async function clearQueuedProfileUpdate(ownerUserId?: string): Promise<void> {
