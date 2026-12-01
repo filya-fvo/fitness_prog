@@ -32,6 +32,7 @@ for (const [label, query] of [["ordinary", "target=weight-v1"], ["modified", "ki
     await timer.getByRole("button", { name: "Стоп", exact: true }).click();
     await expect(timer).toHaveCount(0);
     await expect(chip).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Отдых", exact: true })).toHaveCount(0);
     await expect.poll(telegramFinishVisible).toBe(true);
   });
 }

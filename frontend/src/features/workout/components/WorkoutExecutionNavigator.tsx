@@ -178,7 +178,7 @@ export function WorkoutExecutionNavigator({ autoAdvance, weekPhase, simpleMode, 
       totalSeconds={rest.durationSec} label={restLabels[rest.restKind]} nextStep={nextStep}
       busy={controller.busy} onOpenChange={onRestDialogOpenChange}
       onAdjust={delta => void controller.restAction(delta)} onSkip={() => void controller.restAction()} />
-      : rest ? <section className="app-card app-card-hero space-y-2 p-4" aria-label="Отдых">
+      : rest && (rest.restKind !== "manual" || uncertain) ? <section className="app-card app-card-hero space-y-2 p-4" aria-label="Отдых">
       <p className="text-xs font-semibold uppercase tracking-wide text-tg-hint">{restLabels[rest.restKind]}</p>
       {uncertain ? <p role="status" className="text-sm">Время устройства изменилось. Подтвердите окончание отдыха, чтобы продолжить.</p> : <p role="status" className="font-semibold">Отдых завершён</p>}
       {nextStep ? <p className="text-sm text-tg-hint">Далее: {nextStep}</p> : null}
@@ -218,7 +218,7 @@ export function WorkoutExecutionNavigator({ autoAdvance, weekPhase, simpleMode, 
       {earlierPartPending ? <p className="text-sm text-tg-hint">Сначала запишите или пропустите предыдущую часть этого подхода.</p> : null}
       {execution.progress.facts[step.id] === "pending" ? <>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className={workoutActionStyles.timer} aria-label="Таймер отдыха" title="Таймер"
+          <button type="button" className={workoutActionStyles.timer} aria-label="Таймер отдыха" title="Таймер" data-rest-timer-return
             disabled={controller.busy || blockedRest || !restValid || !restSeconds} onClick={() => void controller.startTimer(restSeconds)}>⏱</button>
           {exercise ? <button type="button" className={workoutActionStyles.repeat} disabled={controller.busy || blockedRest || earlierPartPending || !restValid}
             onClick={event => repeatPrevious(step, draft, exercise, event.currentTarget)}>Как прошлый</button> : null}
