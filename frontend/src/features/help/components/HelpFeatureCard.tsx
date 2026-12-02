@@ -1,10 +1,9 @@
 import { Link } from "react-router-dom";
 
-type Feature = "coach" | "support" | "faq";
-type Props = { to: string; title: string; description: string; action: string; feature: Feature; badge?: string };
+type Feature = "support" | "faq";
+type Props = { to: string; title: string; description: string; action: string; feature: Feature };
 
 const tone: Record<Feature, string> = {
-  coach: "from-[#0d3067] via-[#153a88] to-[#0b1b3d]",
   support: "from-[#252063] via-[#2c348c] to-[#0b1b3d]",
   faq: "from-[#311e69] via-[#342b88] to-[#0b1b3d]",
 };
@@ -12,14 +11,6 @@ const tone: Record<Feature, string> = {
 function Illustration({ feature }: { feature: Feature }) {
   return (
     <svg data-help-illustration={feature} viewBox="0 0 128 128" aria-hidden="true" className="h-28 w-28 drop-shadow-[0_14px_12px_rgba(0,0,0,.35)]">
-      {feature === "coach" ? <>
-        <path d="M38 116c3-18 14-25 26-25s23 7 26 25" fill="#6b60db" stroke="#baa7ff" strokeWidth="3" />
-        <rect x="18" y="32" width="92" height="69" rx="26" fill="#9186ef" stroke="#c6b8ff" strokeWidth="3" />
-        <rect x="28" y="43" width="72" height="47" rx="18" fill="#12295d" />
-        <circle cx="48" cy="65" r="7" fill="#78eaff" /><circle cx="80" cy="65" r="7" fill="#78eaff" />
-        <path d="M55 79c6 4 12 4 18 0M64 20v12" fill="none" stroke="#c3b8ff" strokeWidth="4" strokeLinecap="round" />
-        <circle cx="64" cy="18" r="6" fill="#f75aa5" />
-      </> : null}
       {feature === "support" ? <>
         <path d="M20 24h84a17 17 0 0 1 17 17v48a17 17 0 0 1-17 17H58l-25 17v-17H20A17 17 0 0 1 3 89V41a17 17 0 0 1 17-17Z" fill="#8674e7" stroke="#cabaff" strokeWidth="3" />
         <circle cx="37" cy="65" r="7" fill="#ded7ff" /><circle cx="63" cy="65" r="7" fill="#ded7ff" /><circle cx="89" cy="65" r="7" fill="#ded7ff" />
@@ -35,12 +26,12 @@ function Illustration({ feature }: { feature: Feature }) {
   );
 }
 
-export function HelpFeatureCard({ to, title, description, action, feature, badge }: Props) {
+export function HelpFeatureCard({ to, title, description, action, feature }: Props) {
   return (
     <Link to={to} data-help-feature={feature} className={`group relative flex min-h-[186px] w-full min-w-0 overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-r ${tone[feature]} p-4 text-white shadow-[0_14px_30px_rgba(1,9,29,.25)] active:scale-[.99]`}>
       <span className="help-feature-glow pointer-events-none absolute inset-0" aria-hidden="true" />
       <span className="help-feature-copy relative z-10 flex min-w-0 flex-1 flex-col items-start">
-        <span className="flex items-center gap-2 text-lg font-bold leading-tight">{title}{badge ? <span className="rounded-full bg-pink-500/80 px-2 py-0.5 text-[10px] font-semibold">{badge}</span> : null}</span>
+        <span className="text-lg font-bold leading-tight">{title}</span>
         <span className="mt-2 max-w-[18rem] text-xs leading-relaxed text-sky-100/85">{description}</span>
         <span className="help-feature-action app-button app-gradient-action mt-auto text-xs">{action}<span className="text-base group-hover:translate-x-0.5" aria-hidden="true">→</span></span>
       </span>

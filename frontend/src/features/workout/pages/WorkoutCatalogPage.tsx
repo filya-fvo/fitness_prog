@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { getStoredToken } from "@/api/client";
-import { fetchExercises } from "@/api/exercises";
+import { fetchExerciseCatalog } from "@/api/exercises";
+import { matchesExerciseQuery } from "@/utils/exerciseSearch";
 import { createWorkout } from "@/api/workouts";
 import { Header } from "@/components/layout/Header";
 import { PageSkeleton } from "@/components/ui/PageSkeleton";
@@ -161,10 +162,10 @@ export function WorkoutCatalogPage() {
         }
 
         if (isOnline()) {
-          const result = await fetchExercises({ pageSize: 200 });
-          await cacheExercises(result.items);
+          const result = await fetchExerciseCatalog();
+          await cacheExercises(result);
           if (!cancelled) {
-            setCatalog(result.items);
+            setCatalog(result);
             setFromCache(false);
             setLoading(false);
           }
@@ -193,17 +194,12 @@ export function WorkoutCatalogPage() {
   }, [setCatalog]);
 
   const visibleCatalog = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
     return catalog.filter((item) => {
       if (muscleFilter && item.muscle_group !== muscleFilter) return false;
       if (kindFilter === "strength" && !item.tags.includes("role:main")) return false;
       if (kindFilter === "isolation" && !item.tags.includes("role:accessory")) return false;
       if (kindFilter === "bodyweight" && !item.tags.includes("equipment:bodyweight") && item.equipment !== "свой вес") return false;
-      if (!q) return true;
-      const hay = [item.name_ru, item.muscle_group, item.equipment || "", item.description || ""]
-        .join(" ")
-        .toLowerCase();
-      return hay.includes(q);
+      return matchesExerciseQuery(item, searchQuery);
     });
   }, [catalog, kindFilter, muscleFilter, searchQuery]);
 

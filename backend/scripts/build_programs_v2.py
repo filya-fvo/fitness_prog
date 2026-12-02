@@ -1507,27 +1507,27 @@ def serious_gym_programs() -> list[dict]:
     add_pair(
         title="Новичок · Full Body 2 дня",
         description=(
-            "Минимальный устойчивый график: всё тело дважды в неделю. Начните с запаса "
-            "2–3 повтора и добавляйте вес только при уверенной технике."
+            "Две тренировки на всё тело в неделю. В каждой по пять упражнений "
+            "и два подхода на упражнение. Между тренировками оставьте хотя бы день отдыха. "
+            "Начните с запасом 2–3 повтора. Прибавляйте вес, когда уверенно выполняете "
+            "верхнюю границу повторений в обоих подходах."
         ),
         level="beginner", workout_type="full_body",
         equipment=["dumbbells", "machines", "bodyweight"],
-        duration_weeks=6, session_min=45,
+        duration_weeks=6, session_min=30,
         schedule=[
             day(1, "Full Body A", "full", [
-                ex("Жим ногами", 3, "10-12", 75),
-                ex("Жим в тренажёре", 3, "8-12", 75),
-                ex("Тяга верхнего блока", 3, "8-12", 75),
+                ex("Жим ногами", 2, "10-12", 90),
+                ex("Жим в тренажёре", 2, "8-12", 90),
+                ex("Тяга верхнего блока", 2, "8-12", 90),
                 ex("Сгибания ног лёжа", 2, "10-15", 60),
-                ex("Жим вверх в тренажёре сидя", 2, "10-12", 60),
                 ex("Планка", 2, "20-40с", 45),
             ]),
             day(2, "Full Body B", "full", [
-                ex("Приседания с гантелью у груди", 3, "10-12", 75),
-                ex("Тяга горизонтального блока", 3, "8-12", 75),
-                ex("Жим гантелей на наклонной", 3, "8-12", 75),
-                ex("Ягодичный мост", 3, "12-15", 60),
-                ex("Разводка гантелей в стороны", 2, "12-15", 45),
+                ex("Приседания с гантелью у груди", 2, "10-12", 90),
+                ex("Тяга горизонтального блока", 2, "8-12", 90),
+                ex("Жим гантелей на наклонной", 2, "8-12", 90),
+                ex("Ягодичный мост", 2, "12-15", 60),
                 ex("Мёртвый жук", 2, "8-10/стор", 45),
             ]),
         ],
@@ -2600,11 +2600,17 @@ def validate(programs: list[dict]) -> None:
         unknown_equipment = set(structure.get("equipment", [])) - canonical_equipment
         if unknown_equipment:
             invalid.append(f"{p['name']}: unknown equipment {sorted(unknown_equipment)}")
+        compact_start = (
+            structure["level"] == "beginner"
+            and structure["workout_type"] == "full_body"
+            and structure["days_per_week"] == 2
+        )
+        min_exercises = 5 if compact_start else 6
         for d in schedule:
             items = d["exercises"]
-            if len(items) not in {6, 7}:
+            if not min_exercises <= len(items) <= 7:
                 invalid.append(
-                    f"{p['name']} / {d['name']}: expected 6-7 exercises, got {len(items)}"
+                    f"{p['name']} / {d['name']}: expected {min_exercises}-7 exercises, got {len(items)}"
                 )
             exercise_names = [item["exercise_name"] for item in items]
             if len(exercise_names) != len(set(exercise_names)):
@@ -2651,7 +2657,7 @@ def validate(programs: list[dict]) -> None:
 def main() -> None:
     programs = build_all()
     validate(programs)
-    OUT.write_text(json.dumps(programs, ensure_ascii=False, indent=2), encoding="utf-8")
+    OUT.write_text(json.dumps(programs, ensure_ascii=False, indent=2), encoding="utf-8", newline="\n")
     print(f"wrote {len(programs)} programs -> {OUT}")
     # summary
     from collections import Counter

@@ -98,7 +98,7 @@ services:
       ENVIRONMENT: production
       LOG_DIR: /app/logs
       ADMIN_SYSTEM_STATUS_DIR: /app/host-status
-      LLM_PROVIDER: local
+      LLM_PROVIDER: ${FILFIT_COMPOSE_LLM_PROVIDER:-disabled}
       LLM_BASE_URL: http://llm:8080/v1
       LLM_MODEL: qwen3-4b-instruct-2507
       LLM_MAX_OUTPUT_TOKENS: "256"
@@ -121,6 +121,7 @@ services:
       - ipv6_egress
 
   llm:
+    profiles: ["local-ai"]
     logging: *service-logging
     image: ghcr.io/ggml-org/llama.cpp:server@sha256:db8e923e6edc9241ad788979af79543a1e1ba55dbb7d41e62490ef0d0ad3c8e7
     restart: unless-stopped

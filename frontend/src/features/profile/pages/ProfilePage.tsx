@@ -32,7 +32,7 @@ import { enqueueProfileUpdate, flushSyncQueue, hasQueuedProfileUpdate } from "@/
 import { CycleTrainingSettings } from "@/features/profile/components/CycleTrainingSettings";
 import { LinkEmailCard } from "@/features/profile/components/LinkEmailCard";
 import { ExerciseDetailModal } from "@/features/workout/components/ExerciseDetailModal";
-import { fetchExercises } from "@/api/exercises";
+import { fetchExerciseCatalog } from "@/api/exercises";
 import type { Exercise } from "@/types/workout";
 import { useUserStore } from "@/store/userStore";
 import {
@@ -401,7 +401,7 @@ export function ProfilePage() {
           fetchMyPrograms().catch(() => ({ items: [] as Program[] })),
           fetchSupplementStack().catch(() => ({ items: [], catalog: [] })),
           fetchNotificationSettings().catch(() => null),
-          fetchExercises({ pageSize: 200 }).catch(() => ({ items: [] as Exercise[] })),
+          fetchExerciseCatalog().catch(() => [] as Exercise[]),
           fetchTodaySupplementIntakes().catch(() => null),
         ]);
         if (cancelled) return;
@@ -443,8 +443,8 @@ setAuthEmail(p.auth_email ?? null);
         setActiveProgramId(existingActive);
         const programItems = [...(prog.items || []), ...(myPrograms.items || [])];
         setPrograms(programItems);
-        if (exCatalog?.items?.length) {
-          setExerciseCatalog(exCatalog.items);
+        if (exCatalog.length) {
+          setExerciseCatalog(exCatalog);
         }
 
         // Auto-assign recommended program if user has none yet
@@ -548,6 +548,7 @@ setAuthEmail(p.auth_email ?? null);
   const trainingDaysPatch = trainingDays === (Number(profileGoalsKeep.days_per_week) || 3)
     ? {} : { days_per_week: trainingDays };
   const unusedCatalog = catalog.filter((c) => !stack.some((s) => s.key === c.key && !s.custom));
+  const selectedSupplement = catalogByKey.get(pickerKey);
 
   const recommendedPrograms = useMemo(
     () =>
@@ -1178,7 +1179,7 @@ setAuthEmail(p.auth_email ?? null);
               />
               <ProfileFieldError {...validation.feedbackProps("targetWeight")} />
               <span className="mt-1 block text-[11px] leading-snug">
-                Используется ИИ-тренером как ориентир вместе с калорийной целью и историей занятий.
+                Дневник использует этот вес как ориентир для сравнения с замерами.
               </span>
             </label>
             <div className="pt-1">
@@ -1268,13 +1269,17 @@ setAuthEmail(p.auth_email ?? null);
                   <span className="mt-0.5 block text-xs">
                     {preview.formula === "manual"
                       ? "Ручное значение: формула по полу не применялась."
-                      : "Сколько есть, чтобы идти к цели с учётом процента к расходу."}
+                      : preview.calorieFloorApplied
+                        ? "С выбранной поправкой результат оказался ниже нижней границы расчёта."
+                        : "Ориентир на основе оценочного расхода и выбранной поправки."}
                   </span>
                 </li>
               </ul>
             ) : (
               <p className="mt-2 text-tg-hint">
-                {sex === "unspecified"
+                {preview.reason === "adult_formula_only"
+                  ? "Автоматический расчёт калорий доступен с 18 лет."
+                  : sex === "unspecified"
                   ? "Укажите ручную цель калорий."
                   : "Укажите вес, рост и возраст/дату рождения."}
               </p>
@@ -2120,12 +2125,12 @@ setAuthEmail(p.auth_email ?? null);
                 </>
               )}
             </select>
-            {pickerKey && catalogByKey.get(pickerKey) ? (
-              <p className="text-xs text-tg-hint">
-                {catalogByKey.get(pickerKey)?.effects}
-                {" · "}
-                {catalogByKey.get(pickerKey)?.default_dose}
-              </p>
+            {selectedSupplement ? (
+              <div className="space-y-1 text-xs text-tg-hint">
+                {selectedSupplement.effects ? <p>{selectedSupplement.effects}</p> : null}
+                {selectedSupplement.default_dose ? <p>{selectedSupplement.default_dose}</p> : null}
+                {selectedSupplement.dose_notes ? <p>{selectedSupplement.dose_notes}</p> : null}
+              </div>
             ) : null}
             <button
               type="button"

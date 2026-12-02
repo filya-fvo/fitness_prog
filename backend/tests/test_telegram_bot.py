@@ -210,6 +210,7 @@ def test_build_mini_app_open_url_routes() -> None:
     assert home.startswith(f"{base}/?startapp=home&_fv=")
     assert build_mini_app_open_url(base, startapp="profile").startswith(f"{base}/profile")
     assert "tab=supplements" in build_mini_app_open_url(base, startapp="supplements")
+    assert build_mini_app_open_url(base, startapp="ai").startswith(f"{base}/help-center")
     workout = build_mini_app_open_url(base, startapp="workout_abc")
     assert workout.startswith(f"{base}/workouts/active/abc?startapp=workout_abc&_fv=")
     water = build_mini_app_open_url(base, startapp="water")

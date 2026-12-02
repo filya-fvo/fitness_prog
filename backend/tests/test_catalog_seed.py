@@ -69,9 +69,15 @@ def test_programs_only_reference_known_exercises() -> None:
         assert schedule, p.get("name")
         assert len(schedule) == structure.get("days_per_week"), p.get("name")
         assert set(structure.get("equipment") or []) <= canonical_equipment, p.get("name")
+        compact_start = (
+            structure.get("level") == "beginner"
+            and structure.get("workout_type") == "full_body"
+            and structure.get("days_per_week") == 2
+        )
+        allowed_counts = {5, 6, 7} if compact_start else {6, 7}
         for day in schedule:
             assert day.get("exercises"), p.get("name")
-            assert len(day["exercises"]) in {6, 7}, f"{p.get('name')}:{day.get('name')}"
+            assert len(day["exercises"]) in allowed_counts, f"{p.get('name')}:{day.get('name')}"
             day_names = [e.get("exercise_name") for e in day["exercises"]]
             assert len(day_names) == len(set(day_names)), f"{p.get('name')}:{day.get('name')}"
             for e in day["exercises"]:
@@ -79,6 +85,30 @@ def test_programs_only_reference_known_exercises() -> None:
                 if name not in exercises:
                     bad.append(f"{p.get('name')}:{name}")
     assert not bad, bad[:20]
+
+
+def test_two_day_beginner_full_body_has_compact_balanced_days() -> None:
+    programs = json.loads((SEED / "programs.json").read_text(encoding="utf-8"))
+    by_name = {program["name"]: program for program in programs}
+    male = by_name["М · Зал · Новичок · Full Body 2 дня"]["structure"]
+    female = by_name["Ж · Зал · Новичок · Full Body 2 дня"]["structure"]
+    expected_exercises = [
+        [
+            "Жим ногами", "Жим в тренажёре", "Тяга верхнего блока",
+            "Сгибания ног лёжа", "Планка",
+        ],
+        [
+            "Приседания с гантелью у груди", "Тяга горизонтального блока",
+            "Жим гантелей на наклонной", "Ягодичный мост", "Мёртвый жук",
+        ],
+    ]
+
+    assert male["schedule"] == female["schedule"]
+    assert male["exclude_warmup"] and female["exclude_warmup"]
+    assert [
+        [item["exercise_name"] for item in day["exercises"]] for day in male["schedule"]
+    ] == expected_exercises
+    assert [sum(item["sets"] for item in day["exercises"]) for day in male["schedule"]] == [10, 10]
 
 
 def test_bodyweight_program_names_match_required_equipment() -> None:

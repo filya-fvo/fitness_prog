@@ -26,14 +26,6 @@ function fmtKcal(n: number | null | undefined): string {
 }
 
 function PeriodCard({ item }: { item: NutritionPeriodTotals }) {
-  const deltaClass =
-    item.daysWithLogs === 0 || item.delta == null
-      ? ""
-      : item.delta > 0
-        ? "text-[var(--color-warning)]"
-        : item.delta < 0
-          ? "text-[var(--color-success)]"
-          : "";
   return (
     <div className="app-metric p-3">
       <p className="text-xs font-medium text-tg-text">{item.label}</p>
@@ -41,19 +33,15 @@ function PeriodCard({ item }: { item: NutritionPeriodTotals }) {
       <p className="mt-1.5 text-lg font-semibold tabular-nums leading-none">
         {item.daysWithLogs ? <>{fmtKcal(item.eaten)}<span className="ml-0.5 text-xs font-normal text-tg-hint">ккал</span></> : "Нет записей"}
       </p>
-      <p className="mt-1 text-xs text-tg-hint">
-        цель {fmtKcal(item.target)}
-        {item.daysCount > 1 ? ` · ${item.daysCount} дн.` : ""}
-      </p>
-      <p className={["mt-0.5 text-xs font-semibold tabular-nums", deltaClass].join(" ")}>
-        {item.daysWithLogs === 0 || item.delta == null
-          ? "баланс —"
-          : item.delta > 0
-            ? `перебор ${fmtDelta(item.delta)}`
-            : item.delta < 0
-              ? `недобор ${fmtKcal(Math.abs(item.delta))}`
-              : "в цели"}
-      </p>
+      {item.daysCount > 1 ? <p className="mt-1 text-xs text-tg-hint">Записи за {item.daysWithLogs} из {item.daysCount} дн.</p> : null}
+      {item.target != null ? <p className="mt-1 text-xs text-tg-hint">Цель {fmtKcal(item.target)} ккал</p> : null}
+      {item.delta != null ? <p className="mt-0.5 text-xs font-semibold tabular-nums">
+        {item.delta > 0
+          ? `Выше цели на ${fmtKcal(item.delta)} ккал`
+          : item.delta < 0
+            ? `Ниже цели на ${fmtKcal(Math.abs(item.delta))} ккал`
+            : "Совпадает с целью"}
+      </p> : null}
     </div>
   );
 }
@@ -70,7 +58,7 @@ export function NutritionBalanceChart({ mode, series, dailyTarget, periods }: Pr
       <h2 className="text-sm font-semibold">Питание: калории</h2>
       <p className="mt-1 text-xs text-tg-hint">
         Три окна: сегодня, текущая неделя (с понедельника) и текущий месяц (с 1-го числа).
-        Цель/день: {dailyTarget != null ? `${Math.round(dailyTarget)} ккал` : "—"}.
+        Текущая цель: {dailyTarget != null ? `${Math.round(dailyTarget)} ккал в день` : "—"}.
       </p>
 
       {periods ? (
@@ -87,8 +75,8 @@ export function NutritionBalanceChart({ mode, series, dailyTarget, periods }: Pr
         <div className="mt-3">
           <p className="mb-3 text-xs text-tg-hint">
             {mode === "day"
-              ? "График по дням: выше линии — перебор, ниже — недобор относительно дневной цели."
-              : "График по неделям: суммарный перебор/недобор за неделю."}
+              ? "Отклонение от дневной цели."
+              : "Суммарное отклонение от цели по дням с записями."}
           </p>
           <p className="mb-2 text-xs text-tg-hint">Шкала баланса: −{Math.round(maxAbs)}…+{Math.round(maxAbs)} ккал</p>
           <div role="img" aria-label="Баланс калорий за период" className="relative flex h-40 items-stretch gap-1">
@@ -139,11 +127,11 @@ export function NutritionBalanceChart({ mode, series, dailyTarget, periods }: Pr
           <div className="mt-2 flex flex-wrap gap-3 text-xs text-tg-hint">
             <span>
               <span className="mr-1 inline-block h-2 w-2 rounded-sm bg-orange-400/85" />
-              перебор
+              выше цели
             </span>
             <span>
               <span className="mr-1 inline-block h-2 w-2 rounded-sm bg-cyan-500/75" />
-              недобор
+              ниже цели
             </span>
             <span><span className="diary-missing-marker mr-1 inline-block h-1 w-2 rounded" />нет записи</span>
             <span>линия — цель (0)</span>

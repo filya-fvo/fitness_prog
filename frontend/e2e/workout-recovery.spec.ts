@@ -161,7 +161,7 @@ legal_status: legalStatus(),
   const exercise = page.getByRole("navigation", { name: "Упражнения тренировки" })
     .getByRole("button", { name: "1. Тестовый жим", exact: true });
   await expect(exercise).toHaveText("1");
-  for (const name of ["Зал", "1. Тестовый жим", "ИИ", "Ещё"]) {
+  for (const name of ["Зал", "1. Тестовый жим", "Заменить", "Ещё"]) {
     await expectMinimumTouchTarget(page.getByRole("button", { name, exact: true }));
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -309,7 +309,7 @@ legal_status: acceptedLegalStatus(USER_ID),
 });
 
 for (const offline of [false, true]) {
-  test(`legacy ${offline ? "offline" : "online"} completion keeps its confirmation time and AI coach runs only on request`, async ({ page, context }) => {
+  test(`legacy ${offline ? "offline" : "online"} completion keeps its confirmation time and shows local facts`, async ({ page, context }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     const completedAt = "2026-08-20T20:55:00.000Z";
     await page.clock.setFixedTime(new Date(completedAt));
@@ -411,17 +411,9 @@ for (const offline of [false, true]) {
     await page.route("**/workouts/history", (route) =>
       route.fulfill({ contentType: "application/json", body: JSON.stringify({ items: [], total: 0 }) }),
     );
-    await page.route("**/ai/chat", async (route) => {
+    await page.route("**/ai/chat", (route) => {
       aiRequests += 1;
-      await route.fulfill({
-        contentType: "application/json",
-        body: JSON.stringify({
-          session_id: "44444444-4444-4444-8444-444444444444",
-          reply: "Вы сохранили 2 запланированных подхода и честно отметили нагрузку. Возвращайтесь к плану в комфортном темпе.",
-          source: "local",
-          remaining_requests: 9,
-        }),
-      });
+      return route.abort();
     });
 
     await page.goto(`/workouts/active/${WORKOUT_ID}`);
@@ -448,14 +440,12 @@ for (const offline of [false, true]) {
       execution_version: 1, completed_at: completedAt, duration_sec: 600, rpe: 7, ai_notes: null,
     });
 
-    await page.getByRole("button", { name: "Получить комментарий ИИ" }).click();
-    await expect(page.getByText(/Возвращайтесь к плану в комфортном темпе/)).toBeVisible();
-    expect(aiRequests).toBe(1);
+    await expect(page.getByRole("button", { name: /комментарий ИИ/i })).toHaveCount(0);
+    expect(aiRequests).toBe(0);
     const progressButton = page.getByRole("button", { name: "К прогрессу" });
-    await progressButton.scrollIntoViewIfNeeded();
-    const bottomGap = await progressButton.evaluate(
-      (element) => window.innerHeight - element.getBoundingClientRect().bottom,
-    );
-    expect(bottomGap).toBeGreaterThanOrEqual(20);
+    await expect.poll(() => progressButton.evaluate((element) => {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+      return window.innerHeight - element.getBoundingClientRect().bottom;
+    })).toBeGreaterThanOrEqual(20);
   });
 }

@@ -16,6 +16,10 @@ _DEFAULT_TOTAL_TIMEOUT_SECONDS = 35.0
 _DEFAULT_QUEUE_TIMEOUT_SECONDS = 1.0
 
 
+def is_local_ai_disabled(settings: Settings) -> bool:
+    return settings.llm_provider.strip().casefold() == "disabled"
+
+
 def is_local_ai_config(settings: Settings) -> bool:
     """Allow only the Docker service name or loopback, never an internet host."""
     if settings.llm_provider.strip().casefold() != "local":
@@ -36,6 +40,8 @@ async def call_local_chat(
     queue_timeout_seconds: float = _DEFAULT_QUEUE_TIMEOUT_SECONDS,
 ) -> str | None:
     """Call one local inference with one total latency budget."""
+    if is_local_ai_disabled(settings):
+        return None
     if not is_local_ai_config(settings):
         logger.error("local_ai_rejected_non_local_configuration")
         return None

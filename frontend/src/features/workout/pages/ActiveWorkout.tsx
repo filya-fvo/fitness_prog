@@ -1,7 +1,6 @@
 ﻿import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useRef } from "react";
-import { sendAIChat } from "@/api/ai";
 import { getStoredToken } from "@/api/client";
 import { fetchExerciseCatalog } from "@/api/exercises";
 import { fetchMyProfile, updateMyProfile } from "@/api/users";
@@ -20,7 +19,6 @@ import { cacheCompletedDraftHints, loadExerciseHints } from "@/db/workoutLoadHin
 import { AddSetModal } from "@/features/workout/components/AddSetModal";
 import { WorkoutRestControl } from "@/features/workout/components/WorkoutRestControl";
 import { validProgramNumber } from "@/features/workout/components/programNumbers";
-import { ExerciseMediaTabs } from "@/features/workout/components/ExerciseMediaTabs";
 import { PlusAccessSummary } from "@/features/subscription/components/PlusAccessSummary";
 import { hasPlus, isPlusRequiredError } from "@/features/subscription/subscriptionAccess";
 import { WorkoutReplacementPicker } from "@/features/workout/components/WorkoutReplacementPicker";
@@ -75,7 +73,6 @@ import { toUserMessage } from "@/utils/errors";
 import { enumLabel, programDayLabel } from "@/utils/localization";
 import {
   buildInstantWorkoutMessage,
-  buildWorkoutCoachPrompt,
   buildWorkoutCompletionFacts,
   legacyCompletionTiming,
   type WorkoutCompletionFacts,
@@ -164,9 +161,6 @@ export function ActiveWorkout() {
   const [plusRequired, setPlusRequired] = useState(false);
   const [summary, setSummary] = useState<string | null>(null);
   const [summaryFacts, setSummaryFacts] = useState<WorkoutCompletionFacts | null>(null);
-  const [completionAiLoading, setCompletionAiLoading] = useState(false);
-  const [completionAiText, setCompletionAiText] = useState<string | null>(null);
-  const [completionAiError, setCompletionAiError] = useState<string | null>(null);
   const [offlineNote, setOfflineNote] = useState<string | null>(null);
   const [suggestNote, setSuggestNote] = useState<string | null>(null);
   const [elapsedFinalSec, setElapsedFinalSec] = useState<number | null>(null);
@@ -177,13 +171,6 @@ export function ActiveWorkout() {
   const [appendError, setAppendError] = useState<string | null>(null);
   const [bulkReplacementPlan, setBulkReplacementPlan] =
     useState<BulkReplacementPlan | null>(null);
-  const [aiAssistOpen, setAiAssistOpen] = useState(false);
-  const [aiAssistLoading, setAiAssistLoading] = useState(false);
-  const [aiAssistText, setAiAssistText] = useState<string | null>(null);
-  const [aiAssistError, setAiAssistError] = useState<string | null>(null);
-  const [aiAssistMode, setAiAssistMode] = useState<
-    "replace" | "easier" | "no_equipment" | "technique"
-  >("replace");
   const [addSetOpen, setAddSetOpen] = useState(false);
   /** When set, AddSetModal edits this draft set instead of appending a new one. */
   const [editingSetNumber, setEditingSetNumber] = useState<number | null>(null);
@@ -215,7 +202,6 @@ export function ActiveWorkout() {
   );
   const closeExercisePicker = () => { if (!appendingExercise.current) setExercisePicker(null); };
   const replaceDialogRef = useModalAccessibility(replaceOpen, closeExercisePicker);
-  const aiAssistDialogRef = useModalAccessibility(aiAssistOpen, () => setAiAssistOpen(false));
   const [restContext, setRestContext] = useState<{
     exerciseName: string;
     nextExerciseName: string | null;
@@ -739,89 +725,6 @@ export function ActiveWorkout() {
     });
   }, [bulkReplacementPlan, persistPlanReplacement, replaceExercises]);
 
-  const askAiForCurrent = useCallback(
-    async (mode: "replace" | "easier" | "no_equipment" | "technique" = "replace") => {
-      if (!currentExercise || aiAssistLoading) return;
-      setAiAssistMode(mode);
-      if (!isOnline()) {
-        setAiAssistError("ИИ-помощник доступен только онлайн");
-        setAiAssistOpen(true);
-        return;
-      }
-      setAiAssistOpen(true);
-      setAiAssistLoading(true);
-      setAiAssistError(null);
-      setAiAssistText(null);
-      const alts = recommendedAlternatives
-        .slice(0, 6)
-        .map((e) => e.name_ru)
-        .join(", ");
-      const base =
-        `Сейчас в тренировке упражнение «${currentExercise.name_ru}» ` +
-        `(${currentExercise.muscle_group || "мышца ?"}${currentExercise.equipment ? `, ${currentExercise.equipment}` : ""}). `;
-      let task = "";
-      if (mode === "easier") {
-        task =
-          "Предложи 2–3 более лёгкие/регрессионные варианта (меньше нагрузка на суставы или проще техника). ";
-      } else if (mode === "no_equipment") {
-        task =
-          "Предложи 2–3 замены с минимальным инвентарём или с весом тела, если зал/тренажёр недоступен. ";
-      } else if (mode === "technique") {
-        task =
-          "Дай 4–6 коротких пунктов техники и 2 частые ошибки. Без воды. ";
-      } else {
-        task = "Предложи 2–3 безопасные замены из похожих движений. ";
-      }
-      const msg =
-        base +
-        task +
-        (alts && mode !== "technique" ? `Кандидаты из каталога: ${alts}. ` : "") +
-        (mode !== "technique"
-          ? "В ответе перечисли названия упражнений в кавычках «…», чтобы их можно было выбрать. "
-          : "") +
-        "Ответ на русском, коротко, для зала.";
-      try {
-        const result = await sendAIChat({ message: msg });
-        setAiAssistText(result.reply);
-      } catch (err) {
-        setAiAssistError(toUserMessage(err, "ИИ-тренер временно недоступен"));
-      } finally {
-        setAiAssistLoading(false);
-      }
-    },
-    [aiAssistLoading, currentExercise, recommendedAlternatives],
-  );
-
-  /** Match catalog exercises mentioned in AI reply for one-tap replace. */
-  const aiSuggestedExercises = useMemo(() => {
-    if (!aiAssistText || !currentExercise) return [] as Exercise[];
-    const text = aiAssistText.toLowerCase();
-    const scored = catalog
-      .filter((ex) => ex.id !== currentExercise.id && !occupiedExerciseIds.has(ex.id))
-      .map((ex) => {
-        const name = (ex.name_ru || "").trim();
-        if (name.length < 4) return { ex, score: 0 };
-        const n = name.toLowerCase();
-        let score = 0;
-        if (text.includes(n)) score += 5;
-        // partial: first 2 meaningful words
-        const words = n.split(/\s+/).filter((w) => w.length > 3).slice(0, 2);
-        if (words.length && words.every((w) => text.includes(w))) score += 2;
-        return { ex, score };
-      })
-      .filter((x) => x.score >= 5)
-      .sort((a, b) => b.score - a.score || a.ex.name_ru.localeCompare(b.ex.name_ru, "ru"));
-    const seen = new Set<string>();
-    const out: Exercise[] = [];
-    for (const row of scored) {
-      if (seen.has(row.ex.id)) continue;
-      seen.add(row.ex.id);
-      out.push(row.ex);
-      if (out.length >= 6) break;
-    }
-    return out;
-  }, [aiAssistText, catalog, currentExercise, occupiedExerciseIds]);
-
   const applyRestForCurrentExercise = useCallback(
     (sec: number) => {
       if (!currentExerciseId) return;
@@ -942,8 +845,6 @@ export function ActiveWorkout() {
         duration_sec: finalElapsed,
       });
       setSummaryFacts(completionFacts);
-      setCompletionAiText(null);
-      setCompletionAiError(null);
       setSummary(buildInstantWorkoutMessage(completionFacts));
     } catch (err) {
       setError(toUserMessage(err, "Не удалось завершить тренировку"));
@@ -966,28 +867,6 @@ export function ActiveWorkout() {
     stableClientId,
     weekPhase.phase,
   ]);
-
-  const requestCompletionCoach = useCallback(async () => {
-    if (!summaryFacts || completionAiLoading) return;
-    setCompletionAiError(null);
-    if (!isOnline()) {
-      setCompletionAiError("Комментарий ИИ доступен только при подключении к интернету.");
-      return;
-    }
-    if (!getStoredToken()) {
-      setCompletionAiError("Войдите в аккаунт, чтобы получить комментарий тренера ИИ.");
-      return;
-    }
-    setCompletionAiLoading(true);
-    try {
-      const result = await sendAIChat({ message: buildWorkoutCoachPrompt(summaryFacts) });
-      setCompletionAiText(result.reply);
-    } catch (err) {
-      setCompletionAiError(toUserMessage(err, "Не удалось получить комментарий ИИ"));
-    } finally {
-      setCompletionAiLoading(false);
-    }
-  }, [completionAiLoading, summaryFacts]);
 
   const openFinishDialog = useCallback(() => {
     setFinishOpen(true);
@@ -1049,7 +928,6 @@ export function ActiveWorkout() {
         activeWorkout.status !== "completed" &&
         !booting &&
         !summary &&
-        !aiAssistOpen &&
         !replaceOpen &&
         !bulkReplacementPlan &&
         !finishOpen &&
@@ -1060,13 +938,6 @@ export function ActiveWorkout() {
     enabled: !completing,
     onClick: openFinishDialog,
   });
-
-  useEffect(() => {
-    if (!aiAssistOpen) return;
-    window.requestAnimationFrame(() => {
-      aiAssistDialogRef.current?.scrollTo({ top: 0, behavior: "auto" });
-    });
-  }, [aiAssistDialogRef, aiAssistMode, aiAssistOpen, aiAssistText]);
 
   useEffect(() => {
     setMoreOpen(false);
@@ -1397,31 +1268,6 @@ export function ActiveWorkout() {
             {offlineNote} Данные отправятся автоматически после восстановления сети.
           </p>
         ) : null}
-        {summaryFacts ? (
-          <div className="app-card app-card-plum mt-3 p-4">
-            <p className="text-sm font-semibold">Комментарий тренера ИИ</p>
-            <p className="mt-1 text-xs leading-relaxed text-tg-hint">
-              Только по вашему запросу и только по фактам этой тренировки.
-            </p>
-            {completionAiText ? (
-              <p className="mt-3 text-sm leading-relaxed">{completionAiText}</p>
-            ) : (
-              <button
-                type="button"
-                className="mt-3 w-full rounded-xl bg-tg-bg px-4 py-3 text-sm font-semibold text-tg-link disabled:cursor-wait disabled:opacity-60"
-                disabled={completionAiLoading}
-                onClick={() => void requestCompletionCoach()}
-              >
-                {completionAiLoading ? "Готовлю комментарий…" : "Получить комментарий ИИ"}
-              </button>
-            )}
-            {completionAiError ? (
-              <p className="mt-2 text-xs text-rose-600" role="alert">
-                {completionAiError}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
         <button
           type="button"
           className="app-button app-gradient-action mt-4 min-h-[48px] w-full"
@@ -1619,14 +1465,6 @@ export function ActiveWorkout() {
               >
                 Заменить
               </button>
-              <button
-                type="button"
-                className="tap-target text-xs text-tg-link"
-                disabled={aiAssistLoading}
-                onClick={() => void askAiForCurrent("replace")}
-              >
-                {aiAssistLoading ? "ИИ…" : "ИИ"}
-              </button>
               {simpleMode ? (
                 <button
                   type="button"
@@ -1638,41 +1476,6 @@ export function ActiveWorkout() {
                 </button>
               ) : null}
             </div>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              disabled={aiAssistLoading}
-              onClick={() => void askAiForCurrent("replace")}
-              className={workoutActionStyles.pill}
-            >
-              Замена
-            </button>
-            <button
-              type="button"
-              disabled={aiAssistLoading}
-              onClick={() => void askAiForCurrent("easier")}
-              className={workoutActionStyles.pill}
-            >
-              Легче
-            </button>
-            <button
-              type="button"
-              disabled={aiAssistLoading}
-              onClick={() => void askAiForCurrent("no_equipment")}
-              className={workoutActionStyles.pill}
-            >
-              Без инвентаря
-            </button>
-            <button
-              type="button"
-              disabled={aiAssistLoading}
-              onClick={() => void askAiForCurrent("technique")}
-              className={workoutActionStyles.pill}
-            >
-              Техника
-            </button>
           </div>
 
           <WorkoutExerciseMedia exercise={currentExercise} simpleMode={simpleMode} moreOpen={moreOpen} setMoreOpen={setMoreOpen} />
@@ -2269,125 +2072,6 @@ export function ActiveWorkout() {
                   onChoose={exercisePicker === "append" ? exercise => void appendExercise(exercise) : applyReplace} />
               </fieldset>
             </div>
-          </div>
-        </div>
-      ) : null}
-
-      {aiAssistOpen ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/50 p-3 sm:items-center">
-          <div
-            ref={aiAssistDialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="ai-assist-title"
-            tabIndex={-1}
-            className="app-card app-card-hero max-h-[calc(100dvh-1.5rem)] w-full max-w-lg touch-pan-y overflow-y-auto overscroll-contain p-4 [overflow-anchor:none]"
-          >
-            <div className="sticky top-0 z-10 -mx-4 -mt-4 mb-2 flex items-center justify-between gap-2 rounded-t-2xl bg-tg-bg px-4 pb-2 pt-4">
-              <p id="ai-assist-title" className="text-sm font-semibold">
-                {aiAssistMode === "easier"
-                  ? "ИИ · легче"
-                  : aiAssistMode === "no_equipment"
-                    ? "ИИ · без инвентаря"
-                    : aiAssistMode === "technique"
-                      ? "ИИ · техника"
-                      : "ИИ · замена"}
-              </p>
-              <button
-                type="button"
-                className="text-sm text-tg-link"
-                onClick={() => setAiAssistOpen(false)}
-              >
-                Закрыть
-              </button>
-            </div>
-            {currentExercise ? (
-              <div className="mb-3 space-y-2">
-                <p className="text-xs text-tg-hint">Сейчас: {currentExercise.name_ru}</p>
-                <ExerciseMediaTabs key={currentExercise.id} exercise={currentExercise} compact />
-              </div>
-            ) : null}
-            {aiAssistError ? (
-              <p className="mb-2 text-sm text-amber-800">{aiAssistError}</p>
-            ) : null}
-            {aiAssistLoading ? (
-              <p className="text-sm text-tg-hint">Думаю…</p>
-            ) : aiAssistText ? (
-              <p className="whitespace-pre-wrap text-sm">{aiAssistText}</p>
-            ) : null}
-            {aiSuggestedExercises.length ? (
-              <div className="mt-3 space-y-2">
-                <p className="text-xs font-medium text-tg-hint">Из ответа ИИ — нажмите, чтобы заменить</p>
-                {aiSuggestedExercises.map((ex) => (
-                  <button
-                    key={`ai-parsed-${ex.id}`}
-                    type="button"
-                    onClick={() => {
-                      applyReplace(ex);
-                      setAiAssistOpen(false);
-                    }}
-                    className="flex w-full items-center justify-between rounded-xl bg-tg-button/15 px-3 py-2 text-left text-sm"
-                  >
-                    <span>{ex.name_ru}</span>
-                    <span className="text-xs text-tg-link">Заменить</span>
-                  </button>
-                ))}
-              </div>
-            ) : null}
-            {recommendedAlternatives.length && aiAssistMode !== "technique" ? (
-              <div className="mt-3 space-y-2">
-                <p className="text-xs font-medium text-tg-hint">Быстрый выбор из каталога</p>
-                {recommendedAlternatives.slice(0, 8).map((ex) => (
-                  <button
-                    key={`ai-alt-${ex.id}`}
-                    type="button"
-                    onClick={() => {
-                      applyReplace(ex);
-                      setAiAssistOpen(false);
-                    }}
-                    className="flex w-full items-center justify-between rounded-xl bg-tg-secondary px-3 py-2 text-left text-sm"
-                  >
-                    <span>{ex.name_ru}</span>
-                    <span className="text-xs text-tg-link">Заменить</span>
-                  </button>
-                ))}
-              </div>
-            ) : null}
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {(
-                [
-                  ["replace", "Замена"],
-                  ["easier", "Легче"],
-                  ["no_equipment", "Без инвентаря"],
-                  ["technique", "Техника"],
-                ] as const
-              ).map(([mode, label]) => (
-                <button
-                  key={mode}
-                  type="button"
-                  disabled={aiAssistLoading}
-                  onClick={() => void askAiForCurrent(mode)}
-                  className={[
-                    "rounded-full px-2.5 py-1 text-[11px]",
-                    aiAssistMode === mode
-                      ? "app-gradient-action text-white"
-                      : "bg-tg-secondary text-tg-link",
-                  ].join(" ")}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              className="mt-3 w-full rounded-xl bg-tg-secondary px-3 py-2 text-sm"
-              onClick={() => {
-                setAiAssistOpen(false);
-                setExercisePicker("replace");
-              }}
-            >
-              Открыть полный список замен
-            </button>
           </div>
         </div>
       ) : null}

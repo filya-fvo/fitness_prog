@@ -10,7 +10,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { getStoredToken } from "@/api/client";
 import { preferredScrollBehavior } from "@/utils/motion";
-import { fetchExercises, fetchExerciseCatalog } from "@/api/exercises";
+import { fetchExerciseCatalog } from "@/api/exercises";
 import { fetchMyPrograms, fetchProgram, fetchPrograms } from "@/api/programs";
 import { fetchMyProfile, updateMyProfile } from "@/api/users";
 import {
@@ -173,7 +173,7 @@ export function TrainHubPage() {
             fetchMyProfile().catch(() => null),
             fetchWorkoutSchedule().catch(() => null),
             fetchWorkoutScheduleSettings().catch(() => null),
-            fetchExercises({ pageSize: 200 }).catch(() => null),
+            fetchExerciseCatalog().catch(() => null),
           ]);
           const g = (profile?.goals as Record<string, unknown>) || {};
           const anthropometry = (profile?.anthropometry as Record<string, unknown>) || {};
@@ -189,9 +189,9 @@ export function TrainHubPage() {
             setSchedule(scheduleOverview);
             setScheduleSettings(recurringSchedule);
             if (exercises) {
-              setHubCatalog(exercises.items);
-              setExerciseCount(exercises.total);
-              void cacheExercises(exercises.items);
+              setHubCatalog(exercises);
+              setExerciseCount(exercises.length);
+              void cacheExercises(exercises);
             }
           }
         }

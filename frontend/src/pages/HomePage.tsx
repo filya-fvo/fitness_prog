@@ -6,7 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { getStoredToken } from "@/api/client";
 import { preferredScrollBehavior } from "@/utils/motion";
-import { fetchExercises, fetchExerciseCatalog } from "@/api/exercises";
+import { fetchExerciseCatalog } from "@/api/exercises";
 import { fetchDailyNutrition, type DailyNutrition } from "@/api/nutrition";
 import { fetchWaterLog } from "@/api/notifications";
 import { fetchMyPrograms, fetchProgram, fetchPrograms } from "@/api/programs";
@@ -312,14 +312,14 @@ export function HomePage() {
               fetchPrograms({ templatesOnly: true, readPolicy: "cache" }),
               fetchMyPrograms("cache").catch(() => ({ items: [] })),
               fetchMyProfile(undefined, "cache").catch(() => null),
-              fetchExercises({ pageSize: 200, readPolicy: "cache" }).catch(() => null),
+              fetchExerciseCatalog("cache").catch(() => null),
               fetchWorkoutSchedule(undefined, "cache").catch(() => null),
               plusAccess ? fetchPersonalRegularity(28, "cache").catch(() => null) : Promise.resolve(null),
               fetchIllnessPause("cache").catch(() => null),
             ]);
-            if (exerciseResponse?.items.length) {
-              setCatalog(exerciseResponse.items);
-              await cacheExercises(exerciseResponse.items);
+            if (exerciseResponse?.length) {
+              setCatalog(exerciseResponse);
+              await cacheExercises(exerciseResponse);
             }
             const goals = (profile?.goals as Record<string, unknown>) || {};
             const activeId = String(goals.active_program_id || "");

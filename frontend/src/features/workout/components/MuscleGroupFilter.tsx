@@ -29,7 +29,7 @@ export function MuscleGroupFilter({ groups, value, onChange, kind, onKindChange 
   };
   const orderedGroups = [...groups].sort((left, right) => rank(left) - rank(right));
   const showAll = expanded || (value !== "" && !orderedGroups.slice(0, 5).includes(value));
-  const visibleGroups = showAll ? orderedGroups.slice(0, 8) : orderedGroups.slice(0, 5);
+  const visibleGroups = showAll ? orderedGroups : orderedGroups.slice(0, 5);
   return (
     <section className="mb-4">
       <div className="mb-2 flex items-center justify-between gap-3">
@@ -67,7 +67,7 @@ export function MuscleGroupFilter({ groups, value, onChange, kind, onKindChange 
       </div>
       {groups.length > 5 ? <button type="button" onClick={() => setExpanded((current) => !current)}
         aria-expanded={showAll} className="mt-1 min-h-11 px-1 text-xs font-semibold text-tg-link">
-        {showAll ? "Свернуть группы" : `Все группы (${Math.min(groups.length, 8)})`}
+        {showAll ? "Свернуть группы" : `Все группы (${groups.length})`}
       </button> : null}
       <div className="mt-2 flex flex-wrap gap-1.5">
         {kinds.map((option) => (

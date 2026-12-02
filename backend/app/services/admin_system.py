@@ -430,6 +430,15 @@ async def _internal_http_check(
 
 
 async def probe_llm(settings: Settings, checked_at: datetime) -> AdminSystemCheck:
+    if local_llm.is_local_ai_disabled(settings):
+        return AdminSystemCheck(
+            key="llm",
+            title="Локальный ИИ",
+            status="normal",
+            summary="Модель отключена.",
+            next_step="Действий не требуется.",
+            observed_at=checked_at,
+        )
     parsed = urlsplit(settings.llm_base_url.strip())
     health_url = urlunsplit((parsed.scheme, parsed.netloc, "/health", "", ""))
     return await _internal_http_check(

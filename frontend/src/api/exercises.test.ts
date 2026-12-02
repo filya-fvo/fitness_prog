@@ -69,10 +69,33 @@ describe("catalog for personal additions", () => {
   afterEach(() => vi.restoreAllMocks());
   it("includes an exercise from a later page instead of restricting additions to page one", async () => {
     const abs = "22222222-2222-4222-8222-222222222222";
+    const firstPage = Array.from({ length: 200 }, (_, index) => ({
+      id: `11111111-1111-4111-8111-${String(index).padStart(12, "0")}`,
+      name_ru: "Сгибания",
+      muscle_group: "biceps",
+      difficulty: 1,
+    }));
     vi.spyOn(apiClient, "get")
-      .mockResolvedValueOnce({ data: { items: [{ id: exerciseId, name_ru: "Сгибания", muscle_group: "biceps", difficulty: 1 }], total: 201, page: 1, page_size: 200 } })
+      .mockResolvedValueOnce({ data: { items: firstPage, total: 201, page: 1, page_size: 200 } })
       .mockResolvedValueOnce({ data: { items: [{ id: abs, name_ru: "Скручивания", muscle_group: "abs", difficulty: 1 }], total: 201, page: 2, page_size: 200 } });
     const rows = await fetchExerciseCatalog();
-    expect(rows.map(row => row.name_ru)).toEqual(["Сгибания", "Скручивания"]);
+    expect(rows).toHaveLength(201);
+    expect(rows.at(-1)?.name_ru).toBe("Скручивания");
+  });
+
+  it("rejects a catalog whose cached pages cover different revisions", async () => {
+    const item = { id: exerciseId, name_ru: "Сгибания", muscle_group: "biceps", difficulty: 1 };
+    vi.spyOn(apiClient, "get")
+      .mockResolvedValueOnce({ data: { items: [item], total: 201, page: 1, page_size: 200 } })
+      .mockResolvedValueOnce({ data: { items: [], total: 199, page: 2, page_size: 200 } });
+    await expect(fetchExerciseCatalog()).rejects.toThrow("Каталог обновился");
+  });
+
+  it("rejects a partial catalog after detecting duplicate rows", async () => {
+    const item = { id: exerciseId, name_ru: "Сгибания", muscle_group: "biceps", difficulty: 1 };
+    vi.spyOn(apiClient, "get").mockResolvedValue({
+      data: { items: [item, item], total: 2, page: 1, page_size: 200 },
+    });
+    await expect(fetchExerciseCatalog()).rejects.toThrow("Каталог обновился");
   });
 });

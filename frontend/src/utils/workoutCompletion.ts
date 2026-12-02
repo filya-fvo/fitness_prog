@@ -62,12 +62,3 @@ export function buildInstantWorkoutMessage(facts: WorkoutCompletionFacts): strin
   }
   return `План выполнен полностью: ${progress} за ${timing}. Отличная работа — тренировка сохранена в прогрессе.`;
 }
-
-export function buildWorkoutCoachPrompt(facts: WorkoutCompletionFacts): string {
-  return [
-    "Дай короткий комментарий после только что завершённой тренировки: 1–2 предложения на русском языке.",
-    "Сначала отметь конкретный результат, затем добавь поддержку или одну практичную рекомендацию.",
-    "Используй только перечисленные факты. Не придумывай рекорды, диагнозы, прошлые результаты или следующий день программы.",
-    `Факты: время ${formatElapsed(facts.elapsedSec)}; упражнения ${facts.completedExercises}/${facts.totalExercises}; подходы ${facts.completedSets}/${facts.totalSets}; объём ${facts.tonnageKg.toFixed(1)} кг·повт;${facts.totalParts ? ` части сложных подходов ${facts.completedParts ?? 0}/${facts.totalParts};` : ""} RPE ${facts.rpe}/10; тренировка ${facts.isPartial ? "частичная" : "выполнена полностью"}.`,
-  ].join(" ");
-}

@@ -40,6 +40,7 @@ const targetsSchema = z.object({
   bmr: z.number().nullable().optional(),
   tdee: z.number().nullable().optional(),
   calorie_adjustment_pct: z.number().nullable().optional(),
+  calorie_floor_applied: z.boolean().optional(),
   calories_target: z.number().nullable().optional(),
   macros: z
     .object({

@@ -5,6 +5,7 @@ import { ExerciseThumbnail } from "@/features/workout/components/ExerciseThumbna
 import type { Exercise } from "@/types/workout";
 import { rankEquivalentExercises } from "@/utils/exerciseAlternatives";
 import { enumLabel } from "@/utils/localization";
+import { matchesExerciseQuery } from "@/utils/exerciseSearch";
 
 type Mode = "recommended" | "catalog";
 type SortOrder = "name" | "muscle" | "difficulty";
@@ -22,14 +23,6 @@ type Props = {
 };
 
 const PAGE_SIZE = 30;
-
-function matchesQuery(exercise: Exercise, query: string): boolean {
-  if (!query) return true;
-  return [exercise.name_ru, exercise.muscle_group, exercise.equipment || "", exercise.description || ""]
-    .join(" ")
-    .toLowerCase()
-    .includes(query);
-}
 
 export function PlannedExercisePicker({
   source,
@@ -65,7 +58,7 @@ export function PlannedExercisePicker({
 
   const recommended = useMemo(
     () => source ? rankEquivalentExercises(source, catalog, { excludedIds: occupiedIds })
-      .filter((item) => matchesQuery(item, normalizedQuery)) : [],
+      .filter((item) => matchesExerciseQuery(item, normalizedQuery)) : [],
     [catalog, normalizedQuery, occupiedIds, source],
   );
   const fullCatalog = useMemo(() => {
@@ -74,7 +67,7 @@ export function PlannedExercisePicker({
       if (muscle && item.muscle_group !== muscle) return false;
       if (equipment && item.equipment !== equipment) return false;
       if (difficulty && item.difficulty !== Number(difficulty)) return false;
-      return matchesQuery(item, normalizedQuery);
+      return matchesExerciseQuery(item, normalizedQuery);
     });
     return [...rows].sort((a, b) => {
       if (sortOrder === "difficulty") {

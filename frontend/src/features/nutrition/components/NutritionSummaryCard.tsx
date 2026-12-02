@@ -41,13 +41,15 @@ export function NutritionSummaryCard({ day, isToday, totals, targets, onPrevious
   const adjustment = targets?.calorie_adjustment_pct;
   const goalReason = targets?.formula === "manual"
     ? "Цель задана вручную в профиле."
-    : adjustment == null
-      ? null
-      : adjustment < 0
-        ? `Цель учитывает дефицит ${Math.abs(adjustment)}% от расхода с активностью.`
-        : adjustment > 0
-          ? `Цель учитывает профицит ${adjustment}% к расходу с активностью.`
-          : "Цель равна расходу с активностью, без дефицита и профицита.";
+    : targets?.calorie_floor_applied
+      ? "Расчёт с выбранной поправкой оказался ниже нижней границы, поэтому цель установлена на этой границе."
+      : adjustment == null
+        ? null
+        : adjustment < 0
+          ? `Цель учитывает дефицит ${Math.abs(adjustment)}% от расхода с активностью.`
+          : adjustment > 0
+            ? `Цель учитывает профицит ${adjustment}% к расходу с активностью.`
+            : "Цель равна расходу с активностью, без дефицита и профицита.";
 
   return (
     <AppCard tone="hero" className="nutrition-summary-card" role="region" aria-label="Итоги питания за день">
@@ -100,7 +102,15 @@ export function NutritionSummaryCard({ day, isToday, totals, targets, onPrevious
         })}
       </div>
 
-      {!targets?.complete ? (
+      {targets?.complete && !targets.macros && (targets.age != null && targets.age < 18) ? (
+        <p className="text-xs text-tg-hint">Автоматические цели БЖУ доступны с 18 лет.</p>
+      ) : targets?.complete && !targets.macros && (targets.weight_kg ?? 0) > 0 ? (
+        <p className="text-xs text-tg-hint">Для этой калорийности расчёт БЖУ недоступен.</p>
+      ) : null}
+
+      {targets?.reason === "adult_formula_only" ? (
+        <p className="text-xs text-tg-hint">Автоматический расчёт калорий доступен с 18 лет.</p>
+      ) : !targets?.complete ? (
         <Link to="/profile" className="nutrition-summary-profile-link">Заполните профиль, чтобы увидеть свою цель</Link>
       ) : goalReason ? (
         <div className="nutrition-summary-details">
@@ -109,7 +119,7 @@ export function NutritionSummaryCard({ day, isToday, totals, targets, onPrevious
           </button>
           {goalDetailsOpen ? <p>
             {targets.bmr && targets.tdee ? <>
-              Основной обмен: {targets.bmr} ккал · расход с активностью: {targets.tdee} ккал.<br />
+              Оценка основного обмена: {targets.bmr} ккал · расход с активностью: {targets.tdee} ккал.<br />
             </> : null}
             {goalReason}
           </p> : null}

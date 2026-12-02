@@ -109,6 +109,20 @@ def test_parser_keeps_kilojoules_separate_and_reads_decimal_comma():
     assert parsed.basis_label == "На 100 г/мл"
 
 
+def test_parser_recovers_ocr_truncated_kcal_unit_when_kilojoules_confirm_it():
+    parsed = parse_ocr_text(
+        "Пищевая ценность на 100 г\n"
+        "Энергетическая ценность: 449 кал/1879 кДж, белки 4.7 г"
+    )
+    assert parsed.calories_kcal == 449
+    assert parsed.proteins_g == 4.7
+
+
+def test_parser_does_not_use_an_unconfirmed_or_inconsistent_truncated_unit():
+    assert parse_ocr_text("Энергетическая ценность: 449 кал").calories_kcal is None
+    assert parse_ocr_text("Энергетическая ценность: 900 кал/1879 кДж").calories_kcal == 449.1
+
+
 def test_parser_converts_explicit_serving_values_to_per_100():
     parsed = parse_ocr_text(
         "Порция 40 г\nЭнергетическая ценность 100 ккал\nБелки 4 г\nЖиры 2 г\nУглеводы 10 г"

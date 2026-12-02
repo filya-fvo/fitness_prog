@@ -1,9 +1,8 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 
-import { analyzeProgress } from "@/api/ai";
 import { useRef } from "react";
 import { getStoredToken } from "@/api/client";
-import { fetchExercises } from "@/api/exercises";
+import { fetchExerciseCatalog } from "@/api/exercises";
 import { fetchStrengthTrendSets, type StrengthTrendSets } from "@/api/strengthTrends";
 import {
   fetchProgressDashboard,
@@ -86,9 +85,6 @@ export function ProgressPage() {
   const [dashboardError, setDashboardError] = useState<string | null>(null);
   const [analyticsSaving, setAnalyticsSaving] = useState(false);
   const [analyticsError, setAnalyticsError] = useState<string | null>(null);
-  const [weekAiBusy, setWeekAiBusy] = useState(false);
-  const [weekAiText, setWeekAiText] = useState<string | null>(null);
-  const [weekAiError, setWeekAiError] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const dashboardPeriod = useRef<ProgressDashboardPeriod>(28);
   const viewedMonth = useRef({ year, monthIndex });
@@ -157,7 +153,7 @@ export function ProgressPage() {
               }
               return null;
             }),
-            fetchExercises({ pageSize: 200, readPolicy: "cache" }).catch(() => null),
+            fetchExerciseCatalog("cache").catch(() => null),
             fetchDailyMetricsRange({ days: 30, readPolicy: "cache" }).catch((err: unknown) => {
               if (!cancelled) {
                 setDailyMetricsError(toUserMessage(err, "Не удалось загрузить показатели"));
@@ -186,9 +182,9 @@ export function ProgressPage() {
           if (recentPage.total <= recentPage.items.length) windows.push({ start: localDateKey(recentStart), end: localDateKey(currentMonthEnd) });
           if (historicalPage && historicalPage.total <= historicalPage.items.length) windows.push({ start: viewStart, end: viewEnd });
           const savedWorkouts = ownerUserId ? await cacheWorkoutHistory(ownerUserId, received, windows) : received;
-          if (ex?.items?.length) {
-            await cacheExercises(ex.items);
-            if (!cancelled) setCatalog(ex.items);
+          if (ex?.length) {
+            await cacheExercises(ex);
+            if (!cancelled) setCatalog(ex);
           }
           if (!cancelled) {
             setWorkouts(savedWorkouts);
@@ -258,25 +254,6 @@ export function ProgressPage() {
   const level = String(profileGoals.level || "beginner");
   const goal = String(profileGoals.primary_goal || "maintain");
   const depth = analyticsDepth(level, profileGoals.advanced_analytics_enabled);
-
-  async function askWeekAi() {
-    if (weekAiBusy) return;
-    if (!getStoredToken() || !isOnline()) {
-      setWeekAiError("ИИ-разбор доступен онлайн после входа");
-      return;
-    }
-    setWeekAiBusy(true);
-    setWeekAiError(null);
-    setWeekAiText(null);
-    try {
-      const res = await analyzeProgress(7);
-      setWeekAiText(res.report);
-    } catch (err) {
-      setWeekAiError(toUserMessage(err, "ИИ-тренер временно недоступен"));
-    } finally {
-      setWeekAiBusy(false);
-    }
-  }
 
   const nutritionSeries = useMemo(() => {
     if (!nutrition) return [];
@@ -400,11 +377,6 @@ export function ProgressPage() {
           dailyMetrics={dailyMetrics}
           dailyMetricsError={dailyMetricsError}
           weekOverview={weekOverview}
-          onAskWeekAi={() => void askWeekAi()}
-          weekAiBusy={weekAiBusy}
-          weekAiError={weekAiError}
-          weekAiText={weekAiText}
-          onClearWeekAi={() => setWeekAiText(null)}
           year={year}
           monthIndex={monthIndex}
           calendarDays={calendarDays}

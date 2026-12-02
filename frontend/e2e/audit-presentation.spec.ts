@@ -1,17 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-test("long weekly advice starts collapsed, can expand, and resets for a new report", async ({ page }) => {
-  await page.goto("/e2e/audit-presentation.html");
-  const report = page.getByRole("region", { name: "ИИ: разбор недели" });
-  await expect(page.getByText(/КОНЕЦ ПЕРВОГО ОТЧЁТА/)).toHaveCount(0);
-  await report.getByRole("button", { name: "Подробнее", exact: true }).click();
-  await expect(page.getByText(/КОНЕЦ ПЕРВОГО ОТЧЁТА/)).toBeVisible();
-  await expect(report.getByRole("button", { name: "Свернуть" })).toHaveAttribute("aria-expanded", "true");
-  await page.getByRole("button", { name: "Другой отчёт" }).click();
-  await expect(page.getByText(/КОНЕЦ НОВОГО ОТЧЁТА/)).toHaveCount(0);
-  await expect(report.getByRole("button", { name: "Подробнее", exact: true })).toHaveAttribute("aria-expanded", "false");
-});
-
 test("simple view selectors expose pressed buttons and normal keyboard navigation", async ({ page }) => {
   await page.goto("/e2e/audit-presentation.html?mode=tabs");
   const group = page.getByRole("group", { name: "Наборы силовых трендов" });

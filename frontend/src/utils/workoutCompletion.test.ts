@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import type { LocalSetDraft } from "@/types/workout";
 import {
   buildInstantWorkoutMessage,
-  buildWorkoutCoachPrompt,
   buildWorkoutCompletionFacts,
 } from "@/utils/workoutCompletion";
 
@@ -86,22 +85,5 @@ describe("workout completion", () => {
 
     expect(message).toContain("План выполнен полностью");
     expect(message).toContain("оцените восстановление");
-  });
-
-  it("builds an AI prompt constrained to recorded facts", () => {
-    const prompt = buildWorkoutCoachPrompt({
-      elapsedSec: 900,
-      completedSets: 3,
-      totalSets: 3,
-      completedExercises: 1,
-      totalExercises: 1,
-      tonnageKg: 600,
-      rpe: 6,
-      isPartial: false,
-    });
-
-    expect(prompt).toContain("15:00");
-    expect(prompt).toContain("объём 600.0 кг");
-    expect(prompt).toContain("Не придумывай рекорды");
   });
 });

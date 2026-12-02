@@ -95,40 +95,7 @@
   padding-inline: 0.85rem;
 }
 
-.coach-page {
-  min-height: calc(100dvh - 7rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-}
-
-.coach-prompt {
-  min-height: 48px;
-  justify-content: flex-start;
-  border-radius: var(--radius-control);
-  padding-block: 0.75rem;
-  background: var(--app-surface-raised);
-  text-align: left;
-  line-height: 1.45;
-}
-
-.coach-prompt:nth-child(n + 3) { grid-column: span 2; }
-
-.coach-composer {
-  bottom: calc(5rem + env(safe-area-inset-bottom));
-  z-index: 10;
-  scroll-margin-bottom: calc(6rem + env(safe-area-inset-bottom));
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-card);
-  padding: 0.5rem;
-  background: var(--app-surface);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--app-bg-deep) 30%, transparent);
-}
-
-.coach-composer .app-button { flex: 0 0 48px; padding: 0; }
 .measurement-history-row:hover { border-color: var(--app-info); }
-
-/* On short screens the composer stays in flow so it cannot cover messages. */
-@media (max-height: 700px) {
-  .coach-composer { position: static; }
-}
 
 @media (max-width: 639px) {
   .weekly-metrics > .app-metric {
@@ -147,7 +114,5 @@
 }
 
 @media (min-width: 1024px) {
-  .coach-page { min-height: calc(100dvh - 8rem); }
-  .coach-composer { bottom: 1rem; }
   #diary-calendar { scroll-margin-top: 6rem; }
 }

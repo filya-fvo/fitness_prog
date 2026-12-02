@@ -61,8 +61,6 @@ legal_status: acceptedLegalStatus("81818181-8181-4181-8181-818181818181"),
       { date: "2026-09-11", weight_kg: 107.8, waist_cm: 96, chest_cm: 116, sources: {} },
       { date: "2026-09-29", weight_kg: 106.9, neck_cm: 41, shoulders_cm: 138, waist_cm: 94, chest_cm: 116, sources: {} },
     ] },
-    "ai/history**": { session_id: null, messages: [] },
-    "ai/chat": { session_id: "11111111-1111-4111-8111-111111111111", reply: "Начните с лёгкого движения и разминки суставов.", source: "rule" },
   };
   for (const [endpoint, json] of Object.entries(fixtures)) {
     await page.route(`**/${endpoint}`, (route) => route.fulfill({ json }));
@@ -87,10 +85,10 @@ for (const width of [320, 375, 393, 1440]) {
       });
 
       await page.goto("/help-center");
-      await expect(page.locator(".help-feature-action")).toHaveCount(3);
+      await expect(page.locator(".help-feature-action")).toHaveCount(2);
       await page.getByRole("button", { name: "Закрыть сообщение о PLUS" }).click();
       const actions = await page.locator(".help-feature-action").evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().width));
-      expect(actions).toHaveLength(3);
+      expect(actions).toHaveLength(2);
       expect(Math.max(...actions) - Math.min(...actions)).toBeLessThan(1);
       await contained(page);
       await shot("help", true);
@@ -151,22 +149,6 @@ for (const width of [320, 375, 393, 1440]) {
       expect(await weight.evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(16);
       await contained(page);
       await shot("measurements", true);
-
-      await page.goto("/ai");
-      await expect(page.getByRole("button", { name: "Почему болят колени?" })).toBeEnabled();
-      const composer = page.getByRole("textbox", { name: "Сообщение тренеру" });
-      const welcome = (await page.getByText(/Привет! Я локальный ИИ-тренер/).boundingBox())!;
-      const form = (await page.locator(".coach-composer").boundingBox())!;
-      expect(form.y).toBeGreaterThanOrEqual(welcome.y + welcome.height);
-      await composer.evaluate((element) => element.scrollIntoView({ block: "center" }));
-      const composerBounds = (await composer.boundingBox())!;
-      const nav = (await page.getByRole("navigation", { name: "Основная навигация" }).boundingBox())!;
-      if (width < 1024) expect(composerBounds.y + composerBounds.height).toBeLessThan(nav.y);
-      await contained(page);
-      await shot("coach");
-      await composer.fill("Как разминаться?");
-      await page.getByRole("button", { name: "Отправить сообщение" }).click();
-      await expect(page.getByText("Начните с лёгкого движения и разминки суставов.", { exact: false })).toBeVisible();
     });
   }
 }

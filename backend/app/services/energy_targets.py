@@ -142,20 +142,22 @@ def resolve_activity_level(goals: dict[str, Any], anthropometry: dict[str, Any])
     return level
 
 
-def macro_split_grams(*, calories: float, weight_kg: float, primary_goal: str) -> dict[str, float]:
+def macro_split_grams(
+    *, calories: float, weight_kg: float, primary_goal: str,
+) -> dict[str, float] | None:
     """Simple macro targets (g). Protein ~1.6–2.0 g/kg, fat ~25–30% kcal, rest carbs."""
     goal = (primary_goal or "maintain").lower()
     protein_per_kg = 2.0 if goal == "lose_fat" else 1.8 if goal == "gain_muscle" else 1.6
-    protein_g = max(80.0, protein_per_kg * weight_kg)
+    protein_g = protein_per_kg * weight_kg
     fat_ratio = 0.25 if goal == "gain_muscle" else 0.30
     fat_g = max(40.0, (calories * fat_ratio) / 9.0)
-    protein_kcal = protein_g * 4.0
-    fat_kcal = fat_g * 9.0
-    carbs_g = max(0.0, (calories - protein_kcal - fat_kcal) / 4.0)
+    remaining_kcal = calories - protein_g * 4.0 - fat_g * 9.0
+    if remaining_kcal <= 0:
+        return None
     return {
         "proteins_g": round(protein_g, 1),
         "fats_g": round(fat_g, 1),
-        "carbs_g": round(carbs_g, 1),
+        "carbs_g": round(remaining_kcal / 4.0, 1),
     }
 
 
@@ -170,6 +172,8 @@ def compute_energy_targets(
     g = goals or {}
 
     sex_raw = anthro.get("sex") or g.get("sex")
+    age = resolve_age(anthro, today=today)
+    is_minor = age is not None and age < 18
     if is_unspecified_sex(sex_raw):
         target = manual_calorie_target(g)
         if target is None:
@@ -189,7 +193,7 @@ def compute_energy_targets(
             weight = None
         macros = (
             macro_split_grams(calories=target, weight_kg=weight, primary_goal=primary)
-            if weight is not None and weight > 0
+            if not is_minor and weight is not None and weight > 0
             else None
         )
         return {
@@ -197,7 +201,7 @@ def compute_energy_targets(
             "reason": None,
             "formula": "manual",
             "sex": None,
-            "age": resolve_age(anthro, today=today),
+            "age": age,
             "birth_date": anthro.get("birth_date"),
             "weight_kg": round(weight, 2) if weight is not None else None,
             "height_cm": anthro.get("height_cm"),
@@ -209,6 +213,14 @@ def compute_energy_targets(
             "calories_target": round(target, 0),
             "macros": macros,
             "primary_goal": primary,
+        }
+
+    if is_minor:
+        return {
+            "complete": False,
+            "reason": "adult_formula_only",
+            "age": age,
+            "calories_target": None,
         }
 
     try:
@@ -223,7 +235,6 @@ def compute_energy_targets(
             "tdee": None,
         }
 
-    age = resolve_age(anthro, today=today)
     if age is None:
         return {
             "complete": False,
@@ -242,9 +253,9 @@ def compute_energy_targets(
     bmr = mifflin_st_jeor_bmr(sex=sex, weight_kg=weight, height_cm=height, age=age)
     tdee = bmr * factor
     adj_pct = resolve_adjustment_pct(g)
-    target = tdee * (1.0 + adj_pct / 100.0)
-    # safety floor (common clinical minimums; not part of Mifflin–St Jeor itself)
-    target = max(1200.0 if female else 1500.0, target)
+    adjusted_target = tdee * (1.0 + adj_pct / 100.0)
+    calorie_floor = 1200.0 if female else 1500.0
+    target = max(calorie_floor, adjusted_target)
     primary = str(g.get("primary_goal") or "maintain")
     macros = macro_split_grams(calories=target, weight_kg=weight, primary_goal=primary)
 
@@ -262,6 +273,7 @@ def compute_energy_targets(
         "bmr": round(bmr, 0),
         "tdee": round(tdee, 0),
         "calorie_adjustment_pct": adj_pct,
+        "calorie_floor_applied": adjusted_target < calorie_floor,
         "calories_target": round(target, 0),
         "macros": macros,
         "primary_goal": primary,

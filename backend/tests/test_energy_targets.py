@@ -42,6 +42,7 @@ def test_russian_female_sex_uses_female_bmr_and_floor() -> None:
     assert result["bmr"] == round(bmr_en)
     # floor 1200 for women (not 1500)
     assert result["calories_target"] == 1200.0
+    assert result.get("calorie_floor_applied") is True
 
 
 def test_age_from_birth_date() -> None:
@@ -117,3 +118,50 @@ def test_unspecified_sex_uses_manual_calorie_target() -> None:
     assert result["bmr"] is None
     assert result["tdee"] is None
     assert result["macros"]["proteins_g"] > 0
+
+
+def test_maintenance_protein_uses_weight_without_a_fixed_minimum() -> None:
+    result = compute_energy_targets(
+        {"sex": "female", "weight_kg": 44, "height_cm": 155, "age": 30},
+        {"primary_goal": "maintain", "activity_level": "sedentary"},
+    )
+    assert result["macros"]["proteins_g"] == 70.4
+
+
+def test_manual_target_is_kept_when_macros_cannot_fit() -> None:
+    result = compute_energy_targets(
+        {"sex": "unspecified", "weight_kg": 120},
+        {"primary_goal": "lose_fat", "manual_calorie_target": 800},
+    )
+    assert result["complete"] is True
+    assert result["calories_target"] == 800.0
+    assert result["macros"] is None
+
+
+def test_automatic_target_is_kept_when_macros_cannot_fit() -> None:
+    result = compute_energy_targets(
+        {"sex": "female", "weight_kg": 150, "height_cm": 155, "age": 50},
+        {"primary_goal": "lose_fat", "activity_level": "sedentary", "calorie_adjustment_pct": -40},
+    )
+    assert result["complete"] is True
+    assert result["calories_target"] == 1482.0
+    assert result["macros"] is None
+
+
+def test_adult_formula_does_not_suggest_calorie_targets_to_minors() -> None:
+    result = compute_energy_targets(
+        {"sex": "female", "weight_kg": 45, "height_cm": 150, "age": 13},
+        {"primary_goal": "lose_fat", "activity_level": "sedentary"},
+    )
+    assert result["complete"] is False
+    assert result["reason"] == "adult_formula_only"
+    assert result["calories_target"] is None
+
+
+def test_minor_can_keep_manual_target_without_auto_macros() -> None:
+    result = compute_energy_targets(
+        {"sex": "unspecified", "weight_kg": 45, "age": 13},
+        {"primary_goal": "maintain", "manual_calorie_target": 1800},
+    )
+    assert result["calories_target"] == 1800.0
+    assert result["macros"] is None

@@ -6,11 +6,9 @@ import { daysCount, setsCount, workoutsCount } from "@/utils/localization";
 
 type Props = {
   overview: WeeklyWorkoutOverview;
-  onAskAi?: () => void;
-  aiBusy?: boolean;
 };
 
-export function WeeklyOverview({ overview, onAskAi, aiBusy }: Props) {
+export function WeeklyOverview({ overview }: Props) {
   const maxVol = Math.max(1, ...overview.days.map((d) => d.volume));
 
   return (
@@ -92,16 +90,6 @@ export function WeeklyOverview({ overview, onAskAi, aiBusy }: Props) {
 
       <p className="text-xs text-tg-hint">{overview.tip}</p>
 
-      {onAskAi ? (
-        <button
-          type="button"
-          disabled={aiBusy}
-          onClick={onAskAi}
-          className="mt-3 w-full app-metric px-3 py-2.5 text-xs font-medium text-tg-link disabled:opacity-60"
-        >
-          {aiBusy ? "ИИ анализирует…" : "ИИ-разбор этой недели"}
-        </button>
-      ) : null}
     </div>
   );
 }

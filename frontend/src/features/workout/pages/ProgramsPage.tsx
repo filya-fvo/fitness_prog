@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { getStoredToken } from "@/api/client";
-import { fetchExercises, fetchExerciseCatalog } from "@/api/exercises";
+import { fetchExerciseCatalog } from "@/api/exercises";
 import { fetchMyPrograms, fetchPrograms } from "@/api/programs";
 import { fetchMyProfile } from "@/api/users";
 import { Header } from "@/components/layout/Header";
@@ -278,7 +278,7 @@ export function ProgramsPage() {
             return null;
           }),
           fetchMyProfile().catch(() => null),
-          fetchExercises({ pageSize: 200 }).catch(() => null),
+          fetchExerciseCatalog().catch(() => null),
         ]);
         if (!cancelled) {
           setOnlineCatalogLoaded(true);
@@ -295,10 +295,10 @@ export function ProgramsPage() {
               setSexFilter(sexFromProfile);
             }
           }
-          if (exercises?.items?.length) {
-            setExerciseCatalog(exercises.items);
-            setCatalog(exercises.items);
-            await cacheExercises(exercises.items);
+          if (exercises?.length) {
+            setExerciseCatalog(exercises);
+            setCatalog(exercises);
+            await cacheExercises(exercises);
           }
           setLoading(false);
         }

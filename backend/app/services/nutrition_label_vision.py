@@ -159,7 +159,16 @@ def _energy_kcal(lines: list[str]) -> float | None:
         if not kj:
             kj = re.search(r"(?:кдж|кд?ж|kj)\s*[:=-]?\s*" + _NUMBER_RE, window)
         if kj:
-            return round(_decimal(kj.group(1)) / 4.184, 1)
+            converted = _decimal(kj.group(1)) / 4.184
+            # OCR can drop the first letter of «ккал». Use the printed number
+            # only when the adjacent kilojoule value corroborates it.
+            truncated = re.search(_NUMBER_RE + r"\s*кал\s*[/|]\s*" + _NUMBER_RE + r"\s*кдж\b", window)
+            if truncated:
+                printed = _decimal(truncated.group(1))
+                paired = _decimal(truncated.group(2)) / 4.184
+                if abs(printed - paired) <= 1:
+                    return printed
+            return round(converted, 1)
     return None
 
 

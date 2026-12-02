@@ -159,6 +159,7 @@ export function buildNutritionBalance(input: {
         ? Number(d.target_calories)
         : dailyTarget;
     const calories = Number(d.calories) || 0;
+    const hasLogs = Boolean(d.has_logs) || calories > 0;
     const delta =
       d.delta_calories != null && Number.isFinite(d.delta_calories)
         ? Number(d.delta_calories)
@@ -168,9 +169,9 @@ export function buildNutritionBalance(input: {
     return {
       date: d.date,
       calories,
-      target,
-      delta,
-      hasLogs: Boolean(d.has_logs) || calories > 0,
+      target: hasLogs ? target : null,
+      delta: hasLogs ? delta : null,
+      hasLogs,
     };
   });
   const periodEaten =
@@ -198,6 +199,18 @@ export function buildNutritionBalance(input: {
   };
 }
 
+function compareLoggedNutrition(days: NutritionBalanceDay[], dailyTarget: number | null) {
+  const loggedDays = days.filter((day) => day.hasLogs || day.calories > 0);
+  const eaten = loggedDays.reduce((sum, day) => sum + day.calories, 0);
+  const targets = loggedDays
+    .map((day) => day.target ?? dailyTarget)
+    .filter((target): target is number => target != null && Number.isFinite(target));
+  const target = targets.length > 0 && targets.length === loggedDays.length
+    ? targets.reduce((sum, value) => sum + value, 0)
+    : null;
+  return { eaten, target, delta: target == null ? null : eaten - target, daysWithLogs: loggedDays.length };
+}
+
 /** Collapse daily series into one bar per ISO week (Mon-start) for week mode. */
 export function groupNutritionByWeek(days: NutritionBalanceDay[]): NutritionBalanceDay[] {
   if (!days.length) return [];
@@ -216,16 +229,13 @@ export function groupNutritionByWeek(days: NutritionBalanceDay[]): NutritionBala
   return Array.from(groups.entries())
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([weekStart, items]) => {
-      const calories = items.reduce((a, x) => a + x.calories, 0);
-      const targetParts = items.map((x) => x.target).filter((t): t is number => t != null);
-      const target = targetParts.length ? targetParts.reduce((a, b) => a + b, 0) : null;
-      const delta = target != null ? calories - target : null;
+      const { eaten, target, delta, daysWithLogs } = compareLoggedNutrition(items, null);
       return {
         date: weekStart,
-        calories,
+        calories: eaten,
         target,
         delta,
-        hasLogs: items.some((x) => x.hasLogs),
+        hasLogs: daysWithLogs > 0,
       };
     });
 }
@@ -257,20 +267,7 @@ function sumNutritionSlice(
   dailyTarget: number | null,
 ): Pick<NutritionPeriodTotals, "eaten" | "target" | "delta" | "daysCount" | "daysWithLogs"> {
   const slice = days.filter((d) => d.date >= fromKey && d.date <= toKey);
-  const eaten = slice.reduce((a, d) => a + d.calories, 0);
-  const daysCount = slice.length;
-  const daysWithLogs = slice.filter((d) => d.hasLogs || d.calories > 0).length;
-  const targetFromDays = slice
-    .map((d) => d.target)
-    .filter((t): t is number => t != null && Number.isFinite(t));
-  const target =
-    targetFromDays.length > 0
-      ? targetFromDays.reduce((a, b) => a + b, 0)
-      : dailyTarget != null
-        ? dailyTarget * daysCount
-        : null;
-  const delta = target != null ? eaten - target : null;
-  return { eaten, target, delta, daysCount, daysWithLogs };
+  return { ...compareLoggedNutrition(slice, dailyTarget), daysCount: slice.length };
 }
 
 function shortRuDate(key: string): string {

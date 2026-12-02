@@ -142,6 +142,45 @@ describe("progress utils", () => {
     expect(weeks[1]?.calories).toBe(300);
   });
 
+  it("uses only logged days for the calorie comparison and keeps empty weeks without a balance", () => {
+    const today = new Date(2026, 6, 27, 12, 0, 0);
+    const summary = buildNutritionBalance({
+      daily_target_calories: 2000,
+      period_target_calories: 8000,
+      period_eaten_calories: 2000,
+      period_delta_calories: -6000,
+      days: [
+        { date: "2026-07-20", calories: 2000, has_logs: true },
+        { date: "2026-07-21", calories: 0, has_logs: false, delta_calories: -2000 },
+        { date: "2026-07-22", calories: 0, has_logs: false },
+        { date: "2026-07-27", calories: 0, has_logs: false },
+      ],
+    });
+
+    expect(groupNutritionByWeek(summary.days)).toMatchObject([
+      { hasLogs: true, calories: 2000, target: 2000, delta: 0 },
+      { hasLogs: false, target: null, delta: null },
+    ]);
+    expect(summary.days[1]?.delta).toBeNull();
+    expect(summary.periodDelta).toBe(-6000);
+    expect(summarizeNutritionPeriods(summary.days, summary.dailyTarget, today)).toMatchObject({
+      day: { daysWithLogs: 0, target: null, delta: null },
+      month: { daysCount: 4, daysWithLogs: 1, target: 2000, eaten: 2000, delta: 0 },
+    });
+  });
+
+  it("includes logged zero calories and withholds a comparison if a logged day has no target", () => {
+    const today = new Date(2026, 6, 21, 12, 0, 0);
+    const days = [
+      { date: "2026-07-20", calories: 0, target: 2000, delta: -2000, hasLogs: true },
+      { date: "2026-07-21", calories: 1500, target: null, delta: null, hasLogs: true },
+    ];
+    expect(groupNutritionByWeek(days)[0]).toMatchObject({ hasLogs: true, target: null, delta: null });
+    expect(summarizeNutritionPeriods(days, null, today).week).toMatchObject({
+      daysWithLogs: 2, eaten: 1500, target: null, delta: null,
+    });
+  });
+
   it("summarizes day / week / month calorie windows", () => {
     // 2026-07-25 is Saturday
     const today = new Date(2026, 6, 25, 12, 0, 0);

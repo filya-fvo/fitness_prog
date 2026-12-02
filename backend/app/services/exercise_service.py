@@ -54,7 +54,7 @@ async def list_exercises(
     result = await session.execute(
         select(Exercise)
         .where(*filters)
-        .order_by(Exercise.name_ru.asc())
+        .order_by(Exercise.name_ru.asc(), Exercise.id.asc())
         .offset((page - 1) * page_size)
         .limit(page_size)
     )

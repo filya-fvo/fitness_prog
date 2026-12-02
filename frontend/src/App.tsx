@@ -7,9 +7,6 @@ import { PageSkeleton } from "@/components/ui/PageSkeleton";
 const GuideReaderPage = lazy(() => import("@/features/help/GuideReaderPage").then(module => ({ default: module.GuideReaderPage })));
 const DownloadPage = lazy(() => import("@/features/help/DownloadPage").then(module => ({ default: module.DownloadPage })));
 
-const Chat = lazy(() =>
-  import("@/features/ai-chat/pages/Chat").then((module) => ({ default: module.Chat })),
-);
 const DailyLog = lazy(() =>
   import("@/features/nutrition/pages/DailyLog").then((module) => ({ default: module.DailyLog })),
 );
@@ -164,6 +161,7 @@ export function App() {
       >
         <Routes>
           <Route path="download" element={<DownloadPage />} />
+          <Route path="ai" element={<Navigate to="/help-center" replace />} />
           <Route path="legal/:documentId" element={<LegalDocumentPage />} />
           <Route path="help/instructions/:kind" element={<GuideReaderPage />} />
           <Route
@@ -207,7 +205,6 @@ export function App() {
             <Route path="notifications" element={<NotificationSettingsPage />} />
             <Route path="progress" element={<ProgressPage />} />
             <Route path="progress/exercises" element={<ExerciseExplorerPage />} />
-            <Route path="ai" element={<Chat />} />
             <Route path="help-center" element={<HelpHubPage />} />
             <Route path="more" element={<Navigate to="/profile" replace />} />
             <Route path="support" element={<SupportPage />} />

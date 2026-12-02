@@ -1,7 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { OCR_API_TIMEOUT_MS, apiClient } from "./client";
-import { recognizeNutritionLabel } from "./nutrition";
+import { fetchEnergyTargets, recognizeNutritionLabel } from "./nutrition";
+
+describe("fetchEnergyTargets", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([{}, { calorie_floor_applied: true }])("accepts floor metadata %j", async (metadata) => {
+    const data = { complete: true, calories_target: 1200, macros: null, ...metadata };
+    vi.spyOn(apiClient, "get").mockResolvedValue({ data });
+
+    expect(await fetchEnergyTargets()).toEqual(data);
+  });
+});
 
 describe("recognizeNutritionLabel", () => {
   afterEach(() => vi.restoreAllMocks());

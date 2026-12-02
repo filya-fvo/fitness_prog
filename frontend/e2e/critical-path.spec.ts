@@ -30,7 +30,7 @@ test.describe("critical path smoke", () => {
     await expect(page.getByText(/Питание|Дневник|Калории/i).first()).toBeVisible();
 
     await page.goto("/ai");
-    await expect(page.getByText(/AI-тренер|Чат|лимит/i).first()).toBeVisible();
+    await expect(page).toHaveURL(/\/help-center$/);
   });
 
   test("onboarding route is reachable", async ({ page }) => {

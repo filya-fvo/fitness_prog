@@ -130,6 +130,16 @@ async def test_external_ai_host_is_rejected_without_http_request() -> None:
     assert FakeAsyncClient.requests == []
 
 
+async def test_disabled_local_ai_skips_http_without_reporting_a_configuration_error(monkeypatch) -> None:
+    errors = []
+    monkeypatch.setattr(local_llm.logger, "error", errors.append)
+    configured = local_settings().model_copy(update={"llm_provider": " disabled "})
+
+    assert await local_llm.call_local_chat(configured, "system", "question") is None
+    assert FakeAsyncClient.init_kwargs == []
+    assert errors == []
+
+
 async def test_busy_local_model_falls_back_without_waiting_for_full_model_timeout(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Exercise } from "@/types/workout";
 import { enumLabel } from "@/utils/localization";
+import { matchesExerciseQuery } from "@/utils/exerciseSearch";
 import { ExerciseThumbnail } from "./ExerciseThumbnail";
 
 type Props = {
@@ -14,13 +15,15 @@ type Props = {
 export function WorkoutReplacementPicker({ catalog, occupiedIds, source, recommended, onChoose }: Props) {
   const [query, setQuery] = useState("");
   const [muscle, setMuscle] = useState(source?.muscle_group ?? "");
-  const normalizedQuery = query.trim().toLowerCase();
+  const pageSize = 30;
+  const [visibleCount, setVisibleCount] = useState(pageSize);
   const available = catalog.filter(exercise => exercise.id !== source?.id && !occupiedIds.has(exercise.id));
   const muscleGroups = [...new Set(catalog.map(exercise => exercise.muscle_group).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, "ru"));
-  const matches = available.filter(exercise => (!muscle || exercise.muscle_group === muscle) &&
-    [exercise.name_ru, exercise.muscle_group, exercise.equipment ?? "", exercise.description ?? ""]
-      .join(" ").toLowerCase().includes(normalizedQuery)).slice(0, 80);
+  const matchesFilters = (exercise: Exercise) =>
+    (!muscle || exercise.muscle_group === muscle) && matchesExerciseQuery(exercise, query);
+  const matches = available.filter(matchesFilters);
+  const suggestions = recommended.filter(matchesFilters);
 
   function choice(exercise: Exercise) {
     return <button key={exercise.id} type="button" onClick={() => onChoose(exercise)}
@@ -39,22 +42,33 @@ export function WorkoutReplacementPicker({ catalog, occupiedIds, source, recomme
   }
 
   return <div className="space-y-3">
-    {source && (recommended.length ? <div>
+    {source && (suggestions.length ? <div>
       <p className="mb-2 text-xs font-medium text-tg-hint">Рекомендуемые замены</p>
-      <div className="space-y-2">{recommended.map(choice)}</div>
+      <div className="space-y-2">{suggestions.map(choice)}</div>
     </div> : <p className="text-xs text-tg-hint">Нет близких рекомендаций. Выберите упражнение из каталога.</p>)}
     <label className="block text-xs text-tg-hint">
       Поиск по каталогу
-      <input type="search" value={query} onChange={event => setQuery(event.target.value)}
+      <input type="search" value={query} onChange={event => {
+        setQuery(event.target.value);
+        setVisibleCount(pageSize);
+      }}
         placeholder="Название, мышца, инвентарь" className="app-field mt-1 min-h-11 w-full text-base" />
     </label>
     <div className="flex flex-wrap gap-1.5" aria-label="Группа мышц">
-      {["", ...muscleGroups].map(group => <button key={group} type="button" onClick={() => setMuscle(group)}
+      {["", ...muscleGroups].map(group => <button key={group} type="button" onClick={() => {
+        setMuscle(group);
+        setVisibleCount(pageSize);
+      }}
         aria-pressed={muscle === group}
         className={`min-h-11 rounded-full px-2.5 py-1 text-xs ${muscle === group ? "app-gradient-action text-white" : "bg-tg-secondary text-tg-hint"}`}>
-        {group || "Все"}
+        {group ? enumLabel(group) : "Все"}
       </button>)}
     </div>
-    <div className="space-y-2">{matches.length ? matches.map(choice) : <p className="text-xs text-tg-hint">Ничего не найдено.</p>}</div>
+    <div className="space-y-2">{matches.length ? matches.slice(0, visibleCount).map(choice) : <p className="text-xs text-tg-hint">Ничего не найдено.</p>}</div>
+    {matches.length > visibleCount ? (
+      <button type="button" className="app-button w-full" onClick={() => setVisibleCount(count => count + pageSize)}>
+        Показать ещё
+      </button>
+    ) : null}
   </div>;
 }

@@ -537,7 +537,7 @@ export function OnboardingPage() {
               className="mt-1 w-full rounded-lg border border-black/10 bg-tg-bg px-3 py-2 text-sm"
             />
             <span className="mt-1 block text-[11px] leading-snug">
-              ИИ сможет оценивать путь к цели только как ориентировочный диапазон, без обещания точной даты.
+              Срок достижения цели зависит от фактического прогресса.
             </span>
           </label>
           <label className="block text-xs text-tg-hint">
@@ -637,10 +637,13 @@ export function OnboardingPage() {
               {energyPreview.formula === "manual"
                 ? `Ваша цель: ${energyPreview.caloriesTarget} ккал в день`
                 : `Цель ≈ ${energyPreview.caloriesTarget} ккал (обмен ${energyPreview.bmr}, расход ${energyPreview.tdee})`}
+              {energyPreview.calorieFloorApplied ? " Применена нижняя граница расчёта." : null}
             </p>
           ) : (
             <p className="text-xs text-tg-hint">
-              {sex === "unspecified"
+              {energyPreview.reason === "adult_formula_only"
+                ? "Автоматический расчёт калорий доступен с 18 лет."
+                : sex === "unspecified"
                 ? "Заполните параметры тела и укажите ручную цель калорий."
                 : "Укажите пол, вес, рост и возраст/дату рождения — посчитаем калории."}
             </p>

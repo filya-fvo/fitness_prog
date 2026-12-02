@@ -30,10 +30,13 @@ SUPPLEMENTS_CATALOG: list[dict[str, Any]] = [
         "evidence": "strong",
         "mechanism": "Антагонист аденозина — бодрость, снижение воспринимаемой нагрузки.",
         "effects": "Сила, мощность, выносливость, фокус на тренировке.",
-        "default_dose": "3–6 мг/кг (часто 150–300 мг)",
-        "dose_notes": "За 30–60 мин до тренировки. Не поздно вечером; толерантность растёт.",
-        "default_times": ["pre_workout"],
-        "recommended": True,
+        "dose_notes": (
+            "Для здоровых взрослых вне беременности: до 200 мг за раз и до 400 мг в сутки "
+            "из всех источников. Это пределы, дозу подбирают по переносимости. "
+            "Учитывайте кофе, энергетики и гели. Вечером кофеин может мешать сну."
+        ),
+        "default_times": [],
+        "recommended": False,
         "with_food": False,
     },
     {
@@ -59,6 +62,36 @@ SUPPLEMENTS_CATALOG: list[dict[str, Any]] = [
         "default_dose": "20–40 г",
         "dose_notes": "Альтернатива сыворотке; эффект = белок, не уникальный «ночной анаболизм».",
         "default_times": ["21:30"],
+        "recommended": False,
+        "with_food": False,
+    },
+    {
+        "key": "soy_protein_isolate",
+        "name_ru": "Изолят соевого белка",
+        "category": "protein",
+        "evidence": "strong",
+        "mechanism": "Концентрированный растительный источник полноценного белка.",
+        "effects": "Помогает добрать белок, если его не хватает в рационе.",
+        "dose_notes": (
+            "Подберите порцию по недостающему белку. Смотрите граммы белка на этикетке. "
+            "При аллергии на сою выберите другой источник."
+        ),
+        "default_times": [],
+        "recommended": False,
+        "with_food": False,
+    },
+    {
+        "key": "endurance_carbohydrates",
+        "name_ru": "Углеводы для выносливости (гель или напиток)",
+        "category": "endurance",
+        "evidence": "strong",
+        "mechanism": "Быстрый источник углеводов во время длительной нагрузки.",
+        "effects": "Поддерживают темп в длительных тренировках на выносливость.",
+        "dose_notes": (
+            "При нагрузке 1–2,5 часа ориентир — 30–60 г углеводов в час из всех источников. "
+            "Гель запивайте водой по инструкции. Сначала проверьте переносимость на тренировке."
+        ),
+        "default_times": [],
         "recommended": False,
         "with_food": False,
     },
@@ -133,11 +166,13 @@ SUPPLEMENTS_CATALOG: list[dict[str, Any]] = [
         "category": "health",
         "evidence": "strong",
         "mechanism": "При дефиците — кости, иммунитет, мышечная функция.",
-        "effects": "Имеет смысл при низком 25(OH)D; без дефицита прирост силы маловероятен.",
-        "default_dose": "1000–2000 МЕ (по анализам)",
-        "dose_notes": "С жирной едой. Дозу сверять с анализами.",
-        "default_times": ["09:30"],
-        "recommended": True,
+        "effects": "Может восполнить недостаток витамина D при наличии показаний.",
+        "dose_notes": (
+            "Учитывайте витамин D из других добавок. Повышенные дозы и анализы — "
+            "по показаниям и после консультации с врачом."
+        ),
+        "default_times": [],
+        "recommended": False,
         "with_food": True,
     },
     {
@@ -146,11 +181,13 @@ SUPPLEMENTS_CATALOG: list[dict[str, Any]] = [
         "category": "recovery",
         "evidence": "moderate",
         "mechanism": "Кофактор ферментов, нервно-мышечная передача; эффект ясен при нехватке.",
-        "effects": "Сон/судороги при дефиците; не «бустер тестостерона» у всех.",
-        "default_dose": "200–400 мг элементарного Mg",
-        "dose_notes": "Вечером; осторожно при болезнях почек.",
-        "default_times": ["21:00"],
-        "recommended": True,
+        "effects": "Может восполнить нехватку магния в рационе.",
+        "dose_notes": (
+            "Смотрите количество элементарного магния на этикетке. "
+            "При болезнях почек или приёме лекарств уточните дозу у врача."
+        ),
+        "default_times": [],
+        "recommended": False,
         "with_food": True,
     },
     {
@@ -197,7 +234,8 @@ def recommended_user_entries() -> list[dict[str, Any]]:
 
 
 def user_entry_from_catalog(item: dict[str, Any], *, custom: bool = False) -> dict[str, Any]:
-    times = list(item.get("default_times") or ["10:00"])
+    default_times = item.get("default_times")
+    times = list(default_times if default_times is not None else ["10:00"])
     schedule = [{"slot": str(t), "days": "every"} for t in times if str(t).strip()]
     return {
         "id": item["key"] if not custom else f"custom_{item['key']}",

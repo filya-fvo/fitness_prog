@@ -23,7 +23,7 @@ export function NutritionSummaryCard({
   return (
     <section className="app-card app-card-neutral p-3">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-        <div><h2 className="text-sm font-semibold">Сводка по питанию</h2><p className="mt-0.5 text-[11px] text-tg-hint">Учитываются только заполненные дни</p></div>
+        <div><h2 className="text-sm font-semibold">Сводка по питанию</h2><p className="mt-0.5 text-[11px] text-tg-hint">Сравнение с целью по дням с записями</p></div>
         <div className="app-segmented grid grid-cols-2 text-xs">
           {(["day", "week"] as const).map((value) => (
             <button key={value} type="button" onClick={() => onModeChange(value)} aria-pressed={mode === value} className="app-segment px-3">

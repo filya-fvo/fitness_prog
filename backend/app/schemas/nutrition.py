@@ -137,6 +137,7 @@ class EnergyTargetsResponse(BaseModel):
     bmr: float | None = None
     tdee: float | None = None
     calorie_adjustment_pct: float | None = None
+    calorie_floor_applied: bool = False
     calories_target: float | None = None
     macros: dict[str, float] | None = None
     primary_goal: str | None = None

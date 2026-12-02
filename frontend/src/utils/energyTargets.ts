@@ -91,8 +91,8 @@ export function resolveAdjustmentPct(input: EnergyInput): number {
 }
 
 export function resolveActivity(input: EnergyInput): string {
-  const level = (input.activityLevel || "").toLowerCase();
-  if (level && ACTIVITY[level]) return level;
+  const level = (input.activityLevel || "moderate").toLowerCase();
+  if (Object.hasOwn(ACTIVITY, level)) return level;
   const days = Number(input.daysPerWeek) || 3;
   if (days <= 2) return "light";
   if (days <= 4) return "moderate";
@@ -130,13 +130,15 @@ export function isUnspecifiedSex(sex?: string | null): boolean {
 function previewMacros(calories: number, weight: number, primaryGoal?: string | null) {
   if (!(weight > 0)) return null;
   const proteinPerKg = primaryGoal === "lose_fat" ? 2 : primaryGoal === "gain_muscle" ? 1.8 : 1.6;
-  const proteins = Math.max(80, proteinPerKg * weight);
+  const proteins = proteinPerKg * weight;
   const fatRatio = primaryGoal === "gain_muscle" ? 0.25 : 0.3;
   const fats = Math.max(40, (calories * fatRatio) / 9);
+  const remainingCalories = calories - proteins * 4 - fats * 9;
+  if (remainingCalories <= 0) return null;
   return {
     proteins: Math.round(proteins),
     fats: Math.round(fats),
-    carbs: Math.round(Math.max(0, (calories - proteins * 4 - fats * 9) / 4)),
+    carbs: Math.round(remainingCalories / 4),
   };
 }
 
@@ -153,6 +155,7 @@ export function previewEnergyTargets(input: EnergyInput) {
   const weight = Number(input.weightKg);
   const height = Number(input.heightCm);
   const age = resolveAge(input);
+  const isMinor = age != null && age < 18;
   const manualTarget = Number(input.manualCalorieTarget);
   if (isUnspecifiedSex(input.sex)) {
     if (
@@ -169,10 +172,12 @@ export function previewEnergyTargets(input: EnergyInput) {
       tdee: null,
       caloriesTarget: Math.round(manualTarget),
       adjustmentPct: null,
+      calorieFloorApplied: false,
       activity: resolveActivity(input),
-      macros: previewMacros(manualTarget, weight, input.primaryGoal),
+      macros: isMinor ? null : previewMacros(manualTarget, weight, input.primaryGoal),
     };
   }
+  if (isMinor) return { complete: false as const, reason: "adult_formula_only" as const };
   if (!(weight > 0) || !(height > 0) || age == null) {
     return { complete: false as const, reason: "incomplete" as const };
   }
@@ -183,8 +188,9 @@ export function previewEnergyTargets(input: EnergyInput) {
   const activity = resolveActivity(input);
   const tdee = bmr * ACTIVITY[activity];
   const adj = resolveAdjustmentPct(input);
-  let target = tdee * (1 + adj / 100);
-  target = Math.max(female ? 1200 : 1500, target);
+  const adjustedTarget = tdee * (1 + adj / 100);
+  const calorieFloor = female ? 1200 : 1500;
+  const target = Math.max(calorieFloor, adjustedTarget);
   return {
     complete: true as const,
     formula: null,
@@ -192,6 +198,7 @@ export function previewEnergyTargets(input: EnergyInput) {
     tdee: Math.round(tdee),
     caloriesTarget: Math.round(target),
     adjustmentPct: adj,
+    calorieFloorApplied: adjustedTarget < calorieFloor,
     activity,
     macros: previewMacros(target, weight, input.primaryGoal),
   };

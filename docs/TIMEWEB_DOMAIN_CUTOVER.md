@@ -253,6 +253,7 @@ BACKUP_DIR=/opt/fitness/backups sh scripts/backup_vps.sh
 git pull --ff-only
 docker compose --env-file backend/.env.production build --pull api worker telegram-poller web
 docker compose --env-file backend/.env.production up -d
+docker compose --env-file backend/.env.production --profile local-ai stop llm
 sh scripts/write-admin-system-status.sh
 docker compose --env-file backend/.env.production ps
 # После успешного выпуска: age cleanup и лимит 5 GB; скрипт сам проверяет API/сайт.

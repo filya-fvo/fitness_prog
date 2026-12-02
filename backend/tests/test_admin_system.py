@@ -51,6 +51,19 @@ class FakeRedis:
 
 
 @pytest.mark.asyncio
+async def test_disabled_local_ai_is_a_normal_admin_state(monkeypatch) -> None:
+    def reject_http(*_args, **_kwargs):
+        pytest.fail("disabled local AI must not trigger an HTTP request")
+
+    monkeypatch.setattr(admin_system.httpx, "AsyncClient", reject_http)
+    result = await admin_system.probe_llm(Settings(llm_provider="disabled"), datetime.now(UTC))
+
+    assert result.key == "llm"
+    assert result.status == "normal"
+    assert result.summary == "Модель отключена."
+
+
+@pytest.mark.asyncio
 async def test_database_probe_has_independent_normal_and_error_states() -> None:
     checked_at = datetime.now(UTC)
     normal = await admin_system.probe_database(FakeSession(), checked_at)  # type: ignore[arg-type]

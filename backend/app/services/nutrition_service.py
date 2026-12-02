@@ -414,6 +414,7 @@ async def range_daily_totals(
         .order_by(NutritionLog.date.asc(), NutritionLog.created_at.asc())
     )
     logs = list(result.all())
+    logged_dates = {log.date for log in logs}
     by_day: dict[date, dict[str, float]] = {}
     cursor = start
     while cursor <= end:
@@ -431,7 +432,6 @@ async def range_daily_totals(
     out: list[dict[str, float | str | bool]] = []
     for day_key in sorted(by_day.keys()):
         totals = by_day[day_key]
-        has_logs = any(v > 0 for v in totals.values())
         out.append(
             {
                 "date": day_key.isoformat(),
@@ -439,7 +439,7 @@ async def range_daily_totals(
                 "proteins": round(float(totals["proteins"]), 2),
                 "fats": round(float(totals["fats"]), 2),
                 "carbs": round(float(totals["carbs"]), 2),
-                "has_logs": has_logs,
+                "has_logs": day_key in logged_dates,
             }
         )
     return out

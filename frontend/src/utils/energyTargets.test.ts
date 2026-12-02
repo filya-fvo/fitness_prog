@@ -73,6 +73,7 @@ describe("energyTargets", () => {
       // BMR female = 10*45 + 6.25*155 - 5*50 - 161 = 1008.75 → 1009
       expect(r.bmr).toBe(Math.round(10 * 45 + 6.25 * 155 - 5 * 50 - 161));
       expect(r.caloriesTarget).toBe(1200);
+      expect(r.calorieFloorApplied).toBe(true);
     }
   });
 
@@ -108,5 +109,43 @@ describe("energyTargets", () => {
       age: 30,
     });
     expect(result).toEqual({ complete: false, reason: "need_sex_or_manual_target" });
+  });
+
+  it("uses body weight for maintenance protein without a fixed minimum", () => {
+    expect(previewEnergyTargets({
+      sex: "female", weightKg: 44, heightCm: 155, age: 30, activityLevel: "sedentary",
+    })).toMatchObject({ macros: { proteins: 70 } });
+  });
+
+  it("uses the API activity default when the level is absent", () => {
+    expect(previewEnergyTargets({
+      sex: "female", weightKg: 60, heightCm: 165, age: 30, daysPerWeek: 2,
+    })).toMatchObject({ activity: "moderate", caloriesTarget: 2046 });
+  });
+
+  it("keeps manual calories when the suggested macros cannot fit", () => {
+    expect(previewEnergyTargets({
+      sex: "unspecified", weightKg: 120, primaryGoal: "lose_fat", manualCalorieTarget: 800,
+    })).toMatchObject({ caloriesTarget: 800, macros: null });
+  });
+
+  it("keeps estimated calories when the suggested macros cannot fit", () => {
+    expect(previewEnergyTargets({
+      sex: "female", weightKg: 150, heightCm: 155, age: 50, primaryGoal: "lose_fat",
+      activityLevel: "sedentary", calorieAdjustmentPct: -40,
+    })).toMatchObject({ caloriesTarget: 1482, macros: null });
+  });
+
+  it("does not use the adult formula for a minor", () => {
+    expect(previewEnergyTargets({
+      sex: "female", weightKg: 45, heightCm: 150, age: 13, primaryGoal: "lose_fat",
+      activityLevel: "sedentary",
+    })).toEqual({ complete: false, reason: "adult_formula_only" });
+  });
+
+  it("preserves a minor's manual calorie target without suggesting macros", () => {
+    expect(previewEnergyTargets({
+      sex: "unspecified", weightKg: 45, age: 13, manualCalorieTarget: 1800,
+    })).toMatchObject({ caloriesTarget: 1800, macros: null });
   });
 });

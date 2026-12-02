@@ -39,6 +39,7 @@ for (const field of [
     await page.route("**/programs/mine", (route) => route.fulfill({ json: { items: [], total: 0 } }));
     await page.route("**/supplements/stack", (route) => route.fulfill({ json: { items: [], catalog: [{
       key: "creatine", name_ru: "Креатин", default_dose: "5 г", effects: "Поддержка силы",
+      dose_notes: "Загрузка не обязательна.",
     }] } }));
     await page.goto("/profile/settings?section=supplements");
     await expect(page.getByRole("button", { name: "Добавить выбранную" })).toBeVisible();
@@ -47,6 +48,7 @@ for (const field of [
     } else {
       await page.getByRole("button", { name: "Добавить выбранную" }).locator("..").locator("select").selectOption(field.value);
       await expect(page.getByLabel(field.name, { exact: true })).toHaveValue(field.value);
+      await expect(page.getByText("Загрузка не обязательна.")).toBeVisible();
       await expectKeyboardReturn(page, page.getByLabel(field.name, { exact: true }));
     }
   });

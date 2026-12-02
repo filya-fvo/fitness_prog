@@ -215,7 +215,7 @@ export function pathFromStartParam(start: string): string | null {
   if (key === "programs") return "/programs";
   if (key === "workouts") return "/workouts";
   if (key === "progress") return "/progress";
-  if (key === "ai") return "/ai";
+  if (key === "ai" || key === "coach" || key === "chat") return "/help-center";
   if (key.startsWith("support_") && key.length > "support_".length) {
     return `/support/${encodeURIComponent(key.slice("support_".length))}`;
   }
