@@ -52,6 +52,7 @@ type ProgramsUiState = {
   levelFilter?: string;
   locationFilter?: string;
   sexFilter?: string;
+  selectedSexFilter?: string;
   limitsOnly?: boolean;
   visibleCount?: number;
   scrollY?: number;
@@ -223,19 +224,19 @@ export function ProgramsPage() {
   const [typeFilter, setTypeFilter] = useState<string>(searchParams.get("type") || initialUi.typeFilter || "");
   const [levelFilter, setLevelFilter] = useState<string>(searchParams.get("level") || initialUi.levelFilter || "");
   const [locationFilter, setLocationFilter] = useState<string>(searchParams.get("location") || initialUi.locationFilter || "");
-  // male | female | "" (all). URL ?sex=male|female or default from profile after load.
-  const [sexFilter, setSexFilter] = useState<string>(() => {
+  // An empty selection means «Для всех». Undefined follows the profile.
+  const [selectedSexFilter, setSelectedSexFilter] = useState<string | undefined>(() => {
     const q = (searchParams.get("sex") || "").toLowerCase();
     if (q === "male" || q === "m" || q === "муж" || q === "м") return "male";
     if (q === "female" || q === "f" || q === "жен" || q === "ж") return "female";
-    return initialUi.sexFilter || "";
+    return initialUi.selectedSexFilter ?? (initialUi.sexFilter || undefined);
   });
-  const sexFilterTouchedRef = useRef(Boolean(searchParams.get("sex") || initialUi.sexFilter));
   const [limitsOnly, setLimitsOnly] = useState(Boolean(initialUi.limitsOnly));
   const [expandedId, setExpandedId] = useState<string | null>(searchParams.get("id"));
   const [dayExercisesOpen, setDayExercisesOpen] = useState<Record<string, boolean>>({});
   const [profileGoals, setProfileGoals] = useState<Record<string, unknown>>({});
   const [profileSex, setProfileSex] = useState<string>("");
+  const sexFilter = selectedSexFilter ?? (profileSex === "male" || profileSex === "female" ? profileSex : "");
   const [exerciseCatalog, setExerciseCatalog] = useState<Exercise[]>([]);
   const [detailExercise, setDetailExercise] = useState<Exercise | null>(null);
   const [loading, setLoading] = useState(true);
@@ -289,12 +290,6 @@ export function ProgramsPage() {
           setProfileGoals(goals);
           const sexFromProfile = String(anthro.sex || goals.sex || "").toLowerCase();
           setProfileSex(sexFromProfile);
-          // Default filter to profile sex once (unless user/URL already chose)
-          if (!sexFilterTouchedRef.current) {
-            if (sexFromProfile === "male" || sexFromProfile === "female") {
-              setSexFilter(sexFromProfile);
-            }
-          }
           if (exercises?.length) {
             setExerciseCatalog(exercises);
             setCatalog(exercises);
@@ -619,9 +614,9 @@ export function ProgramsPage() {
   useEffect(() => {
     sessionStorage.setItem(
       PROGRAMS_UI_KEY,
-      JSON.stringify({ viewMode, searchQuery, typeFilter, levelFilter, locationFilter, sexFilter, limitsOnly, visibleCount, scrollY: window.scrollY }),
+      JSON.stringify({ viewMode, searchQuery, typeFilter, levelFilter, locationFilter, selectedSexFilter, limitsOnly, visibleCount, scrollY: window.scrollY }),
     );
-  }, [levelFilter, locationFilter, limitsOnly, searchQuery, sexFilter, typeFilter, viewMode, visibleCount]);
+  }, [levelFilter, locationFilter, limitsOnly, searchQuery, selectedSexFilter, typeFilter, viewMode, visibleCount]);
 
   useEffect(() => {
     if (loading || scrollRestoredRef.current) return;
@@ -644,8 +639,7 @@ export function ProgramsPage() {
     setLevelFilter("");
     setLocationFilter("");
     setLimitsOnly(false);
-    setSexFilter("");
-    sexFilterTouchedRef.current = true;
+    setSelectedSexFilter("");
   }
 
   return (
@@ -719,7 +713,7 @@ export function ProgramsPage() {
 
       {viewMode === "all" ? <ProgramFilters
         search={searchQuery} onSearch={setSearchQuery}
-        sex={sexFilter} onSex={(value) => { sexFilterTouchedRef.current = true; setSexFilter(value); }}
+        sex={sexFilter} onSex={setSelectedSexFilter}
         location={locationFilter} onLocation={setLocationFilter}
         level={levelFilter} onLevel={setLevelFilter}
         limitsOnly={limitsOnly} onLimitsOnly={setLimitsOnly} hasProfileLimits={userJointLimits.length > 0}

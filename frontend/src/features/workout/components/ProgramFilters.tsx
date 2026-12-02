@@ -42,10 +42,18 @@ export function ProgramFilters(props: Props) {
   const [typesOpen, setTypesOpen] = useState(false);
   const activeCount = [props.search, props.sex, props.location, props.level, props.type].filter(Boolean).length + Number(props.limitsOnly);
   const visibleTypes = typesOpen ? props.types : props.types.slice(0, 4);
+  const summary = [
+    props.search ? `«${props.search}»` : "",
+    props.sex === "male" ? "Мужские" : props.sex === "female" ? "Женские" : "",
+    props.location ? enumLabel(props.location) : "",
+    props.level ? LEVEL_LABELS[props.level] || props.level : "",
+    props.type ? enumLabel(props.type) : "",
+    props.limitsOnly ? "С учётом ограничений" : "",
+  ].filter(Boolean).join(" · ");
 
   return <CollapsibleFilterPanel
     activeCount={activeCount}
-    summary={[props.search ? `«${props.search}»` : "", props.sex === "male" ? "Мужские" : props.sex === "female" ? "Женские" : "", props.location ? enumLabel(props.location) : "", props.type ? enumLabel(props.type) : ""].filter(Boolean).join(" · ") || "Все программы"}>
+    summary={summary || "Все программы"}>
     <label className="mb-4 block text-xs text-tg-hint">
       Поиск программы
       <input type="search" value={props.search} onChange={(event) => props.onSearch(event.target.value)} placeholder="Название или цель"
