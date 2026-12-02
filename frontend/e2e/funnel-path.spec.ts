@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 /**
  * P3 funnel smoke: navigation path approximating
- * onboarding → train hub → programs → catalog → progress → nutrition → more/AI.
+ * onboarding → train hub → programs → catalog → progress → nutrition → profile.
  * Full Telegram auth + set logging still needs device QA with initData.
  */
 test.describe("P3 funnel path", () => {
