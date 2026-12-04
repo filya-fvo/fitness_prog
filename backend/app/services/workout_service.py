@@ -18,6 +18,7 @@ from app.models.exercise import Exercise
 from app.models.program import Program
 from app.models.user import User
 from app.models.workout import Workout, WorkoutSet
+from app.schemas.short_workout import ShortWorkoutSelection
 from app.schemas.workout import (
     WorkoutCompleteRequest,
     WorkoutCreate,
@@ -26,6 +27,7 @@ from app.schemas.workout import (
     WorkoutUpdateRequest,
 )
 from app.services import cycle_training, illness_pause, planned_workout, program_publication, workout_customization, workout_execution
+from app.services.short_workout import apply_short_workout, matches_short_workout
 from app.services.workout_notifications import mark_occurrence_started
 from app.services.workout_topology import require_active_plan_revision
 from app.services.program_day_targets import apply_exercise_intent, execution_fields, with_readable_target_notes
@@ -511,6 +513,8 @@ async def create_workout(session: AsyncSession, user: User, data: WorkoutCreate)
         )
         if existing is not None:
             workout_execution.require_execution_version(existing.plan, data.execution_version)
+            if data.short_workout and not matches_short_workout(existing.plan or {}, data.short_workout):
+                raise HTTPException(409, "На эту дату уже начата другая тренировка")
             return await _get_workout_for_user(
                 session,
                 workout_id=existing.id,
@@ -548,6 +552,8 @@ async def create_workout(session: AsyncSession, user: User, data: WorkoutCreate)
             raise ProgramWorkoutDateOccupied(offline=data.client_workout_id is not None)
 
     if program is not None and data.plan is not None:
+        if data.short_workout and data.preparation is None:
+            raise HTTPException(422, "Короткий вариант без сети требует сохранённый план")
         expected = await build_program_plan_for_user(
             session, user, program, day_index=data.day_index or data.plan.day_index or 1,
             scheduled_date=data.scheduled_date, week_phase=data.week_phase,
@@ -595,6 +601,8 @@ async def create_workout(session: AsyncSession, user: User, data: WorkoutCreate)
             "exercises": [],
         }
 
+    if data.short_workout:
+        plan = apply_short_workout(plan, data.short_workout)
     await workout_execution.validate_method_exercises(session, plan)
     workout_execution.require_execution_version(plan, data.execution_version)
     workout = Workout(
@@ -604,7 +612,7 @@ async def create_workout(session: AsyncSession, user: User, data: WorkoutCreate)
         scheduled_date=data.scheduled_date,
         status="planned",
         started_at=datetime.now(UTC),
-        title=data.title or plan.get("title"),
+        title=plan.get("title") if data.short_workout else data.title or plan.get("title"),
         workout_type=data.workout_type or plan.get("workout_type"),
         plan=plan,
     )
@@ -649,6 +657,7 @@ async def start_program_workout(
     week_phase: str | None = None,
     cycle_readiness: object = None,
     execution_version: int | None = None,
+    short_workout: ShortWorkoutSelection | None = None,
 ) -> Workout:
     await lock_program_workout_start(session, user)
     program = await session.scalar(
@@ -682,6 +691,8 @@ async def start_program_workout(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="Тренировка по этой программе на сегодня уже выполнена",
             )
+        if short_workout and not matches_short_workout(existing.plan or {}, short_workout):
+            raise HTTPException(409, "На эту дату уже начата другая тренировка")
         return await _get_workout_for_user(
             session,
             workout_id=existing.id,
@@ -708,6 +719,7 @@ async def start_program_workout(
         day_index=day_index,
         week_phase=week_phase,
         cycle_readiness=cycle_readiness,
+        short_workout=short_workout,
     )
     return await create_workout(session, user, payload)
 

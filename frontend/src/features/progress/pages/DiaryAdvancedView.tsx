@@ -1,6 +1,6 @@
 import type { ProgressDashboard, ProgressDashboardPeriod } from "@/api/progressDashboard";
 import type { StrengthTrendSets } from "@/api/strengthTrends";
-import type { DailyMetric } from "@/api/dailyMetrics";
+import type { DailyMetricRange } from "@/api/dailyMetrics";
 import { StatusNotice } from "@/components/ui/StatusNotice";
 import { Charts } from "@/features/progress/pages/Charts";
 import { NutritionSummaryCard } from "@/features/progress/pages/NutritionSummaryCard";
@@ -25,8 +25,7 @@ type Props = {
   nutritionTarget: number | null;
   nutritionPeriods: { day: NutritionPeriodTotals; week: NutritionPeriodTotals; month: NutritionPeriodTotals } | null;
   volumeSeries: DayVolume[];
-  dailyMetrics: DailyMetric[];
-  dailyMetricsError: string | null;
+  recentMetrics?: DailyMetricRange;
 };
 
 export function DiaryAdvancedView(props: Props) {
@@ -48,7 +47,7 @@ export function DiaryAdvancedView(props: Props) {
         dailyTarget={props.nutritionTarget}
         periods={props.nutritionPeriods}
       />
-      <RecoveryLoadComparison dashboard={props.dashboard} days={props.dailyMetrics} error={props.dashboardError || props.dailyMetricsError} />
+      <RecoveryLoadComparison dashboard={props.dashboard} error={props.dashboardError} recentMetrics={props.recentMetrics} />
       <div className="md:col-span-2">
         {props.volumeSeries.some((day) => day.workouts > 0)
           ? <Charts series={props.volumeSeries} />

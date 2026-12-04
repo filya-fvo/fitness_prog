@@ -8,6 +8,7 @@ import { executionRestNeedsConfirmation, remainingRestMs, type RestKind } from "
 import { useWorkoutExecution } from "../hooks/useWorkoutExecution";
 import { ExecutionSetList } from "./ExecutionSetList";
 import { WorkoutExerciseMedia } from "./WorkoutExerciseMedia";
+import { PersonalExerciseNote } from "./PersonalExerciseNote";
 import { resolveInitialWorkoutTarget } from "@/utils/workoutTargets";
 import { formatDurationLabel, inferLoadType } from "@/utils/exerciseLoadType";
 import { AddSetModal } from "./AddSetModal";
@@ -201,6 +202,7 @@ export function WorkoutExecutionNavigator({ autoAdvance, weekPhase, simpleMode, 
         </div>
       </div>
       {controls?.settings}
+      {exercise ? <PersonalExerciseNote exerciseId={exercise.id} /> : null}
       {exercise ? <WorkoutExerciseMedia exercise={exercise} simpleMode={simpleMode} moreOpen={moreOpen} setMoreOpen={setMoreOpen} /> : null}
       {controller.next && execution.progress.facts[step.id] === "pending" && (!simpleMode || moreOpen) ? <WorkoutRestControl
         seconds={restSeconds} draft={restChoice}

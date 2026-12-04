@@ -10,6 +10,7 @@ from typing import Literal
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
+from app.schemas.short_workout import ShortWorkoutSelection
 from app.schemas.workout_target import ExplicitWorkoutTarget
 from app.schemas.workout_execution import WorkoutGroup, WorkoutSetMethod, WorkoutExecutionPart, WorkoutExecutionPartResponse
 
@@ -110,6 +111,7 @@ class WorkoutPreparationStamp(BaseModel):
 
 class WorkoutCreate(BaseModel):
     preparation: WorkoutPreparationStamp | None = None
+    short_workout: ShortWorkoutSelection | None = None
     execution_version: Literal[1, 2] | None = None
     scheduled_date: date
     client_workout_id: uuid.UUID | None = None
@@ -128,6 +130,8 @@ class WorkoutCreate(BaseModel):
 
     @model_validator(mode="after")
     def validate_preparation(self):
+        if self.short_workout and (not self.program_id or self.day_index is None):
+            raise ValueError("Короткому варианту нужны программа и день тренировки")
         if self.plan and any(row.active_set_numbers is not None for row in self.plan.exercises):
             raise ValueError("Оставшиеся подходы рассчитываются только для начатой тренировки")
         if self.preparation is not None and (self.execution_version != 2 or not self.program_id or not self.day_index or not self.client_workout_id or not self.plan or not self.plan.exercises):

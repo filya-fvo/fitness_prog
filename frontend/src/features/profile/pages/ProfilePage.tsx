@@ -31,6 +31,7 @@ import { CollapsibleFilterPanel } from "@/components/ui/CollapsibleFilterPanel";
 import { enqueueProfileUpdate, flushSyncQueue, hasQueuedProfileUpdate } from "@/db/syncQueue";
 import { CycleTrainingSettings } from "@/features/profile/components/CycleTrainingSettings";
 import { LinkEmailCard } from "@/features/profile/components/LinkEmailCard";
+import { DiaryExportCard } from "@/features/profile/components/DiaryExportCard";
 import { ExerciseDetailModal } from "@/features/workout/components/ExerciseDetailModal";
 import { fetchExerciseCatalog } from "@/api/exercises";
 import type { Exercise } from "@/types/workout";
@@ -2232,6 +2233,7 @@ setAuthEmail(p.auth_email ?? null);
               </p>
             ) : null}
           </div>
+          {storeUser?.id ? <DiaryExportCard key={storeUser.id} owner={storeUser.id} /> : null}
           <LinkEmailCard
             currentEmail={authEmail}
             onLinked={(u) => {

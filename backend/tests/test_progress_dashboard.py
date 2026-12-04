@@ -94,7 +94,12 @@ def test_adjacent_periods_count_boundary_day_once() -> None:
 
 def test_dashboard_queries_are_user_scoped_bounded_and_ignore_unfinished_sets() -> None:
     user_id = uuid.uuid4()
-    kwargs = {"user_id": user_id, "start": date(2026, 6, 1), "end": date(2026, 9, 1)}
+    kwargs = {
+        "user_id": user_id,
+        "start": date(2026, 6, 1),
+        "end": date(2026, 9, 1),
+        "timezone_name": "Europe/Moscow",
+    }
     dialect = postgresql.dialect()
     workout_sql = str(progress_dashboard._daily_workout_statement(**kwargs).compile(dialect=dialect))
     set_sql = str(progress_dashboard._daily_set_statement(**kwargs).compile(dialect=dialect))
@@ -103,8 +108,9 @@ def test_dashboard_queries_are_user_scoped_bounded_and_ignore_unfinished_sets() 
 
     for sql in (workout_sql, set_sql, muscle_sql, planned_sql):
         assert "workouts.user_id" in sql
-        assert "workouts.scheduled_date >=" in sql
-        assert "workouts.scheduled_date <=" in sql
+        assert "coalesce(CAST(timezone(" in sql
+        assert "workouts.completed_at) AS DATE), workouts.scheduled_date)" in sql
+        assert "BETWEEN" in sql
         assert "workouts.status" in sql
         assert "workouts.is_deleted" in sql
     for statement in (
@@ -113,7 +119,11 @@ def test_dashboard_queries_are_user_scoped_bounded_and_ignore_unfinished_sets() 
         progress_dashboard._muscle_group_statement(**kwargs),
         progress_dashboard._daily_planned_set_statement(**kwargs),
     ):
-        assert "completed" in statement.compile(dialect=dialect).params.values()
+        params = statement.compile(dialect=dialect).params.values()
+        assert "completed" in params
+        assert "Europe/Moscow" in params
+        assert kwargs["start"] in params
+        assert kwargs["end"] in params
     assert "workout_sets.is_completed" in set_sql
     assert "workout_sets.is_completed" in muscle_sql
     # Archiving an exercise must not erase historical sets from muscle totals.

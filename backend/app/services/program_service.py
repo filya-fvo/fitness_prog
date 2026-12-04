@@ -80,6 +80,7 @@ async def create_personal_program(
     *,
     user_id: uuid.UUID,
     data: PersonalProgramCreate,
+    program_key: str | None = None,
 ) -> Program:
     exercise_ids = {item.exercise_id for day in data.days for item in day.exercises}
     result = await session.scalars(
@@ -132,7 +133,7 @@ async def create_personal_program(
         publication_status="published",
         is_current=True,
         published_at=datetime.now(UTC),
-        program_key=f"personal-{uuid.uuid4().hex}",
+        program_key=program_key or f"personal-{uuid.uuid4().hex}",
     )
     session.add(program)
     await session.commit()

@@ -3,7 +3,7 @@
  * Saves goals + anthropometry via PUT /users/me.
  */
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { fetchPrograms } from "@/api/programs";
 import { updateMyProfile } from "@/api/users";
@@ -12,6 +12,7 @@ import { AppButton } from "@/components/ui/AppButton";
 import { DecimalInput } from "@/components/DecimalInput";
 import { clearQueuedProfileUpdate, enqueueProfileUpdate } from "@/db/syncQueue";
 import { useMainButton } from "@/features/workout/hooks/useMainButton";
+import { sharedProgramPath } from "@/features/workout/sharedProgramPath";
 import { toUserMessage } from "@/utils/errors";
 import { trackEvent } from "@/lib/analytics";
 import {
@@ -87,6 +88,7 @@ function defaultAdjPct(goal: string): string {
 
 export function OnboardingPage() {
   const navigate = useNavigate();
+  const route = useLocation();
   const setUser = useUserStore((s) => s.setUser);
   const user = useUserStore((s) => s.user);
 
@@ -316,7 +318,8 @@ export function OnboardingPage() {
       hapticNotification("success");
       const pendingInvitePath = consumePendingInvitePath();
       navigate(
-        pendingInvitePath ?? (manualSelectionNotice ? `/programs?notice=${manualSelectionNotice}` : "/"),
+        pendingInvitePath ?? sharedProgramPath(route.state?.sharedProgram)
+          ?? (manualSelectionNotice ? `/programs?notice=${manualSelectionNotice}` : "/"),
         { replace: true },
       );
     } catch (err) {

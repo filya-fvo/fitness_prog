@@ -1,4 +1,4 @@
-import { startProgramSession } from "@/features/workout/services/programWorkoutStart";
+import { loadProgramPlanForShortPreview, startProgramSession } from "@/features/workout/services/programWorkoutStart";
 import { OfflineWorkoutPreparationStatus } from "@/features/workout/components/OfflineWorkoutPreparationStatus";
 import { useUserStore } from "@/store/userStore";
 import { useOfflineWorkoutContext } from "@/features/workout/hooks/useOfflineWorkoutContext";
@@ -26,10 +26,12 @@ import { AppCard } from "@/components/ui/AppCard";
 import { StatusNotice } from "@/components/ui/StatusNotice";
 import { PlannedWorkoutEditor } from "@/features/workout/components/PlannedWorkoutEditor";
 import { PreWorkoutReadinessDialog } from "@/features/workout/components/PreWorkoutReadinessDialog";
+import { ShortWorkoutDialog } from "@/features/workout/components/ShortWorkoutDialog";
 import { WorkoutScheduleSettingsCard } from "@/features/workout/components/WorkoutScheduleSettingsCard";
 import { ExerciseHubCards } from "@/features/workout/components/ExerciseHubCards";
 import { ExerciseHubDiscovery } from "@/features/workout/components/ExerciseHubDiscovery";
 import { usePreWorkoutReadiness } from "@/features/workout/hooks/usePreWorkoutReadiness";
+import { useShortWorkoutPreview } from "@/features/workout/hooks/useShortWorkoutPreview";
 import {
   cacheExercises,
   readCachedExercises,
@@ -81,6 +83,7 @@ export function TrainHubPage() {
   const [hubCatalog, setHubCatalog] = useState<Exercise[]>([]);
   const [exerciseCount, setExerciseCount] = useState<number>();
   const readiness = usePreWorkoutReadiness(cycleTrainingEnabledForProfile(goals));
+  const shortPreview = useShortWorkoutPreview();
 
   const resumeId = clientWorkoutId ?? activeWorkout?.id ?? null;
   const canResume = Boolean(
@@ -223,7 +226,7 @@ export function TrainHubPage() {
     trackEvent("schedule_saved", { days_count: saved.days.length, source: "train_hub" });
   }
 
-  async function startToday() {
+  async function startToday(short = false) {
     if (!program || starting) return;
     if (todayProgramCompleted) {
       setError("Сегодняшняя тренировка программы уже выполнена.");
@@ -246,6 +249,18 @@ export function TrainHubPage() {
     const startDayIndex = startableOccurrence?.day_index ?? dayIndex;
     try {
       if (useUserStore.getState().user?.id !== startOwner) return;
+      const startInput = {
+        ownerUserId: startOwner,
+        warmupLocation: String(goals.location || "gym"),
+        programId: program.id,
+        dayIndex: startDayIndex,
+        scheduledDate: startableOccurrence?.target_date ?? (short ? localDateKey() : undefined),
+        expectedOriginalDate: startableOccurrence?.original_date,
+        weekPhase,
+        cycleReadiness,
+      };
+      const shortWorkout = short ? await shortPreview.choose(await loadProgramPlanForShortPreview(startInput)) : undefined;
+      if (shortWorkout === null || useUserStore.getState().user?.id !== startOwner) return;
       if (isOnline() && getStoredToken()) {
         const ex = await fetchExerciseCatalog();
         await cacheExercises(ex);
@@ -284,16 +299,7 @@ export function TrainHubPage() {
         }
       }
 
-      const session = await startProgramSession({
-        ownerUserId: startOwner,
-        warmupLocation: String(goals.location || "gym"),
-        programId: program.id,
-        dayIndex: startDayIndex,
-        scheduledDate: startableOccurrence?.target_date,
-        expectedOriginalDate: startableOccurrence?.original_date,
-        weekPhase,
-        cycleReadiness,
-      });
+      const session = await startProgramSession({ ...startInput, shortWorkout });
       if (useUserStore.getState().user?.id !== session.ownerUserId) return;
       useWorkoutStore.getState().hydrateSession(session);
       const { workout, clientId } = session;
@@ -388,6 +394,12 @@ export function TrainHubPage() {
                 До дня тренировки доступны просмотр плана и подготовка замен.
               </p>
             )}
+            {canStartProgramNow ? (
+              <button type="button" onClick={() => void startToday(true)} disabled={starting}
+                className={`${buttonClass("secondary")} mt-2 w-full`}>
+                Короткая тренировка
+              </button>
+            ) : null}
             <PlannedWorkoutEditor
               programId={program.id}
               scheduledDate={preparedDate}
@@ -443,6 +455,8 @@ export function TrainHubPage() {
         onChoose={readiness.chooseReadiness}
         onClose={readiness.cancelReadiness}
       />
+      {shortPreview.plan ? <ShortWorkoutDialog plan={shortPreview.plan}
+        location={String(goals.location || "gym")} onAnswer={shortPreview.answer} /> : null}
     </section>
   );
 }

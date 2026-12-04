@@ -30,7 +30,8 @@ from app.schemas.nutrition import (
     NutritionProductResponse,
     NutritionRangeResponse,
 )
-from app.services import nutrition_corrections, nutrition_label_vision, nutrition_service
+from app.schemas.saved_meals import ApplySavedMeal, ApplySavedMealResponse, SavedMealResponse, SaveMeal
+from app.services import nutrition_corrections, nutrition_label_vision, nutrition_service, saved_meals
 from app.services.energy_targets import compute_energy_targets
 
 router = APIRouter(prefix="/nutrition", tags=["nutrition"])
@@ -200,6 +201,46 @@ async def copy_previous_day(
     return CopyNutritionDayResponse(
         copied_source_ids=await nutrition_service.copy_previous_day(session, user, body),
     )
+
+
+@router.get("/saved-meals", response_model=list[SavedMealResponse])
+async def list_saved_meals(
+    expected_owner: uuid.UUID,
+    session: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> list[SavedMealResponse]:
+    if expected_owner != user.id:
+        raise HTTPException(409, "Аккаунт изменился")
+    return await saved_meals.list_for_owner(session, user.id)
+
+
+@router.post("/saved-meals", response_model=SavedMealResponse, status_code=201)
+async def save_meal(
+    body: SaveMeal,
+    session: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> SavedMealResponse:
+    return await saved_meals.save(session, user, body)
+
+
+@router.post("/saved-meals/{meal_id}/apply", response_model=ApplySavedMealResponse)
+async def apply_saved_meal(
+    meal_id: uuid.UUID,
+    body: ApplySavedMeal,
+    session: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> ApplySavedMealResponse:
+    return ApplySavedMealResponse(item_count=await saved_meals.apply(session, user, meal_id, body))
+
+
+@router.delete("/saved-meals/{meal_id}", status_code=204)
+async def delete_saved_meal(
+    meal_id: uuid.UUID,
+    expected_owner: uuid.UUID,
+    session: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> None:
+    await saved_meals.delete(session, user, meal_id, expected_owner)
 
 
 @router.post("/log", response_model=NutritionLogResponse, status_code=201)

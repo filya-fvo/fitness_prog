@@ -104,6 +104,75 @@ async function choose(page: Page, grams: string) {
   return dialog;
 }
 
+test("saves a named meal and repeats it on the selected day after a lost response", async ({ page }) => {
+  const entries: SavedEntry[] = [];
+  const [day, previousDay] = await fixtureDates(page);
+  const original = [100, 150].map((quantity_grams) => saveEntry(entries, {
+    product_id: PRODUCT_ID, quantity_grams, meal_type: "breakfast", date: day,
+  }));
+  const template = {
+    id: "55555555-5555-4555-8555-555555555555", name: "Мой завтрак", meal_type: "breakfast",
+    items: original.map(({ quantity_grams }) => ({
+      product_id: PRODUCT_ID, quantity_grams, name_ru: product.name_ru,
+    })),
+  };
+  let templateSaved = false;
+  const attempts: string[] = [];
+  await page.route(/\/nutrition\/saved-meals(?:\?|$)/, (route) => {
+    if (route.request().method() === "GET") {
+      expect(new URL(route.request().url()).searchParams.get("expected_owner")).toBe(USER_ID);
+      return route.fulfill({ json: templateSaved ? [template] : [] });
+    }
+    expect(route.request().postDataJSON()).toMatchObject({
+      date: day, meal_type: "breakfast", name: template.name, expected_owner: USER_ID,
+      source_log_ids: original.map((item) => item.id),
+    });
+    templateSaved = true;
+    return route.fulfill({ status: 201, json: template });
+  });
+  await page.route(`**/nutrition/saved-meals/${template.id}/apply`, (route) => {
+    const body = route.request().postDataJSON() as { operation_id: string; grams: number[] };
+    expect(body).toMatchObject({ date: previousDay, meal_type: "lunch", expected_owner: USER_ID, grams: [120.5, 150] });
+    attempts.push(body.operation_id);
+    if (attempts.length === 1) {
+      for (const quantity_grams of body.grams) saveEntry(entries, {
+        product_id: PRODUCT_ID, meal_type: "lunch", date: previousDay, quantity_grams,
+      });
+      return route.fulfill({ status: 503, json: { detail: "unavailable" } });
+    }
+    expect(attempts[1]).toBe(attempts[0]);
+    return route.fulfill({ json: { item_count: 2 } });
+  });
+
+  await setup(page, entries);
+  await page.getByRole("dialog", { name: "Добавить продукт", exact: true }).press("Escape");
+  await page.getByRole("button", { name: "Сохранить приём пищи: Завтрак", exact: true }).click();
+  const save = page.getByRole("dialog", { name: "Сохранить приём пищи", exact: true });
+  await save.getByLabel("Название приёма пищи", { exact: true }).fill(template.name);
+  await save.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(save).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Предыдущий день" }).click();
+  await page.getByRole("button", { name: "Сохранённые приёмы пищи" }).click();
+  const saved = page.getByRole("dialog", { name: "Сохранённые приёмы пищи" });
+  await saved.getByRole("button", { name: template.name, exact: true }).click();
+  await saved.getByRole("combobox", { name: "Приём пищи", exact: true }).selectOption("lunch");
+  const grams = saved.getByRole("textbox", { name: `${product.name_ru}, граммы` }).first();
+  const apply = saved.getByRole("button", { name: "Добавить в дневник", exact: true });
+  await grams.fill("0");
+  await apply.click();
+  await expect(saved.getByRole("alert")).toHaveText(/от 0,01 до 100 000 г/);
+  expect(attempts).toHaveLength(0);
+  await grams.fill("120,5");
+  await apply.click();
+  await expect(saved.getByRole("alert")).toBeVisible();
+  await apply.click();
+  await expect(saved).toHaveCount(0);
+  await expect(page.getByText(`${product.name_ru} · 120.5г`, { exact: true })).toHaveCount(1);
+  await expect(page.getByText(`${product.name_ru} · 150г`, { exact: true })).toHaveCount(1);
+  expect(attempts).toHaveLength(2);
+});
+
 test("offline reopen reads the durable diary and reconciles local deletion without forcing the network", async ({ page }) => {
   const entries: SavedEntry[] = [];
   const [date] = await fixtureDates(page);

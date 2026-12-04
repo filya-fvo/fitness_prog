@@ -9,7 +9,7 @@ import {
   type ProgressDashboard,
   type ProgressDashboardPeriod,
 } from "@/api/progressDashboard";
-import { fetchDailyMetricsRange, type DailyMetric } from "@/api/dailyMetrics";
+import { fetchDailyMetricsRange, type DailyMetricRange } from "@/api/dailyMetrics";
 import { fetchNutritionRange } from "@/api/nutrition";
 import { fetchMyProfile, updateMyProfile } from "@/api/users";
 import {
@@ -39,11 +39,12 @@ import {
   buildCalendarDays,
   buildNutritionBalance,
   computeDailyVolume,
+  diaryTimeZone,
   groupNutritionByWeek,
   localDateKey,
   summarizeNutritionPeriods,
   type NutritionBalanceSummary,
-  workoutDateKey,
+  workoutCalendarDateKey,
 } from "@/utils/progress";
 import { buildWeeklyWorkoutOverview } from "@/utils/weeklyOverview";
 import { toUserMessage } from "@/utils/errors";
@@ -57,6 +58,7 @@ import {
 } from "@/utils/personalDashboard";
 
 type NutritionRangeMode = "day" | "week";
+const NO_DAILY_METRICS: DailyMetricRange["days"] = [];
 
 export function ProgressPage() {
   const currentUser = useUserStore((state) => state.user);
@@ -75,7 +77,7 @@ export function ProgressPage() {
   const [nutritionMode, setNutritionMode] = useState<NutritionRangeMode>("day");
   const [nutrition, setNutrition] = useState<NutritionBalanceSummary | null>(null);
   const [nutritionError, setNutritionError] = useState<string | null>(null);
-  const [dailyMetrics, setDailyMetrics] = useState<DailyMetric[]>([]);
+  const [metricsRead, setMetricsRead] = useState<{ owner: string | undefined; data: DailyMetricRange } | null>(null);
   const [dailyMetricsError, setDailyMetricsError] = useState<string | null>(null);
   const [strengthTrendSets, setStrengthTrendSets] = useState<StrengthTrendSets | null>(null);
   const [strengthTrendsError, setStrengthTrendsError] = useState<string | null>(null);
@@ -95,7 +97,7 @@ export function ProgressPage() {
       setWorkouts([]);
       setRegularity(null);
       setNutrition(null);
-      setDailyMetrics([]);
+      setMetricsRead(null);
       setStrengthTrendSets(null);
       setDashboard(null);
       setProfileGoals({});
@@ -190,7 +192,7 @@ export function ProgressPage() {
             setWorkouts(savedWorkouts);
             setSource("network");
             if (range) setNutrition(buildNutritionBalance(range));
-            if (metrics) setDailyMetrics(metrics.days);
+            if (metrics) setMetricsRead({ owner: ownerUserId, data: metrics });
             setRegularity(planRegularity);
             setStrengthTrendSets(trendSets);
             if (profile) setProfileGoals(profile.goals);
@@ -236,7 +238,10 @@ export function ProgressPage() {
     if (plusAccess) trackEvent("plus_feature_opened", { feature: "progress_dashboard" });
   }, [plusAccess]);
 
-  const series = useMemo(() => computeDailyVolume(workouts, 14), [workouts]);
+  const timeZone = useMemo(() => diaryTimeZone(profileGoals), [profileGoals]);
+  const metrics = metricsRead?.owner === ownerUserId ? metricsRead?.data : undefined;
+  const dailyMetrics = metrics?.days ?? NO_DAILY_METRICS;
+  const series = useMemo(() => computeDailyVolume(workouts, 14, new Date(), timeZone), [workouts, timeZone]);
   const badges = useMemo(
     () => computeBadges(workouts, ownerUserId, regularity, dashboard ? {
       completedWorkouts: dashboard.lifetime_completed_workouts,
@@ -250,7 +255,7 @@ export function ProgressPage() {
   );
   const completedCount = dashboard?.lifetime_completed_workouts
     ?? workouts.filter((w) => w.status === "completed").length;
-  const weekOverview = useMemo(() => buildWeeklyWorkoutOverview(workouts), [workouts]);
+  const weekOverview = useMemo(() => buildWeeklyWorkoutOverview(workouts, new Date(), timeZone), [workouts, timeZone]);
   const level = String(profileGoals.level || "beginner");
   const goal = String(profileGoals.primary_goal || "maintain");
   const depth = analyticsDepth(level, profileGoals.advanced_analytics_enabled);
@@ -399,13 +404,12 @@ export function ProgressPage() {
           nutritionTarget={nutrition?.dailyTarget ?? null}
           nutritionPeriods={nutritionPeriods}
           volumeSeries={series}
-          dailyMetrics={dailyMetrics}
-          dailyMetricsError={dailyMetricsError}
+          recentMetrics={metrics}
         />}
       /> : null}
       {selectedDate ? <WorkoutDayDetails
         date={selectedDate}
-        workouts={workouts.filter((workout) => workoutDateKey(workout) === selectedDate)}
+        workouts={workouts.filter((workout) => workoutCalendarDateKey(workout) === selectedDate)}
         history={workouts}
         catalog={catalog}
         onClose={() => setSelectedDate(null)}

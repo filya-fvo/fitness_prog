@@ -24,6 +24,7 @@ import { hasPlus, isPlusRequiredError } from "@/features/subscription/subscripti
 import { WorkoutReplacementPicker } from "@/features/workout/components/WorkoutReplacementPicker";
 import { rankWorkoutReplacementOptions } from "@/utils/exerciseAlternatives";
 import { WorkoutExecutionNavigator } from "@/features/workout/components/WorkoutExecutionNavigator";
+import { PersonalExerciseNote } from "@/features/workout/components/PersonalExerciseNote";
 import { WorkoutExerciseNavigation, WorkoutExercisePager } from "@/features/workout/components/WorkoutExerciseNavigation";
 import { WorkoutExerciseMedia } from "@/features/workout/components/WorkoutExerciseMedia";
 import { workoutActionStyles } from "@/features/workout/components/workoutActionStyles";
@@ -1478,6 +1479,7 @@ export function ActiveWorkout() {
             </div>
           </div>
 
+          <PersonalExerciseNote exerciseId={currentExercise.id} />
           <WorkoutExerciseMedia exercise={currentExercise} simpleMode={simpleMode} moreOpen={moreOpen} setMoreOpen={setMoreOpen} />
 
           {!simpleMode || moreOpen ? (

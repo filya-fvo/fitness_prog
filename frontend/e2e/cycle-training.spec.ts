@@ -241,6 +241,43 @@ test("male profile ignores an erroneous legacy cycle setting", async ({ page }) 
   await expect(page.getByRole("dialog", { name: "Как вы себя чувствуете перед тренировкой?" })).toHaveCount(0);
 });
 
+test("short workouts preview both time options before starting today's occurrence", async ({ page }) => {
+  const date = "2026-09-24";
+  await page.clock.setFixedTime(new Date(`${date}T10:00:00+03:00`));
+  await mockHome(page, "male", date);
+  const exercise = { exercise_id: "85555555-5555-4555-8555-555555555555", name_ru: "Жим лёжа", order: 1, target_sets: 5, rest_sec: 300 };
+  const fullPlan = { title: "Всё тело", execution_version: 2, day_index: 1, week_phase: "heavy", location: "gym", exercises: [exercise] };
+  await page.route("**/workouts/planned-plan**", route => route.fulfill({ json: fullPlan }));
+  const started: unknown[] = [];
+  await page.route(`**/programs/${PROGRAM_ID}/start`, async route => {
+    const body = route.request().postDataJSON();
+    started.push(body);
+    await route.fulfill({ json: {
+      id: WORKOUT_ID, user_id: USER_ID, program_id: PROGRAM_ID, scheduled_date: date, status: "planned", sets: [],
+      started_at: new Date().toISOString(),
+      plan: { ...fullPlan, title: "Всё тело · короткая (30 мин)", exercises: [{ ...exercise, target_sets: 4 }] },
+    } });
+  });
+  await page.goto("/");
+  const opener = page.getByRole("button", { name: "Короткая тренировка" });
+  await opener.click();
+  const dialog = page.getByRole("dialog", { name: "Короткая тренировка" });
+  await expect(dialog.getByText("2 подх.")).toBeVisible();
+  expect(started).toHaveLength(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  expect(started).toHaveLength(0);
+
+  await opener.click();
+  await dialog.getByRole("button", { name: "30 мин" }).click();
+  await expect(dialog.getByText("4 подх.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Начать короткую" }).click();
+  await expect(page).toHaveURL(/\/workouts\/active\//);
+  expect(started).toMatchObject([{ scheduled_date: date, expected_original_date: date, short_workout: {
+    budget_minutes: 30, exercises: [{ exercise_id: exercise.exercise_id, target_sets: 4 }],
+  } }]);
+});
+
 for (const entry of [
   { path: "/train", buttonName: /Начать ·/ },
   { path: "/programs", buttonName: /Начать сегодня/ },

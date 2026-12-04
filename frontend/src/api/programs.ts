@@ -115,6 +115,7 @@ export async function startProgramWorkout(input: {
   expectedOriginalDate?: string;
   weekPhase?: "light" | "medium" | "heavy" | null;
   cycleReadiness?: CycleReadiness;
+  shortWorkout?: import("@/utils/shortWorkout").ShortWorkoutSelection;
 }): Promise<Workout> {
   const payload: Record<string, unknown> = {
     day_index: input.dayIndex ?? 1,
@@ -124,6 +125,7 @@ export async function startProgramWorkout(input: {
   payload.execution_version = input.executionVersion ?? 2;
   if (input.expectedOriginalDate) payload.expected_original_date = input.expectedOriginalDate;
   if (input.cycleReadiness !== undefined) payload.cycle_readiness = input.cycleReadiness;
+  if (input.shortWorkout) payload.short_workout = input.shortWorkout;
   const { data } = await apiClient.post(`/programs/${input.programId}/start`, payload);
   return mapWorkout(workoutSchema.parse(data));
 }

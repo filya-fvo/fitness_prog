@@ -48,6 +48,9 @@ const PersonalProgramBuilderPage = lazy(() =>
     default: module.PersonalProgramBuilderPage,
   })),
 );
+const SharedProgramPage = lazy(() =>
+  import("@/features/workout/pages/SharedProgramPage").then(({ SharedProgramPage }) => ({ default: SharedProgramPage })),
+);
 const WorkoutCatalogPage = lazy(() =>
   import("@/features/workout/pages/WorkoutCatalogPage").then((module) => ({
     default: module.WorkoutCatalogPage,
@@ -196,6 +199,7 @@ export function App() {
             <Route path="workouts" element={<WorkoutCatalogPage />} />
             <Route path="programs" element={<ProgramsPage />} />
             <Route path="programs/new" element={<PersonalProgramBuilderPage />} />
+            <Route path="programs/shared/:token" element={<SharedProgramPage />} />
             <Route path="workouts/active/:workoutId" element={<ActiveWorkout />} />
             <Route path="nutrition" element={<DailyLog />} />
             <Route path="activity" element={<DailyActivityPage />} />

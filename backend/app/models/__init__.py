@@ -25,6 +25,7 @@ from app.models.release_notice import ReleaseNotice, ReleaseNoticeReceipt
 from app.models.user import User
 from app.models.user_entitlement import UserEntitlement
 from app.models.user_exercise_pin import UserExercisePin
+from app.models.user_exercise_note import UserExerciseNote
 from app.models.workout import Workout, WorkoutSet
 from app.models.workout_topology_receipt import WorkoutTopologyReceipt
 from app.models.workout_set_part import WorkoutSetPart, WorkoutSetExecutionReceipt
@@ -73,6 +74,7 @@ __all__ = [
     "AdminAuditLog",
     "AdminSystemSnapshot",
     "BodyMeasurement",
+    "UserExerciseNote",
     "DailyMetric",
     "SupplementIntake",
     "WebPushSubscription",

@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import type { Workout } from "@/types/workout";
 import {
+  buildCalendarDays,
   buildNutritionBalance,
   computeDailyVolume,
   computeWorkoutVolume,
   groupNutritionByWeek,
   summarizeNutritionPeriods,
+  workoutDateKey,
 } from "@/utils/progress";
 
 function workout(partial: Partial<Workout> & Pick<Workout, "id" | "status" | "scheduled_date">): Workout {
@@ -23,6 +25,21 @@ function workout(partial: Partial<Workout> & Pick<Workout, "id" | "status" | "sc
 }
 
 describe("progress utils", () => {
+  it("keeps a late-night workout on its plan date in the calendar and its local finish date in volume", () => {
+    const late = workout({
+      id: "after-midnight", status: "completed", scheduled_date: "2026-11-29",
+      completed_at: "2026-11-29T21:15:00Z",
+    });
+    const legacy = workout({ id: "legacy", status: "completed", scheduled_date: "2026-11-29" });
+    expect(workoutDateKey(late, "Europe/Moscow")).toBe("2026-11-30");
+    expect(workoutDateKey(legacy, "Europe/Moscow")).toBe("2026-11-29");
+    expect(buildCalendarDays([late], 2026, 10).slice(-2).map((day) => day.status)).toEqual(["completed", "none"]);
+    expect(computeDailyVolume([late], 2, new Date("2026-11-29T21:20:00Z"), "Europe/Moscow"))
+      .toEqual([
+        { date: "2026-11-29", volume: 0, workouts: 0 },
+        { date: "2026-11-30", volume: 0, workouts: 1 },
+      ]);
+  });
   it("computes volume from completed sets", () => {
     const w = workout({
       id: "1",

@@ -14,6 +14,7 @@ import { ensureExecutionDrafts } from "@/utils/workoutExecutionState";
 import { draftsWithSuggestions, localDateKey } from "@/utils/loadProgression";
 import { phaseMetaFromName, readProgramCursor } from "@/utils/programProgress";
 import { isOnline } from "@/utils/network";
+import { applyShortWorkout, isShortWorkoutMatch } from "@/utils/shortWorkout";
 
 type Input = Parameters<typeof startProgramWorkout>[0] & { warmupLocation?: string; ownerUserId?: string };
 const starts = new Map<string, Promise<LocalWorkoutSession>>();
@@ -24,6 +25,49 @@ async function confirmIntensity(owner: string, plan: WorkoutPlan, readiness: Inp
   if (!accepted) throw new Error("Старт отменён. Проверьте нагрузку перед тренировкой");
 }
 function checkOwner(owner: string): void { if (useUserStore.getState().user?.id !== owner) throw new Error("Аккаунт изменился. Откройте тренировку снова"); }
+function planContext(input: Input, day: string) {
+  return { programId: input.programId, dayIndex: input.dayIndex ?? 1, scheduledDate: day, weekPhase: input.weekPhase };
+}
+
+async function loadOfflineProgramPlan(owner: string, day: string, input: Input, proposal: Awaited<ReturnType<typeof findWorkoutPreparation>>) {
+  const bundle = await readOfflineWorkoutContext(owner, localDateKey()) ?? await readOfflineWorkoutContext(owner, day);
+  checkOwner(owner);
+  if (!bundle?.program || bundle.program.id !== input.programId) throw new Error("Откройте программу с интернетом, чтобы подготовить её без сети");
+  const phase = input.weekPhase ?? readProgramCursor(bundle.profile.goals, bundle.program).weekPhase;
+  const readiness = input.cycleReadiness ?? "normal";
+  const context = planContext(input, day);
+  const prepared = bundle.plans.find(row => row.scheduled_date === day && row.day_index === context.dayIndex && row.week_phase === phase && row.readiness === readiness);
+  if (!prepared?.preparation_fingerprint || !prepared.plan.exercises.length) throw new Error("Этот вариант нагрузки не подготовлен. Откройте программу с интернетом");
+  let plan = prepared.plan as WorkoutPlan;
+  let dependency: string | null = null;
+  if (proposal && !proposal.receipt) {
+    if (proposal.context.scheduledDate !== day || proposal.context.weekPhase !== phase || readiness !== "normal") throw new Error("Отправьте подготовку перед выбором другой даты или нагрузки");
+    const originalIds = new Set(proposal.loaded.exercises.map(row => row.exercise_id));
+    plan = { ...proposal.edited, exercises: proposal.edited.exercises.map(row => {
+      if (originalIds.has(row.exercise_id) || (row.original_exercise_id && originalIds.has(row.original_exercise_id))) return row;
+      if ((row.target_reps == null || row.rest_sec == null) && !prepared.exercise_defaults) throw new Error("Обновите подготовку с интернетом, чтобы узнать повторы и отдых нового упражнения");
+      return { ...row, target_reps: row.target_reps ?? prepared.exercise_defaults!.target_reps, rest_sec: row.rest_sec ?? prepared.exercise_defaults!.rest_sec };
+    }) } as WorkoutPlan;
+    dependency = `workout-preparation:v1:${owner}:op:${proposal.operationId}`;
+  }
+  return { plan, phase, readiness, dependency, bundle, fingerprint: prepared.preparation_fingerprint };
+}
+
+export async function loadProgramPlanForShortPreview(input: Input & { ownerUserId: string }): Promise<WorkoutPlan> {
+  const owner = input.ownerUserId;
+  const day = input.scheduledDate ?? localDateKey();
+  checkOwner(owner);
+  const context = planContext(input, day);
+  const proposal = await findWorkoutPreparation(context);
+  checkOwner(owner);
+  if (isOnline() && getStoredToken() && (!proposal || proposal.receipt)) {
+    const plan = await fetchPlannedWorkoutPlan({ ...context, cycleReadiness: input.cycleReadiness });
+    checkOwner(owner);
+    return plan;
+  }
+  return (await loadOfflineProgramPlan(owner, day, input, proposal)).plan;
+}
+
 export function startProgramSession(input: Input): Promise<LocalWorkoutSession> {
   const owner = useUserStore.getState().user?.id;
   if (input.ownerUserId && input.ownerUserId !== owner) return Promise.reject(new Error("Аккаунт изменился. Откройте тренировку снова"));
@@ -31,10 +75,15 @@ export function startProgramSession(input: Input): Promise<LocalWorkoutSession> 
   const day = input.scheduledDate ?? localDateKey();
   const key = `${owner}:${input.programId}:${day}`;
   const running = starts.get(key);
-  if (running) return running;
+  if (running) return running.then(session => verifyShortSession(session, input));
   const task = start(owner, day, input).finally(() => starts.delete(key));
   starts.set(key, task);
   return task;
+}
+function verifyShortSession(session: LocalWorkoutSession, input: Input): LocalWorkoutSession {
+  if (input.shortWorkout && !isShortWorkoutMatch(session.workout.plan as WorkoutPlan, input.shortWorkout))
+    throw new Error("На эту дату уже начата другая тренировка");
+  return session;
 }
 async function existingSession(owner: string, program: string, day: string): Promise<LocalWorkoutSession | null> {
   const workouts = await db.workouts.where("user_id").equals(owner).filter(row => row.program_id === program && row.scheduled_date === day).toArray();
@@ -53,10 +102,10 @@ function pristineServerSlot(row: WorkoutPlanExercise, saved: WorkoutSet): boolea
 async function start(owner: string, day: string, input: Input): Promise<LocalWorkoutSession> {
   const existing = await existingSession(owner, input.programId, day);
   checkOwner(owner);
-  if (existing) return existing;
+  if (existing) return verifyShortSession(existing, input);
   const clientId: string = crypto.randomUUID();
   let serverId: string | null = null;
-  const context = { programId: input.programId, dayIndex: input.dayIndex ?? 1, scheduledDate: day, weekPhase: input.weekPhase };
+  const context = planContext(input, day);
   const proposal = await findWorkoutPreparation(context);
   checkOwner(owner);
   let workout: Workout;
@@ -66,39 +115,26 @@ async function start(owner: string, day: string, input: Input): Promise<LocalWor
     if (input.cycleReadiness && input.cycleReadiness !== "normal") {
       const preview = await fetchPlannedWorkoutPlan({ ...context, cycleReadiness: input.cycleReadiness });
       checkOwner(owner);
-      await confirmIntensity(owner, preview, input.cycleReadiness);
+      await confirmIntensity(owner, input.shortWorkout ? applyShortWorkout(preview, input.shortWorkout) : preview, input.cycleReadiness);
     }
     workout = await startProgramWorkout(input);
     checkOwner(owner);
     if (workout.user_id !== owner) throw new Error("Не удалось проверить владельца тренировки");
+    if (input.shortWorkout && !isShortWorkoutMatch(workout.plan as WorkoutPlan, input.shortWorkout))
+      throw new Error("На эту дату уже начата другая тренировка");
     serverId = workout.id;
   } else {
-    const bundle = await readOfflineWorkoutContext(owner, localDateKey()) ?? await readOfflineWorkoutContext(owner, day);
+    const { plan, phase, readiness, dependency, bundle, fingerprint } = await loadOfflineProgramPlan(owner, day, input, proposal);
     checkOwner(owner);
-    if (!bundle?.program || bundle.program.id !== input.programId) throw new Error("Откройте программу с интернетом, чтобы подготовить её без сети");
     profileLocation ??= bundle.profile.goals.location;
-    const phase = input.weekPhase ?? readProgramCursor(bundle.profile.goals, bundle.program).weekPhase;
-    const readiness = input.cycleReadiness ?? "normal";
-    const prepared = bundle.plans.find(row => row.scheduled_date === day && row.day_index === context.dayIndex && row.week_phase === phase && row.readiness === readiness);
-    if (!prepared?.preparation_fingerprint || !prepared.plan.exercises.length) throw new Error("Этот вариант нагрузки не подготовлен. Откройте программу с интернетом");
-    let plan = prepared.plan as WorkoutPlan;
-    let dependency: string | null = null;
-    if (proposal && !proposal.receipt) {
-      if (proposal.context.scheduledDate !== day || proposal.context.weekPhase !== phase || readiness !== "normal") throw new Error("Отправьте подготовку перед выбором другой даты или нагрузки");
-      const originalIds = new Set(proposal.loaded.exercises.map(row => row.exercise_id));
-      plan = { ...proposal.edited, exercises: proposal.edited.exercises.map(row => {
-        if (originalIds.has(row.exercise_id) || (row.original_exercise_id && originalIds.has(row.original_exercise_id))) return row;
-        if ((row.target_reps == null || row.rest_sec == null) && !prepared.exercise_defaults) throw new Error("Обновите подготовку с интернетом, чтобы узнать повторы и отдых нового упражнения");
-        return { ...row, target_reps: row.target_reps ?? prepared.exercise_defaults!.target_reps, rest_sec: row.rest_sec ?? prepared.exercise_defaults!.rest_sec };
-      }) } as WorkoutPlan;
-      dependency = `workout-preparation:v1:${owner}:op:${proposal.operationId}`;
-    }
-    await confirmIntensity(owner, plan, readiness);
+    const effectivePlan = input.shortWorkout ? applyShortWorkout(plan, input.shortWorkout) : plan;
+    await confirmIntensity(owner, effectivePlan, readiness);
     const confirmedAt = new Date().toISOString();
-    workout = { id: clientId, user_id: owner, program_id: input.programId, scheduled_date: day, status: "planned", title: plan.title ?? null, workout_type: plan.workout_type ?? null, plan, sets: [], started_at: confirmedAt, completed_at: null, ai_notes: null, rpe: null };
+    workout = { id: clientId, user_id: owner, program_id: input.programId, scheduled_date: day, status: "planned", title: effectivePlan.title ?? null, workout_type: effectivePlan.workout_type ?? null, plan: effectivePlan, sets: [], started_at: confirmedAt, completed_at: null, ai_notes: null, rpe: null };
     queued = { scheduledDate: day, programId: input.programId, dayIndex: context.dayIndex, weekPhase: phase, cycleReadiness: readiness,
       executionVersion: 2, plan, preparationDraftKey: dependency,
-      preparation: { prepared_at: bundle.preparedAt, schedule_fingerprint: bundle.scheduleFingerprint, plan_fingerprint: prepared.preparation_fingerprint } };
+      ...(input.shortWorkout ? { shortWorkout: input.shortWorkout } : {}),
+      preparation: { prepared_at: bundle.preparedAt, schedule_fingerprint: bundle.scheduleFingerprint, plan_fingerprint: fingerprint } };
   }
   const rawPlan = workout.plan as WorkoutPlan;
   const history = await loadExerciseHints(rawPlan.exercises.map(row => row.exercise_id));
@@ -124,7 +160,7 @@ async function start(owner: string, day: string, input: Input): Promise<LocalWor
   return db.transaction("rw", db.sessions, db.workouts, db.workoutIdMap, db.syncQueue, async () => {
     checkOwner(owner);
     const other = await existingSession(owner, input.programId, day);
-    if (other) return other;
+    if (other) return verifyShortSession(other, input);
     const session: LocalWorkoutSession = { clientId, ownerUserId: owner, serverId, workout, drafts, currentExerciseIndex: 0, updatedAt: Date.now() };
     await db.sessions.add(session);
     await db.workouts.put(workout);

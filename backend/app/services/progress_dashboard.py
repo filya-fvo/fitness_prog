@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Any
 
-from sqlalchemy import Integer, Numeric, cast, column, func, select, true
+from sqlalchemy import Date, Integer, Numeric, cast, column, func, select, true
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,10 +29,15 @@ def _rounded(value: object) -> Decimal:
     return _decimal(value).quantize(_ONE_DECIMAL, rounding=ROUND_HALF_UP)
 
 
-def _daily_workout_statement(*, user_id: uuid.UUID, start: date, end: date):
+def _activity_date(timezone_name: str):
+    return func.coalesce(cast(func.timezone(timezone_name, Workout.completed_at), Date), Workout.scheduled_date)
+
+
+def _daily_workout_statement(*, user_id: uuid.UUID, start: date, end: date, timezone_name: str):
+    activity_date = _activity_date(timezone_name)
     return (
         select(
-            Workout.scheduled_date.label("date"),
+            activity_date.label("date"),
             func.count(Workout.id).label("completed_workouts"),
             func.sum(cast(Workout.rpe, Numeric)).label("rpe_sum"),
             func.count(Workout.rpe).label("rpe_workouts"),
@@ -41,32 +46,34 @@ def _daily_workout_statement(*, user_id: uuid.UUID, start: date, end: date):
             Workout.user_id == user_id,
             Workout.status == "completed",
             Workout.is_deleted.is_(False),
-            Workout.scheduled_date >= start,
-            Workout.scheduled_date <= end,
+            activity_date.between(start, end),
         )
-        .group_by(Workout.scheduled_date)
-        .order_by(Workout.scheduled_date.asc())
+        .group_by(activity_date)
+        .order_by(activity_date.asc())
     )
 
 
-def _daily_set_statement(*, user_id: uuid.UUID, start: date, end: date):
+def _daily_set_statement(*, user_id: uuid.UUID, start: date, end: date, timezone_name: str):
     rows = effective_load_rows()
-    return (select(Workout.scheduled_date.label("date"), completed_parent_count(rows).label("completed_sets"),
+    activity_date = _activity_date(timezone_name)
+    return (select(activity_date.label("date"), completed_parent_count(rows).label("completed_sets"),
         func.sum(effective_volume(rows)).label("volume_kg"))
         .select_from(rows).join(Workout, Workout.id == rows.c.workout_id)
         .where(Workout.user_id == user_id, Workout.status == "completed", Workout.is_deleted.is_(False),
-            Workout.scheduled_date >= start, Workout.scheduled_date <= end)
-        .group_by(Workout.scheduled_date).order_by(Workout.scheduled_date.asc()))
+            activity_date.between(start, end))
+        .group_by(activity_date).order_by(activity_date.asc()))
 
 
-def _daily_planned_set_statement(*, user_id: uuid.UUID, start: date, end: date):
+def _daily_planned_set_statement(*, user_id: uuid.UUID, start: date, end: date, timezone_name: str):
     exercises = func.jsonb_array_elements(Workout.plan["exercises"]).table_valued(
         column("value", JSONB)
     ).lateral()
     target_sets = cast(exercises.c.value["target_sets"].astext, Integer)
+    # Compare against the planned sets of the same completed workouts.
+    activity_date = _activity_date(timezone_name)
     return (
         select(
-            Workout.scheduled_date.label("date"),
+            activity_date.label("date"),
             func.sum(func.coalesce(target_sets, 0)).label("planned_sets"),
         )
         .select_from(Workout)
@@ -75,22 +82,21 @@ def _daily_planned_set_statement(*, user_id: uuid.UUID, start: date, end: date):
             Workout.user_id == user_id,
             Workout.status == "completed",
             Workout.is_deleted.is_(False),
-            Workout.scheduled_date >= start,
-            Workout.scheduled_date <= end,
+            activity_date.between(start, end),
         )
-        .group_by(Workout.scheduled_date)
-        .order_by(Workout.scheduled_date.asc())
+        .group_by(activity_date)
+        .order_by(activity_date.asc())
     )
 
 
-def _muscle_group_statement(*, user_id: uuid.UUID, start: date, end: date):
+def _muscle_group_statement(*, user_id: uuid.UUID, start: date, end: date, timezone_name: str):
     rows = effective_load_rows()
     count = completed_parent_count(rows)
     return (select(Exercise.muscle_group.label("muscle_group"), count.label("completed_sets"),
         func.count(func.distinct(rows.c.exercise_id)).label("exercises"), func.sum(effective_volume(rows)).label("volume_kg"))
         .select_from(rows).join(Exercise, Exercise.id == rows.c.exercise_id).join(Workout, Workout.id == rows.c.workout_id)
         .where(Workout.user_id == user_id, Workout.status == "completed", Workout.is_deleted.is_(False),
-            Workout.scheduled_date >= start, Workout.scheduled_date <= end)
+            _activity_date(timezone_name).between(start, end))
         .group_by(Exercise.muscle_group).order_by(count.desc(), Exercise.muscle_group.asc()).limit(20))
 
 
@@ -166,7 +172,9 @@ async def get_progress_dashboard(
 
     if period_days not in ALLOWED_PERIOD_DAYS:
         raise ValueError("unsupported dashboard period")
-    period_end = scheduler.local_schedule_day(user.goals or {})
+    goals = user.goals or {}
+    timezone_name = getattr(scheduler._schedule_timezone(goals), "key", "Europe/Moscow")
+    period_end = scheduler.local_schedule_day(goals)
     period_start = period_end - timedelta(days=period_days - 1)
     previous_end = period_start - timedelta(days=1)
     previous_start = previous_end - timedelta(days=period_days - 1)
@@ -174,28 +182,36 @@ async def get_progress_dashboard(
     workout_rows = list(
         (
             await session.execute(
-                _daily_workout_statement(user_id=user.id, start=previous_start, end=period_end)
+                _daily_workout_statement(
+                    user_id=user.id, start=previous_start, end=period_end, timezone_name=timezone_name,
+                )
             )
         ).mappings().all()
     )
     set_rows = list(
         (
             await session.execute(
-                _daily_set_statement(user_id=user.id, start=previous_start, end=period_end)
+                _daily_set_statement(
+                    user_id=user.id, start=previous_start, end=period_end, timezone_name=timezone_name,
+                )
             )
         ).mappings().all()
     )
     planned_set_rows = list(
         (
             await session.execute(
-                _daily_planned_set_statement(user_id=user.id, start=previous_start, end=period_end)
+                _daily_planned_set_statement(
+                    user_id=user.id, start=previous_start, end=period_end, timezone_name=timezone_name,
+                )
             )
         ).mappings().all()
     )
     muscle_rows = list(
         (
             await session.execute(
-                _muscle_group_statement(user_id=user.id, start=period_start, end=period_end)
+                _muscle_group_statement(
+                    user_id=user.id, start=period_start, end=period_end, timezone_name=timezone_name,
+                )
             )
         ).mappings().all()
     )

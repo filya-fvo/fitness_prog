@@ -17,14 +17,30 @@ export type CalendarDay = {
 };
 
 /** Local calendar YYYY-MM-DD (avoids UTC shift from toISOString). */
-export function localDateKey(date: Date): string {
+export function localDateKey(date: Date, timeZone?: string): string {
+  if (timeZone) return new Intl.DateTimeFormat("sv-SE", { timeZone }).format(date);
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
   const d = String(date.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
 }
 
-function toDateKey(value: string | null | undefined): string | null {
+export function diaryTimeZone(goals: Record<string, unknown>): string {
+  const settings = goals.notification_settings;
+  const configured = settings && typeof settings === "object" && "timezone" in settings
+    ? settings.timezone : null;
+  if (typeof configured === "string" && configured) {
+    try {
+      new Intl.DateTimeFormat("sv-SE", { timeZone: configured });
+      return configured;
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+    }
+  }
+  return "Europe/Moscow";
+}
+
+function toDateKey(value: string | null | undefined, timeZone?: string): string | null {
   if (!value) {
     return null;
   }
@@ -36,23 +52,27 @@ function toDateKey(value: string | null | undefined): string | null {
   if (Number.isNaN(parsed.getTime())) {
     return value.slice(0, 10);
   }
-  return localDateKey(parsed);
+  return localDateKey(parsed, timeZone);
 }
 
-export function workoutDateKey(workout: Workout): string | null {
+export function workoutDateKey(workout: Workout, timeZone?: string): string | null {
   return (
-    toDateKey(workout.completed_at) ||
+    toDateKey(workout.completed_at, timeZone) ||
     toDateKey(workout.scheduled_date) ||
-    toDateKey(workout.started_at)
+    toDateKey(workout.started_at, timeZone)
   );
+}
+
+export function workoutCalendarDateKey(workout: Workout): string | null {
+  return toDateKey(workout.scheduled_date) || workoutDateKey(workout);
 }
 
 export function computeWorkoutVolume(workout: Workout): number {
   return workout.sets.reduce((total, row) => total + workoutSetVolume(row), 0);
 }
 
-export function computeDailyVolume(workouts: Workout[], days = 14, today = new Date()): DayVolume[] {
-  const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+export function computeDailyVolume(workouts: Workout[], days = 14, today = new Date(), timeZone?: string): DayVolume[] {
+  const end = new Date(`${localDateKey(today, timeZone)}T12:00:00`);
 
   const map = new Map<string, DayVolume>();
   for (let i = days - 1; i >= 0; i -= 1) {
@@ -66,7 +86,7 @@ export function computeDailyVolume(workouts: Workout[], days = 14, today = new D
     if (workout.status !== "completed") {
       continue;
     }
-    const key = workoutDateKey(workout);
+    const key = workoutDateKey(workout, timeZone);
     if (!key || !map.has(key)) {
       continue;
     }
@@ -89,7 +109,7 @@ export function buildCalendarDays(
 
   for (let d = new Date(first); d < next; d.setUTCDate(d.getUTCDate() + 1)) {
     const key = d.toISOString().slice(0, 10);
-    const dayWorkouts = workouts.filter((w) => workoutDateKey(w) === key);
+    const dayWorkouts = workouts.filter((w) => workoutCalendarDateKey(w) === key);
     if (dayWorkouts.some((w) => w.status === "completed")) {
       days.push({
         date: key,

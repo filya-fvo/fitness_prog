@@ -4,6 +4,7 @@ import { useUserStore } from "@/store/userStore";
 import { useOfflineWorkoutContext } from "@/features/workout/hooks/useOfflineWorkoutContext";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ProgramShareLink } from "@/features/workout/components/ProgramShareLink";
 
 import { getStoredToken } from "@/api/client";
 import { fetchExerciseCatalog } from "@/api/exercises";
@@ -491,6 +492,7 @@ export function ProgramsPage() {
             </div>
           </div>
         </div>
+        {open && badge === "моя" && owner ? <ProgramShareLink key={`${owner}:${program.id}`} owner={owner} programId={program.id} /> : null}
         <button
           type="button"
           className="program-card-details absolute right-4 top-4"

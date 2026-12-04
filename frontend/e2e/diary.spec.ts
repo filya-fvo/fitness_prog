@@ -30,24 +30,37 @@ legal_status: acceptedLegalStatus(userId),
   await page.route("**/workouts/history**", (route) => route.fulfill({
     contentType: "application/json", body: JSON.stringify({ items: [], total: 0 }),
   }));
-  await page.route("**/workouts/dashboard**", (route) => route.fulfill({
-    contentType: "application/json", body: JSON.stringify({
+  await page.route("**/workouts/dashboard**", (route) => {
+    const extended = new URL(route.request().url()).searchParams.get("period_days") === "84";
+    return route.fulfill({ json: {
       period_start: "2026-08-28", period_end: "2026-09-24", period_days: 28,
       previous_period_start: "2026-07-31", previous_period_end: "2026-08-27",
       current: { completed_workouts: 0, active_days: 0, completed_sets: 0, planned_sets: 0, volume_kg: 0, average_rpe: null, rpe_workouts: 0 },
       previous: { completed_workouts: 0, active_days: 0, completed_sets: 0, planned_sets: 0, volume_kg: 0, average_rpe: null, rpe_workouts: 0 },
       weeks: [], muscle_groups: [], lifetime_completed_workouts: 0, lifetime_completed_sets: 0,
-    }),
-  }));
+      ...(extended ? {
+        period_start: "2026-07-03", period_days: 84,
+        previous_period_start: "2026-04-10", previous_period_end: "2026-07-02",
+        weeks: [
+          { week_start: "2026-06-29", week_end: "2026-07-05", completed_workouts: 1, completed_sets: 2, planned_sets: 2, volume_kg: 100 },
+          { week_start: "2026-09-21", week_end: "2026-09-27", completed_workouts: 1, completed_sets: 2, planned_sets: 2, volume_kg: 200 },
+        ],
+      } : {}),
+    } });
+  });
   await page.route("**/workouts/regularity**", (route) => route.fulfill({
     contentType: "application/json", body: JSON.stringify({
       period_start: "2026-08-28", period_end: "2026-09-24", has_schedule: false,
       completed: 0, planned: 0, rescheduled_completed: 0, cancelled: 0, missed: 0, completion_pct: null,
     }),
   }));
-  await page.route("**/metrics/range**", (route) => route.fulfill({
-    contentType: "application/json", body: JSON.stringify({ start: "2026-08-26", end: "2026-09-24", days: [] }),
-  }));
+  await page.route("**/metrics/range**", (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    return route.fulfill({ json: query.get("days") === "84" && query.get("end") === "2026-09-24"
+      ? { start: "2026-07-03", end: "2026-09-24", days: [{ date: "2026-07-04", sleep_minutes: 450, sources: {} }] }
+      : { start: "2026-08-26", end: "2026-09-24", days: [] },
+    });
+  });
   await page.route("**/nutrition/range**", (route) => route.fulfill({
     contentType: "application/json", body: JSON.stringify({
       start: "2026-08-25", end: "2026-09-24", daily_target_calories: 2000,
@@ -113,6 +126,14 @@ legal_status: acceptedLegalStatus(userId),
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
   await expect(page.getByRole("navigation", { name: "Основная навигация" })).toBeVisible();
   await page.setViewportSize({ width: 393, height: 852 });
+
+  await page.getByRole("button", { name: "12 нед." }).click();
+  const recovery = page.getByRole("region", { name: "Нагрузка и сон по неделям" });
+  await expect(recovery).toContainText("Записи сна за 1 из 84 дн.");
+  await expect(recovery.getByRole("listitem").first()).toContainText("7 ч 30 мин");
+  await expect(recovery.getByRole("listitem").first()).toContainText("1 из 3 дн.");
+  await expect(recovery.getByRole("listitem").last()).toContainText("Нет данных");
+  await expect(recovery.getByRole("listitem").last()).toContainText("0 из 4 дн.");
 
   await page.getByRole("button", { name: "Основное" }).click();
   await page.getByRole("link", { name: "Журнал замеров →" }).click();

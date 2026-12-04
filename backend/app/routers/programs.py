@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -22,15 +22,55 @@ from app.schemas.program import (
     ProgramUpdate,
 )
 from app.schemas.workout import WorkoutPlan, WorkoutResponse
+from app.schemas.program_share import ProgramShareLink, SharedProgramCopy, SharedProgramPreview
 from app.services import (
     admin_audit,
     program_duration,
     program_publication,
     program_service,
+    program_sharing,
     workout_service,
 )
 
 router = APIRouter(prefix="/programs", tags=["programs"])
+
+
+@router.get("/shared/{token}/preview", response_model=SharedProgramPreview)
+async def preview_shared_program(
+    token: uuid.UUID,
+    response: Response,
+    session: AsyncSession = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> SharedProgramPreview:
+    response.headers["Cache-Control"] = "no-store"
+    return await program_sharing.preview(session, token)
+
+
+@router.post("/shared/{token}/copy", response_model=SharedProgramCopy)
+async def copy_shared_program(
+    token: uuid.UUID,
+    session: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> SharedProgramCopy:
+    return SharedProgramCopy(id=await program_sharing.copy_program(session, token, user.id))
+
+
+@router.put("/{program_id}/share-link", response_model=ProgramShareLink)
+async def enable_program_share_link(
+    program_id: uuid.UUID,
+    session: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> ProgramShareLink:
+    return ProgramShareLink(token=await program_sharing.owner_link(session, user.id, program_id, enabled=True))
+
+
+@router.delete("/{program_id}/share-link", response_model=ProgramShareLink)
+async def disable_program_share_link(
+    program_id: uuid.UUID,
+    session: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> ProgramShareLink:
+    return ProgramShareLink(token=await program_sharing.owner_link(session, user.id, program_id, enabled=False))
 
 
 @router.get("", response_model=ProgramListResponse)
@@ -131,6 +171,7 @@ async def start_program(
         week_phase=payload.week_phase,
         cycle_readiness=payload.cycle_readiness,
         execution_version=payload.execution_version,
+        short_workout=payload.short_workout,
     )
     return WorkoutResponse.model_validate(workout)
 

@@ -1,4 +1,4 @@
-import { startProgramSession } from "@/features/workout/services/programWorkoutStart";
+import { loadProgramPlanForShortPreview, startProgramSession } from "@/features/workout/services/programWorkoutStart";
 import { OfflineWorkoutPreparationStatus } from "@/features/workout/components/OfflineWorkoutPreparationStatus";
 import { useOfflineWorkoutContext } from "@/features/workout/hooks/useOfflineWorkoutContext";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -24,9 +24,11 @@ import { Header } from "@/components/layout/Header";
 import { PlanRegularityCard } from "@/components/PlanRegularityCard";
 import { ExerciseDetailModal } from "@/features/workout/components/ExerciseDetailModal";
 import { PreWorkoutReadinessDialog } from "@/features/workout/components/PreWorkoutReadinessDialog";
+import { ShortWorkoutDialog } from "@/features/workout/components/ShortWorkoutDialog";
 import { WorkoutSchedulePanel } from "@/features/workout/components/WorkoutSchedulePanel";
 import { IllnessPauseCard } from "@/features/workout/components/IllnessPauseCard";
 import { usePreWorkoutReadiness } from "@/features/workout/hooks/usePreWorkoutReadiness";
+import { useShortWorkoutPreview } from "@/features/workout/hooks/useShortWorkoutPreview";
 import { useModalAccessibility } from "@/hooks/useModalAccessibility";
 import {
   cacheExercises,
@@ -136,6 +138,7 @@ export function HomePage() {
   const readiness = usePreWorkoutReadiness(
     cycleTrainingEnabledForProfile(profileGoals),
   );
+  const shortPreview = useShortWorkoutPreview();
   const daysSinceLastWorkout = workoutPauseDays({
     today: progressLocalDate(new Date()),
     cachedLastCompletedDate,
@@ -532,6 +535,7 @@ export function HomePage() {
     phaseSource: "auto" | "manual";
     scheduledDate?: string;
     expectedOriginalDate?: string;
+    short?: boolean;
   }) {
     if (!todayProgram || starting) {
       if (!todayProgram) navigate("/programs");
@@ -546,6 +550,18 @@ export function HomePage() {
     setPickerOpen(false);
     try {
       if (useUserStore.getState().user?.id !== startOwner) return;
+      const startInput = {
+        ownerUserId: startOwner,
+        warmupLocation: String(profileGoals.location || "gym"),
+        programId: todayProgram.id,
+        dayIndex: opts.dayIndex,
+        weekPhase: opts.weekPhase,
+        scheduledDate: opts.scheduledDate ?? (opts.short ? localDateKey() : undefined),
+        expectedOriginalDate: opts.expectedOriginalDate,
+        cycleReadiness,
+      };
+      const shortWorkout = opts.short ? await shortPreview.choose(await loadProgramPlanForShortPreview(startInput)) : undefined;
+      if (shortWorkout === null || useUserStore.getState().user?.id !== startOwner) return;
       if (isOnline() && getStoredToken()) {
         const ex = await fetchExerciseCatalog();
         await cacheExercises(ex);
@@ -584,16 +600,7 @@ export function HomePage() {
         }
       }
 
-      const session = await startProgramSession({
-        ownerUserId: startOwner,
-        warmupLocation: String(profileGoals.location || "gym"),
-        programId: todayProgram.id,
-        dayIndex: opts.dayIndex,
-        weekPhase: opts.weekPhase,
-        scheduledDate: opts.scheduledDate,
-        expectedOriginalDate: opts.expectedOriginalDate,
-        cycleReadiness,
-      });
+      const session = await startProgramSession({ ...startInput, shortWorkout });
       if (useUserStore.getState().user?.id !== session.ownerUserId) return;
       useWorkoutStore.getState().hydrateSession(session);
       const { workout, clientId, drafts } = session;
@@ -610,13 +617,13 @@ export function HomePage() {
       navigate(`/workouts/active/${clientId}`);
     } catch (err) {
       setError(toUserMessage(err, "Не удалось начать тренировку"));
-      navigate("/programs");
+      if (!opts.short) navigate("/programs");
     } finally {
       setStarting(false);
     }
   }
 
-  async function startToday() {
+  async function startToday(short = false) {
     if (!canStartProgramNow) {
       setError("Следующая тренировка ещё не наступила. Пока можно подготовить замены.");
       return;
@@ -627,6 +634,7 @@ export function HomePage() {
       phaseSource: programCursor?.phaseSource ?? "auto",
       scheduledDate: startableOccurrence?.target_date,
       expectedOriginalDate: startableOccurrence?.original_date,
+      short,
     });
   }
 
@@ -803,6 +811,12 @@ export function HomePage() {
               disabled={!online || starting}
               onChange={setWorkoutSchedule}
             />
+            {canStartProgramNow ? (
+              <button type="button" onClick={() => void startToday(true)} disabled={starting}
+                className="app-button app-secondary-action w-full">
+                Короткая тренировка
+              </button>
+            ) : null}
             {todayExercises.length ? (
               <div id="today-workout-plan" className="scroll-mt-4 rounded-xl bg-tg-bg/70 p-3">
                 <button
@@ -978,6 +992,8 @@ export function HomePage() {
           onChoose={readiness.chooseReadiness}
           onClose={readiness.cancelReadiness}
         />
+        {shortPreview.plan ? <ShortWorkoutDialog plan={shortPreview.plan}
+          location={String(profileGoals.location || "gym")} onAnswer={shortPreview.answer} /> : null}
 
         {detailExercise ? (
           <ExerciseDetailModal

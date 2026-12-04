@@ -9,6 +9,7 @@ import { hasSession, loginWithLocalTestUser, loginWithTelegram, type AuthUser } 
 import { getStoredToken, clearStoredToken } from "@/api/client";
 import { fetchMyProfile } from "@/api/users";
 import { needsLegalAcceptance } from "@/features/legal/legalState";
+import { sharedProgramPath } from "@/features/workout/sharedProgramPath";
 import { LegalLinks } from "@/features/legal/components/LegalLinks";
 import { EmailLoginForm } from "@/components/EmailLoginForm";
 import { TelegramBrowserLogin } from "@/components/TelegramBrowserLogin";
@@ -229,7 +230,8 @@ export function Shell() {
     if (isAuthLoading || authError || !user) return;
     if (needsLegalAcceptance(user) || user.onboarding_completed) return;
     if (location.pathname.startsWith("/onboarding")) return;
-    navigate("/onboarding", { replace: true });
+    const sharedProgram = sharedProgramPath(location.pathname);
+    navigate("/onboarding", { replace: true, state: sharedProgram ? { sharedProgram } : undefined });
   }, [authError, isAuthLoading, location.pathname, navigate, user]);
 
   useEffect(() => {

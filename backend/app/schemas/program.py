@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.schemas.short_workout import ShortWorkoutSelection
 from app.schemas.workout import WorkoutPlan, WorkoutPlanExercise
 from app.schemas.workout_execution import WorkoutGroup, WorkoutSetMethod
 from app.schemas.workout_target import ExplicitWorkoutTarget
@@ -140,6 +141,7 @@ class ProgramResponse(BaseModel):
 
 class ProgramStartRequest(BaseModel):
     execution_version: Literal[1, 2] | None = None
+    short_workout: ShortWorkoutSelection | None = None
     day_index: int = Field(default=1, ge=1)
     scheduled_date: date | None = None
     expected_original_date: date | None = None

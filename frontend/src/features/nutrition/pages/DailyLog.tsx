@@ -31,6 +31,7 @@ import { AppCard } from "@/components/ui/AppCard";
 import { AppField } from "@/components/ui/AppField";
 import { MealNutritionSummary } from "@/features/nutrition/components/MealNutritionSummary";
 import { NutritionSummaryCard } from "@/features/nutrition/components/NutritionSummaryCard";
+import { SavedMealsDialog, type SavedMealsMode } from "@/features/nutrition/components/SavedMealsDialog";
 import { DecimalInput } from "@/components/DecimalInput";
 import { parseDecimalInput } from "@/components/decimalInputValue";
 import { NutritionLabelCameraModal } from "@/features/nutrition/components/NutritionLabelCameraModal";
@@ -157,6 +158,7 @@ export function DailyLog() {
   const [data, setData] = useState<DailyNutrition | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [savedMealsMode, setSavedMealsMode] = useState<SavedMealsMode | null>(null);
 
   const [mealType, setMealType] = useState<MealId>("breakfast");
   const [query, setQuery] = useState("");
@@ -297,6 +299,7 @@ export function DailyLog() {
     setError(null);
     activeScope.current = scope;
     setEditingLog(null);
+    setSavedMealsMode(null);
     setEditError(null);
     setEditBusy(false);
     setSaving(false);
@@ -911,16 +914,40 @@ export function DailyLog() {
         onNext={() => setDay((current) => shiftISODate(current, 1))}
       />
 
-      <AppButton
-        onClick={(event) => {
-          event.currentTarget.focus();
-          setAddPanelOpen(true);
-        }}
-        aria-expanded={addPanelOpen}
-        className="nutrition-add-button"
-      >
-        + Добавить продукт
-      </AppButton>
+      <div className={`mb-3 grid gap-2 ${isAuthed && ownerId ? "sm:grid-cols-2" : ""}`}>
+        <AppButton
+          onClick={(event) => {
+            event.currentTarget.focus();
+            setAddPanelOpen(true);
+          }}
+          aria-expanded={addPanelOpen}
+          className="nutrition-add-button !mb-0"
+        >
+          + Добавить продукт
+        </AppButton>
+        {isAuthed && ownerId ? (
+          <AppButton tone="secondary" aria-haspopup="dialog" onClick={() => setSavedMealsMode({ kind: "list" })}>
+            Сохранённые приёмы пищи
+          </AppButton>
+        ) : null}
+      </div>
+
+      {savedMealsMode && ownerId ? (
+        <SavedMealsDialog key={`${ownerId}:${day}`} mode={savedMealsMode} meals={MEALS} day={day}
+          dayLabel={formatDayLabel(day)} ownerId={ownerId} onClose={() => setSavedMealsMode(null)}
+          onSaved={() => {
+            if (!isCurrentScope()) return;
+            setSavedMealsMode(null);
+            toast("Приём пищи сохранён");
+          }}
+          onApplied={(count) => {
+            if (!isCurrentScope()) return;
+            setSavedMealsMode(null);
+            trackEvent("nutrition_logged", { source: "saved_meal", items: count });
+            toast("Приём пищи добавлен");
+            void reload("fresh");
+          }} />
+      ) : null}
 
       {addPanelOpen ? <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 p-3 sm:items-center">
         <div
@@ -1402,6 +1429,19 @@ export function DailyLog() {
               ) : (
                 <>
                   <MealNutritionSummary items={items} mealLabel={m.label} />
+                  {isAuthed && ownerId ? (
+                    <button type="button" className="min-h-11 px-2 text-xs font-medium text-tg-link"
+                      aria-haspopup="dialog" aria-label={`Сохранить приём пищи: ${m.label}`}
+                      onClick={() => {
+                        if (items.length > 30) {
+                          toast("В набор можно сохранить до 30 продуктов", "info");
+                          return;
+                        }
+                        setSavedMealsMode({ kind: "save", meal: m, logIds: items.map((item) => item.id) });
+                      }}>
+                      Сохранить набор
+                    </button>
+                  ) : null}
                   <ul className="mt-2 space-y-2">
                     {items.map((item) => (
                       <li

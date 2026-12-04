@@ -17,7 +17,7 @@ from app.models.ai_conversation import AIConversation
 from app.models.body_measurement import BodyMeasurement
 from app.models.daily_metric import DailyMetric
 from app.models.email_otp import EmailOtpCode
-from app.models.nutrition import NutritionLog
+from app.models.nutrition import NutritionLog, SavedMeal, SavedMealReceipt
 from app.models.user import User
 from app.models.workout import Workout, WorkoutSet
 from app.schemas.admin import AdminResetScope, AdminUserRow
@@ -198,8 +198,7 @@ async def _delete_user_owned_rows(session: AsyncSession, user_id: uuid.UUID) -> 
     dr = await session.execute(delete(Workout).where(Workout.user_id == user_id))
     stats["workouts"] = int(dr.rowcount or 0)
 
-    dr = await session.execute(delete(NutritionLog).where(NutritionLog.user_id == user_id))
-    stats["nutrition_logs"] = int(dr.rowcount or 0)
+    stats.update(await _delete_nutrition_rows(session, user_id))
 
     dr = await session.execute(delete(DailyMetric).where(DailyMetric.user_id == user_id))
     stats["daily_metrics"] = int(dr.rowcount or 0)
@@ -234,8 +233,10 @@ async def _delete_workout_rows(session: AsyncSession, user_id: uuid.UUID) -> dic
 
 
 async def _delete_nutrition_rows(session: AsyncSession, user_id: uuid.UUID) -> dict[str, int]:
-    result = await session.execute(delete(NutritionLog).where(NutritionLog.user_id == user_id))
-    return {"nutrition_logs": int(result.rowcount or 0)}
+    logs = await session.execute(delete(NutritionLog).where(NutritionLog.user_id == user_id))
+    await session.execute(delete(SavedMeal).where(SavedMeal.user_id == user_id))
+    await session.execute(delete(SavedMealReceipt).where(SavedMealReceipt.user_id == user_id))
+    return {"nutrition_logs": int(logs.rowcount or 0)}
 
 
 def _clear_measurements(user: User) -> dict[str, int]:

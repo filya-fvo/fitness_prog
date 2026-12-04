@@ -91,13 +91,14 @@ function inRange(key: string | null, from: string, to: string): boolean {
 export function buildWeeklyWorkoutOverview(
   workouts: Workout[],
   today = new Date(),
+  timeZone?: string,
 ): WeeklyWorkoutOverview {
-  const mon = mondayOf(today);
+  const todayKey = localDateKey(today, timeZone);
+  const mon = mondayOf(new Date(`${todayKey}T12:00:00`));
   const sun = new Date(mon);
   sun.setDate(mon.getDate() + 6);
   const weekStart = localDateKey(mon);
   const weekEnd = localDateKey(sun);
-  const todayKey = localDateKey(today);
 
   const prevMon = new Date(mon);
   prevMon.setDate(mon.getDate() - 7);
@@ -108,15 +109,15 @@ export function buildWeeklyWorkoutOverview(
 
   const completed = workouts.filter((w) => w.status === "completed");
 
-  const thisWeek = completed.filter((w) => inRange(workoutDateKey(w), weekStart, weekEnd));
-  const prevWeek = completed.filter((w) => inRange(workoutDateKey(w), prevStart, prevEnd));
+  const thisWeek = completed.filter((w) => inRange(workoutDateKey(w, timeZone), weekStart, weekEnd));
+  const prevWeek = completed.filter((w) => inRange(workoutDateKey(w, timeZone), prevStart, prevEnd));
 
   const days: WeekDayCell[] = [];
   for (let i = 0; i < 7; i += 1) {
     const d = new Date(mon);
     d.setDate(mon.getDate() + i);
     const key = localDateKey(d);
-    const dayWorkouts = thisWeek.filter((w) => workoutDateKey(w) === key);
+    const dayWorkouts = thisWeek.filter((w) => workoutDateKey(w, timeZone) === key);
     days.push({
       date: key,
       weekdayShort: WD_SHORT[i] || "",

@@ -15,12 +15,13 @@ from app.models.ai_conversation import AIConversation
 from app.models.body_measurement import BodyMeasurement
 from app.models.daily_metric import DailyMetric
 from app.models.email_otp import EmailOtpCode
-from app.models.nutrition import NutritionLog
+from app.models.nutrition import NutritionLog, SavedMeal
+from app.models.program import Program
 from app.models.supplement_intake import SupplementIntake, WebPushSubscription
 from app.models.user import User
 from app.models.user_exercise_pin import UserExercisePin
 from app.models.workout import Workout
-from app.services import exercise_explorer
+from app.services import exercise_explorer, exercise_notes
 from app.services.subscription_service import transfer_entitlements
 
 MergePreference = Literal["email", "telegram"]
@@ -415,7 +416,9 @@ async def merge_accounts(
         target_user_id=target.id,
         prefer_source=preference == "email",
     )
-    for model in (NutritionLog, AIConversation, WebPushSubscription, EmailOtpCode):
+    await exercise_notes.merge_notes(session, source.id, target.id, prefer_source=preference == "email")
+    await session.execute(update(Program).where(Program.owner_id == source.id).values(owner_id=target.id))
+    for model in (NutritionLog, SavedMeal, AIConversation, WebPushSubscription, EmailOtpCode):
         await session.execute(
             update(model).where(model.user_id == source.id).values(user_id=target.id)
         )

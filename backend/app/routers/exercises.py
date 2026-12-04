@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -21,7 +21,8 @@ from app.schemas.exercise import (
     ExerciseUpdate,
     StrengthTrendSetsResponse,
 )
-from app.services import admin_audit, exercise_explorer, exercise_service, strength_trends
+from app.schemas.exercise_note import ExerciseNote
+from app.services import admin_audit, exercise_explorer, exercise_notes, exercise_service, strength_trends
 
 router = APIRouter(prefix="/exercises", tags=["exercises"])
 _EXPLORER_MESSAGE = "История и подбор упражнений доступны в PLUS"
@@ -96,6 +97,30 @@ async def get_exercise(
     if exercise is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Упражнение не найдено")
     return ExerciseResponse.model_validate(exercise)
+
+
+@router.get("/{exercise_id}/my-note", response_model=ExerciseNote)
+async def get_my_exercise_note(
+    exercise_id: uuid.UUID,
+    response: Response,
+    session: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> ExerciseNote:
+    response.headers["Cache-Control"] = "no-store"
+    return ExerciseNote(note=await exercise_notes.get_note(session, user.id, exercise_id))
+
+
+@router.put("/{exercise_id}/my-note", response_model=ExerciseNote)
+async def put_my_exercise_note(
+    exercise_id: uuid.UUID,
+    body: ExerciseNote,
+    session: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> ExerciseNote:
+    if body.note and await exercise_service.get_exercise(session, exercise_id) is None:
+        raise HTTPException(status_code=404, detail="Упражнение не найдено")
+    await exercise_notes.save_note(session, user.id, exercise_id, body.note)
+    return body
 
 
 async def _pin_response(

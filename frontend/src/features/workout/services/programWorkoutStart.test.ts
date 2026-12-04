@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { db } from "@/db/schema";
 import { saveOfflineWorkoutContext } from "@/db/offlineWorkoutContext";
 import { useUserStore } from "@/store/userStore";
-import { startProgramSession } from "./programWorkoutStart";
+import { loadProgramPlanForShortPreview, startProgramSession } from "./programWorkoutStart";
 import { apiClient } from "@/api/client";
 import * as telegram from "@/lib/telegram";
 import type { ExplicitWorkoutTarget, Workout, WorkoutSet } from "@/types/workout";
@@ -41,6 +41,24 @@ it("offers the plan's warmup from the common offline start and preserves a skipp
   const resumed = await startProgramSession(input);
   expect(resumed.clientId).toBe(session.clientId);
   expect(resumed.workout.plan).toMatchObject({ warmup_pending: false });
+});
+
+it("shortens an offline session while syncing against the complete prepared plan", async () => {
+  const full = { ...plan, exercises: [{ ...plan.exercises[0], target_sets: 3 }] };
+  await saveOfflineWorkoutContext(owner, { ...bundle, plans: [{ ...bundle.plans[0], plan: full }] }, profile, [], []);
+  const input = { programId, scheduledDate: date, dayIndex: 1, weekPhase: "medium" as const, ownerUserId: owner };
+  expect(await loadProgramPlanForShortPreview(input)).toMatchObject(full);
+  expect(await db.syncQueue.count()).toBe(0);
+  const shortWorkout = { budget_minutes: 20 as const, exercises: [{ exercise_id: exercise, target_sets: 1 }] };
+  const session = await startProgramSession({ ...input, shortWorkout });
+  expect(session.workout.plan).toMatchObject({ title: "Кластер · короткая (20 мин)", exercises: [plan.exercises[0]] });
+  const queued = await db.syncQueue.where("type").equals("create_workout").first();
+  expect(queued?.payload).toMatchObject({
+    shortWorkout, plan: full, preparation: { plan_fingerprint: "1".repeat(64) },
+  });
+  expect((await startProgramSession(input)).clientId).toBe(session.clientId);
+  await expect(startProgramSession({ ...input, shortWorkout: { ...shortWorkout, budget_minutes: 30 } }))
+    .rejects.toThrow("уже начата другая тренировка");
 });
 it("initializes explicit goals once and resumes deliberately blank editable slots verbatim", async () => {
   const explicit = { ...plan, exercises: [{ exercise_id: exercise, order: 1, target_sets: 2, rest_sec: 120,

@@ -6,7 +6,7 @@ import uuid
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import Date, ForeignKey, Numeric, Text
+from sqlalchemy import Date, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.dialects.postgresql import ENUM, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -66,3 +66,26 @@ class NutritionLog(Base, TimestampSoftDeleteMixin):
     )
     quantity_grams: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     calculated_kbj: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+
+
+class SavedMeal(Base, TimestampSoftDeleteMixin):
+    __tablename__ = "nutrition_saved_meals"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True,
+    )
+    name: Mapped[str] = mapped_column(String(80))
+    meal_type: Mapped[str] = mapped_column(meal_type_enum)
+    items: Mapped[list[dict]] = mapped_column(JSONB)
+    request_hash: Mapped[str] = mapped_column(String(64))
+
+
+class SavedMealReceipt(Base):
+    __tablename__ = "nutrition_saved_meal_receipts"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True,
+    )
+    operation_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    request_hash: Mapped[str] = mapped_column(String(64))
+    item_count: Mapped[int] = mapped_column(Integer)

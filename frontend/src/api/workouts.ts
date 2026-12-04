@@ -301,6 +301,7 @@ export function invalidateWorkoutResponse(workoutId: string): void {
 
 export async function createWorkout(input: {
   preparation?: import("@/types/workout").WorkoutPreparationStamp | null;
+  shortWorkout?: import("@/utils/shortWorkout").ShortWorkoutSelection;
   weekPhase?: "light" | "medium" | "heavy" | null;
   cycleReadiness?: "normal" | "caution" | "reduce" | "rest" | null;
   executionVersion?: 1 | 2;
@@ -316,6 +317,7 @@ export async function createWorkout(input: {
 }): Promise<Workout> {
   const { data } = await apiClient.post("/workouts", {
     preparation: input.preparation ?? null,
+    ...(input.shortWorkout ? { short_workout: input.shortWorkout } : {}),
     week_phase: input.weekPhase ?? null,
     cycle_readiness: input.cycleReadiness ?? null,
     execution_version: input.executionVersion ?? 2,

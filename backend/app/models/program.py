@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, Text, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -17,6 +17,9 @@ class Program(Base, TimestampSoftDeleteMixin):
     """Training program with day-by-day JSON structure."""
 
     __tablename__ = "programs"
+    __table_args__ = (
+        Index("uq_programs_share_token", "share_token", unique=True, postgresql_where=text("share_token IS NOT NULL")),
+    )
 
     name: Mapped[str] = mapped_column(Text, nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -57,3 +60,4 @@ class Program(Base, TimestampSoftDeleteMixin):
         nullable=True,
         index=True,
     )
+    share_token: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
