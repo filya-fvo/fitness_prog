@@ -5,7 +5,9 @@ description = "Fitness Telegram Mini App backend (FastAPI)"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "fastapi>=0.115.0",
+    # Keep the HTTP telemetry API on the versions verified together in production.
+    "fastapi==0.165.0",
+    "opentelemetry-api==1.45.3",
     "uvicorn[standard]>=0.32.0",
     "sqlalchemy[asyncio]>=2.0.36",
     "asyncpg>=0.30.0",
