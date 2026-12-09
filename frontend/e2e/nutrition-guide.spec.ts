@@ -145,8 +145,7 @@ test("loads food thumbnails and finds recipes beyond the first page", async ({ p
   await expect(grid).toHaveCount(12);
   await page.getByRole("button", { name: "Показать ещё рецепты" }).click();
   await expect(grid).toHaveCount(24);
-  await page.getByRole("button", { name: "С фото" }).click();
-  await page.getByRole("searchbox", { name: "Поиск рецептов" }).fill("киноа с эдамаме");
+  await page.getByRole("searchbox", { name: "Поиск рецептов" }).fill("творог с грушей и миндалём");
   await expect(grid).toHaveCount(1);
   expect(await grid.locator("img").evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBeGreaterThan(0);
 });

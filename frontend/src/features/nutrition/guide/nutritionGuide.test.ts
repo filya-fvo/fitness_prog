@@ -1,9 +1,16 @@
+import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { buildNutritionWeek, calculateMeal, matchRecipes, menuNutrition, resolveGuideFood, shoppingIngredients } from "./nutritionGuide";
 import { foods, meals, recipes } from "./nutritionGuideContent";
 
 describe("nutrition guide", () => {
+  it("ships one dedicated WebP thumbnail for every recipe", () => {
+    const directory = new URL("../../../../public/recipe-photos/", import.meta.url);
+    const files = readdirSync(directory).filter((file) => file.endsWith(".webp")).sort();
+    expect(files).toEqual(recipes.map(({ id }) => `${id}.webp`).sort());
+  });
+
   it("uses selected grams and preserves unknown fibre", () => {
     const total = calculateMeal([
       { food: { calories: 100, proteins: 8, fats: 2, carbs: 10, fiber: 4 }, grams: 150 },

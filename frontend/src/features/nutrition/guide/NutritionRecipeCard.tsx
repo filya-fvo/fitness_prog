@@ -1,7 +1,6 @@
 import { useState } from "react";
 import type { NutritionMealType } from "@/api/nutrition";
 
-import { recipePhoto } from "./nutritionMedia";
 import { NutritionRecipeLog } from "./NutritionRecipeLog";
 import { nutritionNumber, nutritionPortions, recipeNutrition } from "./nutritionGuide";
 import { foods, type Nutrients, type Recipe } from "./nutritionGuideContent";
@@ -35,15 +34,12 @@ export function NutritionRecipeCard({ recipe, portions = 1, onPortionsChange, da
   const [localCount, setLocalCount] = useState(portions);
   const count = onPortionsChange ? portions : localCount;
   const totals = recipeNutrition(recipe, count);
-  const photo = recipePhoto(recipe.id);
   const choices = [...new Set([portions, localCount, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4])].sort((a, b) => a - b);
   return (
     <details className="nutrition-recipe app-card overflow-hidden">
       <summary className="nutrition-recipe-summary">
-        {photo ? (
-          <img src={photo} alt="" loading="lazy" decoding="async" width={508} height={508}
-            className="nutrition-recipe-photo" />
-        ) : null}
+        <img src={`/recipe-photos/${recipe.id}.webp`} alt="" loading="lazy" decoding="async" width={256} height={256}
+          className="nutrition-recipe-photo" />
         <span className="min-w-0 flex-1">
           <span className="block font-semibold leading-snug">{recipe.name}</span>
           <span className="mt-1 block text-xs text-tg-hint">

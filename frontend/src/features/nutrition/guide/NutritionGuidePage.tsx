@@ -9,7 +9,6 @@ import { NutritionCalculator } from "./NutritionCalculator";
 import { isGuideDay, normalizeFoodName } from "./nutritionGuide";
 import { defaultMenuTarget, foods, meals, recipes } from "./nutritionGuideContent";
 import { NutritionProductRanking } from "./NutritionProductRanking";
-import { recipePhoto } from "./nutritionMedia";
 import { NutritionRecipeCard } from "./NutritionRecipeCard";
 import { NutritionMenuTargets } from "./NutritionMenuTargets";
 import { NutritionMenuDay } from "./NutritionMenuDay";
@@ -29,12 +28,11 @@ const recipePageSize = 12;
 function RecipeLibrary({ day }: { day?: string }) {
   const [category, setCategory] = useState("Все блюда");
   const [query, setQuery] = useState("");
-  const [withPhoto, setWithPhoto] = useState(false);
   const [limit, setLimit] = useState(recipePageSize);
   const normalized = normalizeFoodName(query);
   const visible = recipes.filter((recipe) =>
     (category === "Все блюда" || recipe.category === category) &&
-    (!withPhoto || recipePhoto(recipe.id)) && (
+    (
       normalizeFoodName(recipe.name).includes(normalized) ||
       recipe.ingredients.some(({ food }) => normalizeFoodName(foods[food].name).includes(normalized))
     )
@@ -53,12 +51,7 @@ function RecipeLibrary({ day }: { day?: string }) {
             </select>
           </label>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm text-tg-hint" role="status">Найдено: {visible.length}</span>
-          <button type="button" aria-pressed={withPhoto}
-            className={`app-button px-4 text-sm ${withPhoto ? "app-gradient-action" : "app-secondary-action"}`}
-            onClick={() => { setWithPhoto(!withPhoto); setLimit(recipePageSize); }}>С фото</button>
-        </div>
+        <p className="text-sm text-tg-hint" role="status">Найдено: {visible.length}</p>
       </AppCard>
       {visible.length ? (
         <div className="grid items-start gap-3 lg:grid-cols-2">
