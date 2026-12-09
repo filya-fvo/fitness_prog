@@ -1,0 +1,64 @@
+import { useState } from "react";
+
+import { nutritionNumber, recipeNutrition } from "./nutritionGuide";
+import { foods, type Nutrients, type Recipe } from "./nutritionGuideContent";
+
+export function NutritionValues({ values }: { values: Nutrients }) {
+  return (
+    <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
+      {([
+        ["Калории", values.calories, "ккал"],
+        ["Белки", values.proteins, "г"],
+        ["Жиры", values.fats, "г"],
+        ["Углеводы", values.carbs, "г"],
+        ["Клетчатка", values.fiber, "г"],
+      ] as const).map(([label, amount, unit]) => (
+        <div key={label} className="min-w-0 rounded-lg bg-tg-bg p-2">
+          <dt className="text-xs text-tg-hint">{label}</dt>
+          <dd className="font-semibold tabular-nums">{amount === null ? "Нет данных" : `${nutritionNumber(amount)} ${unit}`}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function NutritionRecipeCard({ recipe, portions = 1, onPortionsChange }: {
+  recipe: Recipe;
+  portions?: number;
+  onPortionsChange?: (portions: number) => void;
+}) {
+  const [localCount, setLocalCount] = useState(portions);
+  const count = onPortionsChange ? portions : localCount;
+  const totals = recipeNutrition(recipe, count);
+  const choices = [...new Set([portions, localCount, 1, 2, 3, 4])].sort((a, b) => a - b);
+  return (
+    <details className="app-card rounded-xl px-3">
+      <summary className="min-h-11 cursor-pointer py-3 font-semibold">
+        {recipe.name}
+        <span className="mt-1 block pl-4 text-xs font-normal text-tg-hint">
+          {recipe.minutes} мин · {nutritionNumber(totals.calories)} ккал · {nutritionNumber(totals.proteins)} г белка
+        </span>
+      </summary>
+      <div className="space-y-3 pb-3">
+        <label className="flex items-center gap-2 text-sm">
+          Порции
+          <select className="min-h-11 rounded-lg bg-tg-bg px-3 text-base" value={count}
+            onChange={(event) => (onPortionsChange ?? setLocalCount)(Number(event.target.value))}>
+            {choices.map((choice) => <option key={choice} value={choice}>{nutritionNumber(choice)}</option>)}
+          </select>
+        </label>
+        <NutritionValues values={totals} />
+        <h3 className="text-sm font-semibold">Ингредиенты</h3>
+        <ul className="space-y-1 text-sm">
+          {recipe.ingredients.map(({ food, grams }) => (
+            <li key={food} className="flex justify-between gap-3">
+              <span>{foods[food].name}</span><span className="shrink-0 tabular-nums">{nutritionNumber(grams * count)} г</span>
+            </li>
+          ))}
+        </ul>
+        <h3 className="text-sm font-semibold">Приготовление</h3>
+        <ol className="list-decimal space-y-2 pl-5 text-sm">{recipe.steps.map((step) => <li key={step}>{step}</li>)}</ol>
+      </div>
+    </details>
+  );
+}

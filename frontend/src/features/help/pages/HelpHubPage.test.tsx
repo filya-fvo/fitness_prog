@@ -15,4 +15,5 @@ it("offers illustrated links to support and FAQ", () => {
   expect(markup).not.toContain('href="/ai"');
   expect(markup).toContain('href="/support"');
   expect(markup).toContain('href="/faq"');
+  expect(markup).toContain('href="/help-center/nutrition"');
 });

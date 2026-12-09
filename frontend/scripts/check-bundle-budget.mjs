@@ -219,8 +219,10 @@ const limits = {
   // Structured timers, previous results and check-in replay add about 2.4 KB
   // gzip without enlarging the vendor or admin budgets.
   // Shared workout navigation and action layout add about 0.44 KB gzip.
-  totalJsGzip: 669_850,
-  productJsGzip: 613_100,
+  // The opt-in Nutrition guide adds roughly 8.4 KB gzip of recipes, menus,
+  // and a calculator. It is loaded on its own route with no new dependency.
+  totalJsGzip: 678_500,
+  productJsGzip: 621_800,
   // Saved filters, group export, program editor and controlled exercise-media upload
   // remain isolated in admin routes, including the new subscription controls.
   // The required-reason GIF rejection dialog adds 0.55 KB to AdminExercises only.

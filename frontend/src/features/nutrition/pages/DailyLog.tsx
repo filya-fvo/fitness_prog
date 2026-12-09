@@ -887,6 +887,9 @@ export function DailyLog() {
   return (
     <section className="mx-auto max-w-4xl">
       <Header title="Питание" subtitle={`Дневник · ${formatDayLabel(day)}`} />
+      <Link to={`/help-center/nutrition?view=calculator&day=${day}`} className="mb-3 inline-flex min-h-11 items-center text-sm font-medium text-tg-link">
+        Что приготовить из продуктов →
+      </Link>
 
       {loading ? <p className="mb-3 text-sm text-tg-hint">Загрузка…</p> : null}
       {error ? <div className="mb-3 rounded-xl bg-tg-secondary p-3 text-sm">{error}</div> : null}

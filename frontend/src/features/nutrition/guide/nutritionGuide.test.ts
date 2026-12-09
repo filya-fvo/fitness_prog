@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+
+import { calculateMeal, matchRecipes, resolveGuideFood } from "./nutritionGuide";
+import { foods, meals, recipes } from "./nutritionGuideContent";
+
+describe("nutrition guide", () => {
+  it("uses selected grams and preserves unknown fibre", () => {
+    const total = calculateMeal([
+      { food: { calories: 100, proteins: 8, fats: 2, carbs: 10, fiber: 4 }, grams: 150 },
+      { food: { calories: 50, proteins: 1, fats: 0, carbs: 8, fiber: null }, grams: 50 },
+    ]);
+    expect(total).toEqual({ calories: 175, proteins: 12.5, fats: 3, carbs: 19, fiber: null });
+  });
+
+  it("keeps cooked and dry foods distinct and counts insufficient packages", () => {
+    expect(resolveGuideFood("  овсяные хлопья  сухие  ")).toBe("oats");
+    expect(resolveGuideFood("Овсянка на воде")).toBeUndefined();
+    expect(resolveGuideFood("Гречка сухая")).toBeUndefined();
+    const available = { cottage: 100, raspberries: 100, yogurt: 120 };
+    const matches = matchRecipes(recipes, available);
+    const recipe = matches.find(({ recipe }) => recipe.id === "cottage-berries");
+    expect(recipe?.missing).toEqual([{ food: "cottage", grams: 50 }]);
+    expect(matchRecipes(recipes, {})).toEqual([]);
+  });
+
+  it("references existing ingredients and composes days near their published energy", () => {
+    expect(recipes.length).toBeGreaterThanOrEqual(12);
+    expect(new Set(recipes.map((recipe) => recipe.id)).size).toBe(recipes.length);
+    for (const recipe of recipes) {
+      expect(recipe.steps.length).toBeGreaterThanOrEqual(3);
+      for (const ingredient of recipe.ingredients) expect(foods[ingredient.food]).toBeDefined();
+    }
+    for (const meal of meals) {
+      const portions = meal.items.flatMap(({ recipe, portions }) => {
+        const found = recipes.find(({ id }) => id === recipe);
+        if (!found) throw new Error(`Unknown menu recipe ${recipe}`);
+        return found.ingredients.map((item) => ({ food: foods[item.food], grams: item.grams * portions }));
+      });
+      expect(Math.abs(calculateMeal(portions).calories - meal.target)).toBeLessThan(80);
+    }
+  });
+});

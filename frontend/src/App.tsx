@@ -71,6 +71,9 @@ const HelpHubPage = lazy(() =>
     default: module.HelpHubPage,
   })),
 );
+const NutritionGuidePage = lazy(() =>
+  import("@/features/nutrition/guide/NutritionGuidePage").then(({ NutritionGuidePage }) => ({ default: NutritionGuidePage })),
+);
 const NotificationSettingsPage = lazy(() =>
   import("@/features/notifications/pages/NotificationSettingsPage").then((module) => ({
     default: module.NotificationSettingsPage,
@@ -210,6 +213,7 @@ export function App() {
             <Route path="progress" element={<ProgressPage />} />
             <Route path="progress/exercises" element={<ExerciseExplorerPage />} />
             <Route path="help-center" element={<HelpHubPage />} />
+            <Route path="help-center/nutrition" element={<NutritionGuidePage />} />
             <Route path="more" element={<Navigate to="/profile" replace />} />
             <Route path="support" element={<SupportPage />} />
             <Route path="support/:ticketId" element={<SupportTicketPage />} />
