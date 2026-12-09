@@ -55,7 +55,7 @@ function WeekEditor({ target, storageKey, initialDay }: { target: number; storag
   return (
     <div className="space-y-3">
       <label className="grid gap-1 text-sm sm:w-fit">Начало недели
-        <input type="date" className="min-h-11 w-full rounded-lg bg-tg-bg p-2 text-base" value={plan.start}
+        <input type="date" className="app-field min-w-0" value={plan.start}
           onChange={(event) => {
             if (isGuideDay(event.target.value)) save({ ...plan, start: event.target.value });
           }} />
@@ -111,7 +111,7 @@ function WeekTargets({ preference, day }: { preference: string; day?: string }) 
       <div role="group" aria-label="Калорийность плана" className="flex flex-wrap gap-2">
         {meals.map((meal) => (
           <button key={meal.target} type="button" aria-pressed={target === meal.target}
-            className="app-button app-secondary-action px-3 text-sm" onClick={() => {
+            className={`app-button px-3 text-sm ${target === meal.target ? "app-gradient-action" : "app-secondary-action"}`} onClick={() => {
               setTarget(meal.target);
               try { localStorage.setItem(preference, String(meal.target)); } catch {
                 // Memory state still applies for the current page.

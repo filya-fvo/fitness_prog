@@ -21,7 +21,7 @@ export function NutritionMenuDay({ items, day, onChange }: {
           <div className="space-y-1" key={item.name}>
             <label className="grid gap-1 text-sm font-medium">
               {item.name}
-              <select className="min-h-11 w-full rounded-lg bg-tg-bg p-2 text-base" value={item.recipe}
+              <select className="app-field min-w-0" value={item.recipe}
                 onChange={(event) => updateItem(index, { recipe: event.target.value })}>
                 {options.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}
               </select>

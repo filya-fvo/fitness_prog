@@ -85,10 +85,10 @@ for (const width of [320, 375, 393, 1440]) {
       });
 
       await page.goto("/help-center");
-      await expect(page.locator(".help-feature-action")).toHaveCount(2);
+      await expect(page.locator(".help-feature-action")).toHaveCount(3);
       await page.getByRole("button", { name: "Закрыть сообщение о PLUS" }).click();
       const actions = await page.locator(".help-feature-action").evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().width));
-      expect(actions).toHaveLength(2);
+      expect(actions).toHaveLength(3);
       expect(Math.max(...actions) - Math.min(...actions)).toBeLessThan(1);
       await contained(page);
       await shot("help", true);

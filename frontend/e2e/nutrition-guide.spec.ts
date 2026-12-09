@@ -59,6 +59,9 @@ test("opens recipe instructions, compares fibre, and updates a menu when a dish 
   await page.goto("/help-center");
   await page.getByRole("link", { name: /Питание.*Подбор продуктов/ }).click();
   await page.getByRole("button", { name: "Рецепты", exact: true }).click();
+  const photo = page.locator("img[src$='cottage-berries.webp']");
+  await expect(photo).toBeVisible();
+  await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await page.getByText("Творог с малиной и йогуртом", { exact: false }).first().click();
   await expect(page.getByText("Разомните творог вилкой.")).toBeVisible();
   await page.getByRole("combobox", { name: "Порции" }).first().selectOption("2");

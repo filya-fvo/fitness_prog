@@ -11,7 +11,7 @@ import { foods, recipes, type FoodId, type Nutrients } from "./nutritionGuideCon
 type SelectedFood = Nutrients & { id: string; name: string; guideId?: FoodId; portion: number };
 type Selection = { food: SelectedFood; amount: string };
 const guideFoodIds = Object.keys(foods) as FoodId[];
-const inputClass = "min-h-11 min-w-0 rounded-lg border border-tg-hint/30 bg-tg-bg px-3 text-base";
+const inputClass = "app-field min-w-0";
 
 function fromCatalog(product: NutritionProduct, portion = 100): SelectedFood {
   const guideId = resolveGuideFood(product.name_ru);
@@ -94,7 +94,7 @@ function Calculator({ owner, active, day }: { owner?: string; active: boolean; d
 
   return (
     <div className="space-y-4">
-      <div className="app-card space-y-3 p-3">
+      <div className="app-card app-card-indigo space-y-3 p-4">
         <h2 className="text-base font-semibold">Что есть под рукой</h2>
         <p className="text-xs text-tg-hint">Добавьте продукты и укажите, сколько каждого сейчас есть.</p>
         <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
@@ -106,7 +106,7 @@ function Calculator({ owner, active, day }: { owner?: string; active: boolean; d
                 disabled={selected.some(({ food }) => food.guideId === id)}>{foods[id].name}</option>)}
             </select>
           </label>
-          <button type="button" className="app-button app-secondary-action self-end" disabled={!ingredient} onClick={() => {
+          <button type="button" className="app-button app-gradient-action self-end" disabled={!ingredient} onClick={() => {
             if (!ingredient) return;
             add({ ...foods[ingredient], id: `guide-${ingredient}`, guideId: ingredient });
             setIngredient("");
@@ -146,7 +146,7 @@ function Calculator({ owner, active, day }: { owner?: string; active: boolean; d
 
       {selected.length ? (
         <>
-          <div className="app-card space-y-3 p-3">
+          <div className="app-card app-card-indigo space-y-3 p-4">
             <h2 className="text-base font-semibold">Ваш набор продуктов</h2>
             <ul className="divide-y divide-tg-hint/15">
               {selected.map(({ food, amount }) => (

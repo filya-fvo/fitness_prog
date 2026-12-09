@@ -1,14 +1,19 @@
 import { Link } from "react-router-dom";
 
-type Feature = "support" | "faq";
+type Feature = "support" | "faq" | "nutrition";
 type Props = { to: string; title: string; description: string; action: string; feature: Feature };
 
 const tone: Record<Feature, string> = {
   support: "from-[#252063] via-[#2c348c] to-[#0b1b3d]",
   faq: "from-[#311e69] via-[#342b88] to-[#0b1b3d]",
+  nutrition: "from-[#352065] via-[#342e76] to-[#101e3b]",
 };
 
 function Illustration({ feature }: { feature: Feature }) {
+  if (feature === "nutrition") {
+    return <img src="/recipe-photos/chicken-buckwheat.webp" alt="" width={508} height={508}
+      className="help-feature-photo" />;
+  }
   return (
     <svg data-help-illustration={feature} viewBox="0 0 128 128" aria-hidden="true" className="h-28 w-28 drop-shadow-[0_14px_12px_rgba(0,0,0,.35)]">
       {feature === "support" ? <>

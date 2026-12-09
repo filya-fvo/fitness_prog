@@ -58,10 +58,10 @@ function RecipeLogForm({ recipeId, portions, initialDay, initialMeal, owner }: {
         <div className="grid gap-2 sm:grid-cols-2">
           <label htmlFor={inputId} className="grid gap-1 text-sm">Дата записи
             <input id={inputId} type="date" disabled={busy} required value={day}
-              className="min-h-11 w-full rounded-lg bg-tg-bg p-2 text-base" onChange={(event) => setDay(event.target.value)} />
+              className="app-field min-w-0" onChange={(event) => setDay(event.target.value)} />
           </label>
           <label className="grid gap-1 text-sm">Приём пищи для записи
-            <select value={meal} disabled={busy} className="min-h-11 w-full rounded-lg bg-tg-bg p-2 text-base"
+            <select value={meal} disabled={busy} className="app-field min-w-0"
               onChange={(event) => setMeal(event.target.value as NutritionMealType)}>
               {Object.entries(mealOptions).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
             </select>

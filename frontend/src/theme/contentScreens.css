@@ -116,3 +116,64 @@
 @media (min-width: 1024px) {
   #diary-calendar { scroll-margin-top: 6rem; }
 }
+
+.help-feature-photo {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  margin: -0.75rem 0.6rem 0.65rem -0.6rem;
+  border-radius: 50%;
+  border: 2px solid rgb(224 210 255 / 65%);
+  box-shadow: 0 12px 28px rgb(1 9 29 / 55%);
+}
+
+.nutrition-guide-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(5.5rem, 26vw, 11rem);
+  gap: 1rem;
+  align-items: center;
+  padding: clamp(0.85rem, 3vw, 1.5rem);
+}
+.nutrition-guide-hero-copy {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
+.nutrition-guide-hero-art {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+  box-shadow: 0 12px 26px rgb(0 0 0 / 25%);
+}
+.nutrition-guide-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding: 0.4rem;
+}
+@media (min-width: 400px) {
+  .nutrition-guide-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 840px) {
+  .nutrition-guide-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+.nutrition-recipe-summary {
+  display: flex;
+  min-height: 3.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  cursor: pointer;
+  list-style: none;
+}
+.nutrition-recipe-summary::-webkit-details-marker { display: none; }
+.nutrition-recipe-summary:focus-visible { outline-offset: -3px; }
+.nutrition-recipe-photo {
+  width: clamp(3.35rem, 15vw, 5rem);
+  height: auto;
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: var(--radius-control);
+  object-fit: cover;
+}
+.nutrition-recipe[open] > .nutrition-recipe-summary .nutrition-recipe-chevron { transform: rotate(180deg); }

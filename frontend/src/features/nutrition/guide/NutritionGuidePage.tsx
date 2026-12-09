@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { Header } from "@/components/layout/Header";
+import { AppCard } from "@/components/ui/AppCard";
 
 import { NutritionCalculator } from "./NutritionCalculator";
 import { isGuideDay, normalizeFoodName, nutritionNumber } from "./nutritionGuide";
@@ -29,11 +30,11 @@ function ProductRanking({ nutrient }: { nutrient: "proteins" | "fiber" }) {
     return [{ ...food, amount: value * multiplier }];
   }).sort((a, b) => b.amount - a.amount);
   return (
-    <div className="app-card space-y-3 p-3">
+    <div className="app-card app-card-indigo space-y-3 p-4">
       <label className="flex flex-wrap items-center gap-2 text-sm">
         Сравнить продукты
         <select value={basis} onChange={(event) => setBasis(event.target.value as typeof basis)}
-          className="min-h-11 rounded-lg bg-tg-bg p-2 text-base">
+          className="app-field min-w-0">
           <option value="100g">На 100 г</option>
           <option value="portion">На примерную порцию</option>
           <option value="100kcal">На 100 ккал</option>
@@ -70,19 +71,21 @@ function RecipeLibrary({ day }: { day?: string }) {
     )
   );
   return (
-    <div className="space-y-2">
-      <label className="grid gap-1 text-sm sm:w-80">
-        Поиск рецептов
-        <input type="search" className="min-h-11 rounded-lg bg-tg-bg p-2 text-base" value={query} maxLength={100}
-          onChange={(event) => setQuery(event.target.value)} />
-      </label>
-      <label className="flex flex-wrap items-center gap-2 text-sm">
-        Приём пищи
-        <select value={category} onChange={(event) => setCategory(event.target.value)}
-          className="min-h-11 rounded-lg bg-tg-bg p-2 text-base">
-          {["Все блюда", "Завтрак", "Основное блюдо", "Перекус"].map((item) => <option key={item}>{item}</option>)}
-        </select>
-      </label>
+    <div className="space-y-3">
+      <div className="app-card app-card-indigo grid gap-3 p-4 sm:grid-cols-2">
+        <label className="app-field-wrap">
+          Поиск рецептов
+          <input type="search" className="app-field min-w-0" value={query} maxLength={100}
+            onChange={(event) => setQuery(event.target.value)} />
+        </label>
+        <label className="app-field-wrap">
+          Приём пищи
+          <select value={category} onChange={(event) => setCategory(event.target.value)}
+            className="app-field min-w-0">
+            {["Все блюда", "Завтрак", "Основное блюдо", "Перекус"].map((item) => <option key={item}>{item}</option>)}
+          </select>
+        </label>
+      </div>
       {visible.length ? visible.map((recipe) => <NutritionRecipeCard key={recipe.id} recipe={recipe} day={day} />)
         : <p role="status" className="text-sm">Рецепты не найдены.</p>}
     </div>
@@ -102,7 +105,7 @@ function DailyMenus({ day }: { day?: string }) {
       <p className="text-sm text-tg-hint">Выберите пример меню на день. Замена блюда пересчитает итог.</p>
       <div role="group" aria-label="Примеры меню" className="flex flex-wrap gap-2">
         {meals.map((menu) => (
-          <button key={menu.target} type="button" className="app-button app-secondary-action px-3 text-sm"
+          <button key={menu.target} type="button" className={`app-button px-3 text-sm ${menu.target === target ? "app-gradient-action" : "app-secondary-action"}`}
             aria-pressed={menu.target === target} onClick={() => setTarget(menu.target)}>
             ≈ {nutritionNumber(menu.target)} ккал
           </button>
@@ -120,12 +123,24 @@ export function NutritionGuidePage() {
   const day = requestedDay && isGuideDay(requestedDay) ? requestedDay : undefined;
 
   return (
-    <section className="mx-auto max-w-3xl space-y-3 pb-3">
+    <section className="space-y-4 pb-3">
       <Header title="Питание" subtitle="Рецепты, продукты и примеры меню" fallbackTo="/help-center" />
-      <nav aria-label="Питание" className="flex flex-wrap gap-2">
+      {active === "calculator" && !day ? (
+        <AppCard tone="plum" className="nutrition-guide-hero">
+          <div className="nutrition-guide-hero-copy">
+            <h2 className="text-xl font-bold leading-tight sm:text-2xl">Что приготовить сегодня?</h2>
+            <p className="text-sm text-tg-hint">Укажите продукты, которые есть дома, или выберите готовый рецепт.</p>
+            <button type="button" className="app-button app-gradient-action rounded-full px-4 text-sm"
+              onClick={() => setParams({ view: "recipes" }, { replace: true })}>Открыть рецепты <span aria-hidden="true">→</span></button>
+          </div>
+          <img src="/recipe-photos/chicken-wrap.webp" alt="" width={508} height={508}
+            className="nutrition-guide-hero-art" />
+        </AppCard>
+      ) : null}
+      <nav aria-label="Питание" className="nutrition-guide-nav app-card app-card-inset">
         {sections.map(({ id, label }) => (
           <button type="button" key={id} aria-pressed={active === id}
-            className={`app-button px-3 text-sm ${active === id ? "app-gradient-action" : "app-secondary-action"}`}
+            className={`app-button min-w-0 px-2 text-sm ${active === id ? "app-gradient-action" : "app-secondary-action"}`}
             onClick={() => setParams(day ? { view: id, day } : { view: id }, { replace: true })}>{label}</button>
         ))}
       </nav>
@@ -136,7 +151,7 @@ export function NutritionGuidePage() {
       {active === "menus" ? <DailyMenus day={day} /> : null}
       {active === "week" ? <NutritionWeek day={day} /> : null}
       <p className="text-xs text-tg-hint">КБЖУ блюд рассчитаны по справочному составу ингредиентов и зависят от продукта и приготовления.</p>
-      <Link to="/nutrition" className="inline-flex min-h-11 items-center text-sm font-medium text-tg-link">Открыть дневник питания →</Link>
+      <Link to={day ? `/nutrition?day=${day}` : "/nutrition"} className="app-button app-secondary-action inline-flex px-4 text-sm">Открыть дневник питания →</Link>
     </section>
   );
 }

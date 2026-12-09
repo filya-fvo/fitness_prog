@@ -5,6 +5,8 @@ import { NutritionRecipeLog } from "./NutritionRecipeLog";
 import { nutritionNumber, nutritionPortions, recipeNutrition } from "./nutritionGuide";
 import { foods, type Nutrients, type Recipe } from "./nutritionGuideContent";
 
+const photos = new Set(["cottage-berries", "banana-oats", "egg-toast", "chicken-buckwheat", "chicken-wrap", "lentils-feta"]);
+
 export function NutritionValues({ values }: { values: Nutrients }) {
   return (
     <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
@@ -15,7 +17,7 @@ export function NutritionValues({ values }: { values: Nutrients }) {
         ["Углеводы", values.carbs, "г"],
         ["Клетчатка", values.fiber, "г"],
       ] as const).map(([label, amount, unit]) => (
-        <div key={label} className="min-w-0 rounded-lg bg-tg-bg p-2">
+        <div key={label} className="app-card app-card-inset min-w-0 p-2">
           <dt className="text-xs text-tg-hint">{label}</dt>
           <dd className="font-semibold tabular-nums">{amount === null ? "Нет данных" : `${nutritionNumber(amount)} ${unit}`}</dd>
         </div>
@@ -36,17 +38,24 @@ export function NutritionRecipeCard({ recipe, portions = 1, onPortionsChange, da
   const totals = recipeNutrition(recipe, count);
   const choices = [...new Set([portions, localCount, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4])].sort((a, b) => a - b);
   return (
-    <details className="app-card rounded-xl px-3">
-      <summary className="min-h-11 cursor-pointer py-3 font-semibold">
-        {recipe.name}
-        <span className="mt-1 block pl-4 text-xs font-normal text-tg-hint">
-          {recipe.minutes} мин · {nutritionNumber(totals.calories)} ккал · {nutritionNumber(totals.proteins)} г белка
+    <details className="nutrition-recipe app-card overflow-hidden">
+      <summary className="nutrition-recipe-summary">
+        {photos.has(recipe.id) ? (
+          <img src={`/recipe-photos/${recipe.id}.webp`} alt="" loading="lazy" decoding="async" width={508} height={508}
+            className="nutrition-recipe-photo" />
+        ) : null}
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold leading-snug">{recipe.name}</span>
+          <span className="mt-1 block text-xs text-tg-hint">
+            {recipe.minutes} мин · {nutritionNumber(totals.calories)} ккал · {nutritionNumber(totals.proteins)} г белка
+          </span>
         </span>
+        <span className="nutrition-recipe-chevron text-tg-link" aria-hidden="true">⌄</span>
       </summary>
-      <div className="space-y-3 pb-3">
+      <div className="space-y-3 border-t border-tg-hint/15 p-4">
         <label className="flex items-center gap-2 text-sm">
           Порции
-          <select className="min-h-11 rounded-lg bg-tg-bg px-3 text-base" value={count}
+          <select className="app-field w-auto" value={count}
             onChange={(event) => (onPortionsChange ?? setLocalCount)(Number(event.target.value))}>
             {choices.map((choice) => <option key={choice} value={choice}>{nutritionPortions(choice)}</option>)}
           </select>
