@@ -17,6 +17,7 @@ RUN apt-get update \
 
 COPY backend/pyproject.toml backend/README.md ./
 COPY backend/app ./app
+COPY frontend/src/features/nutrition/guide/nutritionCatalog.json ./app/services/nutritionCatalog.json
 COPY backend/scripts ./scripts
 # Telegram /help and the admin resend action attach these canonical documents.
 # Keep them in /docs because telegram_bot resolves that path inside the image.

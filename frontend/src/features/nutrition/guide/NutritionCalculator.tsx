@@ -169,7 +169,7 @@ function Calculator({ owner, active, day }: { owner?: string; active: boolean; d
                 <p className="text-xs text-tg-hint">{missing.length
                   ? `Не хватает: ${missing.map(({ food, grams }) => `${foods[food].name} · ${grams} г`).join(", ")}`
                   : "Все ингредиенты есть на одну порцию"}</p>
-                <NutritionRecipeCard recipe={recipe} />
+                <NutritionRecipeCard recipe={recipe} day={day} />
               </div>
             )) : <p className="text-sm text-tg-hint">Эти продукты учтены в расчёте. Добавьте ингредиент из списка рецептов, чтобы увидеть варианты блюд.</p>}
           </div>

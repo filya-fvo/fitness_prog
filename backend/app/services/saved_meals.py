@@ -18,7 +18,7 @@ from app.services.nutrition_service import calc_kbju
 MAX_SAVED_MEALS = 50
 
 
-async def _lock_owner(session: AsyncSession, user: User, expected_owner: UUID) -> UUID:
+async def lock_nutrition_owner(session: AsyncSession, user: User, expected_owner: UUID) -> UUID:
     if user.id != expected_owner:
         raise HTTPException(409, "Аккаунт изменился")
     # Serialize retries with each other and use the same lock as merge and reset.
@@ -30,7 +30,7 @@ async def _lock_owner(session: AsyncSession, user: User, expected_owner: UUID) -
     return owner
 
 
-def _digest(payload: dict) -> str:
+def nutrition_operation_hash(payload: dict) -> str:
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
 
@@ -43,9 +43,9 @@ async def list_for_owner(session: AsyncSession, owner: UUID) -> list[SavedMealRe
 
 
 async def save(session: AsyncSession, user: User, body: SaveMeal) -> SavedMealResponse:
-    owner = await _lock_owner(session, user, body.expected_owner)
+    owner = await lock_nutrition_owner(session, user, body.expected_owner)
     meal_id = uuid5(NAMESPACE_URL, f"filfit:saved-meal:{owner}:{body.operation_id}")
-    request_hash = _digest(body.model_dump(mode="json"))
+    request_hash = nutrition_operation_hash(body.model_dump(mode="json"))
     existing = await session.get(SavedMeal, meal_id)
     if existing is not None:
         if existing.user_id != owner or existing.request_hash != request_hash or existing.is_deleted:
@@ -102,10 +102,10 @@ async def save(session: AsyncSession, user: User, body: SaveMeal) -> SavedMealRe
 
 
 async def apply(session: AsyncSession, user: User, meal_id: UUID, body: ApplySavedMeal) -> int:
-    owner = await _lock_owner(session, user, body.expected_owner)
+    owner = await lock_nutrition_owner(session, user, body.expected_owner)
     payload = body.model_dump(mode="json", exclude={"grams"})
     payload.update(meal_id=str(meal_id), grams=[str(grams.normalize()) for grams in body.grams])
-    request_hash = _digest(payload)
+    request_hash = nutrition_operation_hash(payload)
     receipt = await session.get(SavedMealReceipt, (owner, body.operation_id))
     if receipt is not None:
         if receipt.request_hash != request_hash:
@@ -151,7 +151,7 @@ async def apply(session: AsyncSession, user: User, meal_id: UUID, body: ApplySav
 
 
 async def delete(session: AsyncSession, user: User, meal_id: UUID, expected_owner: UUID) -> None:
-    owner = await _lock_owner(session, user, expected_owner)
+    owner = await lock_nutrition_owner(session, user, expected_owner)
     meal = await session.scalar(select(SavedMeal).where(
         SavedMeal.id == meal_id, SavedMeal.user_id == owner, SavedMeal.is_deleted.is_(False),
     ))

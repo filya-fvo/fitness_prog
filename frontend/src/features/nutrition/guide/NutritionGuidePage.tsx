@@ -2,12 +2,13 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { Header } from "@/components/layout/Header";
-import { parseLocalDateInput } from "@/utils/energyTargets";
 
 import { NutritionCalculator } from "./NutritionCalculator";
-import { calculateMeal, nutritionNumber } from "./nutritionGuide";
+import { isGuideDay, normalizeFoodName, nutritionNumber } from "./nutritionGuide";
 import { fiberSource, foods, meals, recipes } from "./nutritionGuideContent";
-import { NutritionRecipeCard, NutritionValues } from "./NutritionRecipeCard";
+import { NutritionRecipeCard } from "./NutritionRecipeCard";
+import { NutritionMenuDay } from "./NutritionMenuDay";
+import { NutritionWeek } from "./NutritionWeek";
 
 const sections = [
   { id: "calculator", label: "Что приготовить" },
@@ -15,8 +16,8 @@ const sections = [
   { id: "protein", label: "Белок" },
   { id: "fiber", label: "Клетчатка" },
   { id: "menus", label: "Меню на день" },
+  { id: "week", label: "План на неделю" },
 ] as const;
-const recipeById = new Map(recipes.map((recipe) => [recipe.id, recipe]));
 
 function ProductRanking({ nutrient }: { nutrient: "proteins" | "fiber" }) {
   const [basis, setBasis] = useState<"100g" | "portion" | "100kcal">("100g");
@@ -58,11 +59,23 @@ function ProductRanking({ nutrient }: { nutrient: "proteins" | "fiber" }) {
   );
 }
 
-function RecipeLibrary() {
+function RecipeLibrary({ day }: { day?: string }) {
   const [category, setCategory] = useState("Все блюда");
-  const visible = category === "Все блюда" ? recipes : recipes.filter((recipe) => recipe.category === category);
+  const [query, setQuery] = useState("");
+  const normalized = normalizeFoodName(query);
+  const visible = recipes.filter((recipe) =>
+    (category === "Все блюда" || recipe.category === category) && (
+      normalizeFoodName(recipe.name).includes(normalized) ||
+      recipe.ingredients.some(({ food }) => normalizeFoodName(foods[food].name).includes(normalized))
+    )
+  );
   return (
     <div className="space-y-2">
+      <label className="grid gap-1 text-sm sm:w-80">
+        Поиск рецептов
+        <input type="search" className="min-h-11 rounded-lg bg-tg-bg p-2 text-base" value={query} maxLength={100}
+          onChange={(event) => setQuery(event.target.value)} />
+      </label>
       <label className="flex flex-wrap items-center gap-2 text-sm">
         Приём пищи
         <select value={category} onChange={(event) => setCategory(event.target.value)}
@@ -70,45 +83,19 @@ function RecipeLibrary() {
           {["Все блюда", "Завтрак", "Основное блюдо", "Перекус"].map((item) => <option key={item}>{item}</option>)}
         </select>
       </label>
-      {visible.map((recipe) => <NutritionRecipeCard key={recipe.id} recipe={recipe} />)}
+      {visible.length ? visible.map((recipe) => <NutritionRecipeCard key={recipe.id} recipe={recipe} day={day} />)
+        : <p role="status" className="text-sm">Рецепты не найдены.</p>}
     </div>
   );
 }
 
-function DailyMenu({ menu }: { menu: (typeof meals)[number] }) {
+function DailyMenu({ menu, day }: { menu: (typeof meals)[number]; day?: string }) {
   const [items, setItems] = useState(menu.items);
-  function updateItem(index: number, patch: { recipe?: string; portions?: number }) {
-    setItems((previous) => previous.map((entry, itemIndex) => itemIndex === index ? { ...entry, ...patch } : entry));
-  }
-  const total = calculateMeal(items.flatMap(({ recipe, portions }) => {
-    return recipeById.get(recipe)?.ingredients.map(({ food, grams }) => ({ food: foods[food], grams: grams * portions })) ?? [];
-  }));
-  return (
-    <div className="space-y-3">
-      <NutritionValues values={total} />
-      {items.map((item, index) => {
-        const recipe = recipeById.get(item.recipe);
-        if (!recipe) return null;
-        const options = recipes.filter((candidate) => candidate.category === recipe.category);
-        return (
-          <div className="space-y-1" key={item.name}>
-            <label className="grid gap-1 text-sm font-medium">
-              {item.name}
-              <select className="min-h-11 w-full rounded-lg bg-tg-bg p-2 text-base" value={item.recipe}
-                onChange={(event) => updateItem(index, { recipe: event.target.value })}>
-                {options.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}
-              </select>
-            </label>
-            <NutritionRecipeCard key={recipe.id} recipe={recipe} portions={item.portions}
-              onPortionsChange={(portions) => updateItem(index, { portions })} />
-          </div>
-        );
-      })}
-    </div>
-  );
+  return <NutritionMenuDay items={items} day={day} onChange={setItems} />;
 }
 
-function DailyMenus() {
+
+function DailyMenus({ day }: { day?: string }) {
   const [target, setTarget] = useState(meals[0].target);
   return (
     <div className="space-y-3">
@@ -121,7 +108,7 @@ function DailyMenus() {
           </button>
         ))}
       </div>
-      {meals.filter((menu) => menu.target === target).map((menu) => <DailyMenu key={menu.target} menu={menu} />)}
+      {meals.filter((menu) => menu.target === target).map((menu) => <DailyMenu key={menu.target} menu={menu} day={day} />)}
     </div>
   );
 }
@@ -130,7 +117,7 @@ export function NutritionGuidePage() {
   const [params, setParams] = useSearchParams();
   const active = sections.find(({ id }) => id === params.get("view"))?.id ?? "calculator";
   const requestedDay = params.get("day");
-  const day = requestedDay && parseLocalDateInput(requestedDay) ? requestedDay : undefined;
+  const day = requestedDay && isGuideDay(requestedDay) ? requestedDay : undefined;
 
   return (
     <section className="mx-auto max-w-3xl space-y-3 pb-3">
@@ -145,8 +132,9 @@ export function NutritionGuidePage() {
       <div hidden={active !== "calculator"}><NutritionCalculator active={active === "calculator"} day={day} /></div>
       {active === "protein" ? <ProductRanking key="protein" nutrient="proteins" /> : null}
       {active === "fiber" ? <ProductRanking key="fiber" nutrient="fiber" /> : null}
-      {active === "recipes" ? <RecipeLibrary /> : null}
-      {active === "menus" ? <DailyMenus /> : null}
+      {active === "recipes" ? <RecipeLibrary day={day} /> : null}
+      {active === "menus" ? <DailyMenus day={day} /> : null}
+      {active === "week" ? <NutritionWeek day={day} /> : null}
       <p className="text-xs text-tg-hint">КБЖУ блюд рассчитаны по справочному составу ингредиентов и зависят от продукта и приготовления.</p>
       <Link to="/nutrition" className="inline-flex min-h-11 items-center text-sm font-medium text-tg-link">Открыть дневник питания →</Link>
     </section>

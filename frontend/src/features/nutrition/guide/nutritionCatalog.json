@@ -1,0 +1,1106 @@
+{
+  "foods": {
+    "chicken": {"name":"Курица варёная","portion":130,"calories":170,"proteins":25,"fats":7,"carbs":0,"fiber":0},
+    "tuna": {"name":"Тунец в собственном соку","portion":100,"calories":96,"proteins":21,"fats":1,"carbs":0,"fiber":0},
+    "shrimp": {"name":"Креветки варёные","portion":120,"calories":95,"proteins":22,"fats":1,"carbs":0,"fiber":0},
+    "cottage": {"name":"Творог 5%","portion":150,"calories":121,"proteins":17,"fats":5,"carbs":1.8,"fiber":0},
+    "yogurt": {"name":"Греческий йогурт 2%","portion":150,"calories":73,"proteins":10,"fats":2,"carbs":3.5,"fiber":0},
+    "feta": {"name":"Сыр фета","portion":30,"calories":264,"proteins":14,"fats":21,"carbs":4,"fiber":0},
+    "milk": {"name":"Молоко 2.5%","portion":150,"calories":52,"proteins":2.8,"fats":2.5,"carbs":4.7,"fiber":0},
+    "eggs": {"name":"Яйцо куриное","portion":100,"calories":155,"proteins":13,"fats":11,"carbs":1.1,"fiber":0},
+    "oats": {"name":"Овсяные хлопья сухие","portion":50,"calories":352,"proteins":12,"fats":6,"carbs":60,"fiber":null},
+    "buckwheat": {"name":"Гречка варёная","portion":150,"calories":110,"proteins":4.2,"fats":1.1,"carbs":21,"fiber":null},
+    "bulgur": {"name":"Булгур варёный","portion":150,"calories":83,"proteins":3.1,"fats":0.2,"carbs":18.6,"fiber":4.5},
+    "quinoa": {"name":"Киноа варёная","portion":150,"calories":120,"proteins":4.4,"fats":1.9,"carbs":21,"fiber":null},
+    "lentils": {"name":"Чечевица варёная","portion":150,"calories":116,"proteins":9,"fats":0.4,"carbs":20,"fiber":7.9},
+    "chickpeas": {"name":"Нут варёный","portion":120,"calories":164,"proteins":8.9,"fats":2.6,"carbs":27,"fiber":null},
+    "potato": {"name":"Картофель запечённый","portion":180,"calories":93,"proteins":2.5,"fats":0.1,"carbs":21,"fiber":null},
+    "broccoli": {"name":"Брокколи варёная","portion":130,"calories":35,"proteins":2.4,"fats":0.4,"carbs":7,"fiber":null},
+    "cucumber": {"name":"Огурец","portion":100,"calories":15,"proteins":0.8,"fats":0.1,"carbs":2.8,"fiber":null},
+    "tomato": {"name":"Помидор","portion":120,"calories":18,"proteins":0.9,"fats":0.2,"carbs":3.9,"fiber":null},
+    "carrot": {"name":"Морковь сырая","portion":80,"calories":41,"proteins":0.9,"fats":0.2,"carbs":9.6,"fiber":null},
+    "avocado": {"name":"Авокадо","portion":60,"calories":160,"proteins":2,"fats":15,"carbs":9,"fiber":6.7},
+    "banana": {"name":"Банан","portion":120,"calories":96,"proteins":1.5,"fats":0.5,"carbs":21,"fiber":null},
+    "apple": {"name":"Яблоко с кожурой","portion":170,"calories":52,"proteins":0.3,"fats":0.2,"carbs":14,"fiber":2.4},
+    "raspberries": {"name":"Малина","portion":100,"calories":52,"proteins":1.2,"fats":0.7,"carbs":12,"fiber":6.5},
+    "chia": {"name":"Семена чиа","portion":12,"calories":486,"proteins":17,"fats":31,"carbs":42,"fiber":34.4},
+    "almonds": {"name":"Миндаль","portion":25,"calories":579,"proteins":21,"fats":50,"carbs":22,"fiber":null},
+    "peanut": {"name":"Арахисовая паста","portion":20,"calories":588,"proteins":25,"fats":50,"carbs":20,"fiber":null},
+    "bread": {"name":"Хлеб цельнозерновой","portion":65,"calories":247,"proteins":9,"fats":3.5,"carbs":41,"fiber":null},
+    "lavash": {"name":"Лаваш тонкий","portion":75,"calories":275,"proteins":9,"fats":1,"carbs":56,"fiber":null},
+    "oil": {"name":"Оливковое масло","portion":10,"calories":884,"proteins":0,"fats":100,"carbs":0,"fiber":0}
+  },
+  "recipes": [
+    {
+      "id": "cottage-berries",
+      "name": "Творог с малиной и йогуртом",
+      "category": "Завтрак",
+      "minutes": 5,
+      "ingredients": [
+        {
+          "food": "cottage",
+          "grams": 150
+        },
+        {
+          "food": "yogurt",
+          "grams": 100
+        },
+        {
+          "food": "raspberries",
+          "grams": 80
+        }
+      ],
+      "steps": [
+        "Разомните творог вилкой.",
+        "Вмешайте йогурт до нужной густоты.",
+        "Промойте малину и выложите сверху."
+      ]
+    },
+    {
+      "id": "banana-oats",
+      "name": "Овсянка с йогуртом, бананом и арахисовой пастой",
+      "category": "Завтрак",
+      "minutes": 12,
+      "ingredients": [
+        {
+          "food": "oats",
+          "grams": 60
+        },
+        {
+          "food": "milk",
+          "grams": 150
+        },
+        {
+          "food": "banana",
+          "grams": 100
+        },
+        {
+          "food": "yogurt",
+          "grams": 120
+        },
+        {
+          "food": "peanut",
+          "grams": 15
+        }
+      ],
+      "steps": [
+        "Сварите хлопья на молоке по инструкции на упаковке.",
+        "Снимите с огня и дайте каше немного остыть.",
+        "Добавьте йогурт, нарезанный банан и арахисовую пасту."
+      ]
+    },
+    {
+      "id": "egg-toast",
+      "name": "Тосты с яйцом и авокадо",
+      "category": "Завтрак",
+      "minutes": 16,
+      "ingredients": [
+        {
+          "food": "eggs",
+          "grams": 100
+        },
+        {
+          "food": "bread",
+          "grams": 70
+        },
+        {
+          "food": "avocado",
+          "grams": 60
+        },
+        {
+          "food": "tomato",
+          "grams": 90
+        }
+      ],
+      "steps": [
+        "Сварите яйца вкрутую, остудите и очистите.",
+        "Подсушите хлеб. Разомните мякоть авокадо и распределите по тостам.",
+        "Нарежьте яйца и помидор и выложите поверх авокадо."
+      ]
+    },
+    {
+      "id": "chia-yogurt",
+      "name": "Йогурт с чиа и малиной",
+      "category": "Перекус",
+      "minutes": 20,
+      "ingredients": [
+        {
+          "food": "yogurt",
+          "grams": 200
+        },
+        {
+          "food": "chia",
+          "grams": 12
+        },
+        {
+          "food": "raspberries",
+          "grams": 100
+        }
+      ],
+      "steps": [
+        "Вмешайте чиа в йогурт.",
+        "Оставьте в холодильнике на 15 минут, чтобы семена набухли.",
+        "Перемешайте ещё раз и добавьте ягоды."
+      ]
+    },
+    {
+      "id": "cottage-apple",
+      "name": "Творог с яблоком и миндалём",
+      "category": "Перекус",
+      "minutes": 7,
+      "ingredients": [
+        {
+          "food": "cottage",
+          "grams": 160
+        },
+        {
+          "food": "apple",
+          "grams": 130
+        },
+        {
+          "food": "almonds",
+          "grams": 18
+        }
+      ],
+      "steps": [
+        "Промойте яблоко, удалите сердцевину и нарежьте мякоть кубиками.",
+        "Порубите миндаль.",
+        "Выложите яблоко на творог и посыпьте миндалём."
+      ]
+    },
+    {
+      "id": "banana-drink",
+      "name": "Банановый йогурт с овсяными хлопьями",
+      "category": "Перекус",
+      "minutes": 6,
+      "ingredients": [
+        {
+          "food": "yogurt",
+          "grams": 180
+        },
+        {
+          "food": "banana",
+          "grams": 120
+        },
+        {
+          "food": "milk",
+          "grams": 100
+        },
+        {
+          "food": "oats",
+          "grams": 25
+        }
+      ],
+      "steps": [
+        "Проверьте, что хлопья можно есть без варки, или приготовьте их по упаковке.",
+        "Нарежьте банан. Соедините его с йогуртом, молоком и подготовленными хлопьями.",
+        "Взбейте блендером до однородной текстуры."
+      ]
+    },
+    {
+      "id": "chicken-buckwheat",
+      "name": "Гречка с курицей и брокколи",
+      "category": "Основное блюдо",
+      "minutes": 15,
+      "ingredients": [
+        {
+          "food": "chicken",
+          "grams": 150
+        },
+        {
+          "food": "buckwheat",
+          "grams": 230
+        },
+        {
+          "food": "broccoli",
+          "grams": 140
+        },
+        {
+          "food": "oil",
+          "grams": 10
+        }
+      ],
+      "steps": [
+        "Нарежьте готовую курицу и разделите варёную брокколи на небольшие соцветия.",
+        "Прогрейте готовую гречку, курицу и брокколи до горячего состояния.",
+        "Переложите в тарелку и добавьте оливковое масло."
+      ]
+    },
+    {
+      "id": "chicken-wrap",
+      "name": "Лаваш с курицей и йогуртовой заправкой",
+      "category": "Основное блюдо",
+      "minutes": 12,
+      "ingredients": [
+        {
+          "food": "lavash",
+          "grams": 75
+        },
+        {
+          "food": "chicken",
+          "grams": 150
+        },
+        {
+          "food": "cucumber",
+          "grams": 90
+        },
+        {
+          "food": "tomato",
+          "grams": 100
+        },
+        {
+          "food": "yogurt",
+          "grams": 65
+        }
+      ],
+      "steps": [
+        "Нарежьте готовую курицу полосками, а огурец и помидор тонкими ломтиками.",
+        "Распределите йогурт по лавашу и добавьте начинку, оставив свободные края.",
+        "Подверните края и сверните плотным рулетом."
+      ]
+    },
+    {
+      "id": "tuna-avocado",
+      "name": "Тосты с тунцом и авокадо",
+      "category": "Основное блюдо",
+      "minutes": 10,
+      "ingredients": [
+        {
+          "food": "bread",
+          "grams": 100
+        },
+        {
+          "food": "tuna",
+          "grams": 130
+        },
+        {
+          "food": "avocado",
+          "grams": 100
+        },
+        {
+          "food": "tomato",
+          "grams": 100
+        }
+      ],
+      "steps": [
+        "Слейте жидкость из банки тунца и разомните мякоть авокадо.",
+        "Смешайте тунец с авокадо и подсушите хлеб.",
+        "Выложите смесь на тосты и добавьте ломтики помидора."
+      ]
+    },
+    {
+      "id": "tuna-potato",
+      "name": "Запечённый картофель с тунцом",
+      "category": "Основное блюдо",
+      "minutes": 12,
+      "ingredients": [
+        {
+          "food": "potato",
+          "grams": 260
+        },
+        {
+          "food": "tuna",
+          "grams": 120
+        },
+        {
+          "food": "yogurt",
+          "grams": 110
+        },
+        {
+          "food": "cucumber",
+          "grams": 90
+        },
+        {
+          "food": "oil",
+          "grams": 8
+        }
+      ],
+      "steps": [
+        "Разогрейте готовый запечённый картофель. Слейте жидкость из тунца.",
+        "Мелко нарежьте огурец, смешайте его с йогуртом и тунцом.",
+        "Разрежьте картофель, добавьте начинку и полейте маслом."
+      ]
+    },
+    {
+      "id": "shrimp-quinoa",
+      "name": "Киноа с креветками и огурцом",
+      "category": "Основное блюдо",
+      "minutes": 10,
+      "ingredients": [
+        {
+          "food": "quinoa",
+          "grams": 220
+        },
+        {
+          "food": "shrimp",
+          "grams": 140
+        },
+        {
+          "food": "cucumber",
+          "grams": 100
+        },
+        {
+          "food": "tomato",
+          "grams": 100
+        },
+        {
+          "food": "oil",
+          "grams": 14
+        }
+      ],
+      "steps": [
+        "Промойте и нарежьте огурец и помидор.",
+        "Соедините готовую киноа с готовыми варёными креветками и овощами.",
+        "Добавьте масло и аккуратно перемешайте."
+      ]
+    },
+    {
+      "id": "lentils-feta",
+      "name": "Салат из чечевицы с фетой",
+      "category": "Основное блюдо",
+      "minutes": 12,
+      "ingredients": [
+        {
+          "food": "lentils",
+          "grams": 230
+        },
+        {
+          "food": "feta",
+          "grams": 60
+        },
+        {
+          "food": "tomato",
+          "grams": 120
+        },
+        {
+          "food": "cucumber",
+          "grams": 130
+        },
+        {
+          "food": "oil",
+          "grams": 10
+        }
+      ],
+      "steps": [
+        "Дайте варёной чечевице остыть. Нарежьте огурец и помидор.",
+        "Соедините чечевицу с овощами и маслом.",
+        "Раскрошите фету сверху."
+      ]
+    },
+    {
+      "id": "chickpea-yogurt",
+      "name": "Нут с йогуртовой заправкой",
+      "category": "Основное блюдо",
+      "minutes": 9,
+      "ingredients": [
+        {
+          "food": "chickpeas",
+          "grams": 180
+        },
+        {
+          "food": "yogurt",
+          "grams": 150
+        },
+        {
+          "food": "carrot",
+          "grams": 100
+        },
+        {
+          "food": "cucumber",
+          "grams": 100
+        },
+        {
+          "food": "oil",
+          "grams": 10
+        }
+      ],
+      "steps": [
+        "Слейте жидкость с готового нута.",
+        "Натрите морковь и нарежьте огурец. Смешайте овощи с нутом.",
+        "Смешайте йогурт с маслом и заправьте салат."
+      ]
+    },
+    {
+      "id": "bulgur-chicken",
+      "name": "Булгур с курицей и свежими овощами",
+      "category": "Основное блюдо",
+      "minutes": 12,
+      "ingredients": [
+        {
+          "food": "chicken",
+          "grams": 155
+        },
+        {
+          "food": "bulgur",
+          "grams": 270
+        },
+        {
+          "food": "tomato",
+          "grams": 130
+        },
+        {
+          "food": "cucumber",
+          "grams": 100
+        },
+        {
+          "food": "oil",
+          "grams": 15
+        }
+      ],
+      "steps": [
+        "Нарежьте готовую курицу, огурец и помидор.",
+        "Отдельно прогрейте готовый булгур и курицу до горячего состояния.",
+        "Подавайте с нарезанными овощами и оливковым маслом."
+      ]
+    },
+    {
+      "id": "shrimp-potato",
+      "name": "Картофель с креветками и брокколи",
+      "category": "Основное блюдо",
+      "minutes": 13,
+      "ingredients": [
+        {
+          "food": "potato",
+          "grams": 270
+        },
+        {
+          "food": "shrimp",
+          "grams": 170
+        },
+        {
+          "food": "broccoli",
+          "grams": 150
+        },
+        {
+          "food": "yogurt",
+          "grams": 100
+        },
+        {
+          "food": "oil",
+          "grams": 12
+        }
+      ],
+      "steps": [
+        "Разрежьте готовый картофель и прогрейте его с варёной брокколи.",
+        "Добавьте готовые варёные креветки.",
+        "Разложите по тарелкам и заправьте смесью йогурта и масла."
+      ]
+    },
+    {
+      "id": "warm-apple-oats",
+      "name": "Овсянка с яблоком и творогом",
+      "category": "Завтрак",
+      "minutes": 13,
+      "ingredients": [
+        {
+          "food": "oats",
+          "grams": 50
+        },
+        {
+          "food": "milk",
+          "grams": 130
+        },
+        {
+          "food": "apple",
+          "grams": 120
+        },
+        {
+          "food": "cottage",
+          "grams": 120
+        }
+      ],
+      "steps": [
+        "Сварите хлопья на молоке. При необходимости добавьте воды.",
+        "Удалите сердцевину яблока, нарежьте мякоть и прогрейте в каше пару минут.",
+        "Снимите кашу с огня и добавьте творог."
+      ]
+    },
+    {
+      "id": "berry-cottage-toast",
+      "name": "Тосты с творогом и малиной",
+      "category": "Завтрак",
+      "minutes": 7,
+      "ingredients": [
+        {
+          "food": "bread",
+          "grams": 80
+        },
+        {
+          "food": "cottage",
+          "grams": 150
+        },
+        {
+          "food": "raspberries",
+          "grams": 100
+        },
+        {
+          "food": "yogurt",
+          "grams": 50
+        }
+      ],
+      "steps": [
+        "Подсушите хлеб на сухой сковороде.",
+        "Разотрите творог с йогуртом и распределите по тостам.",
+        "Разомните половину малины вилкой, выложите сверху вместе с целыми ягодами."
+      ]
+    },
+    {
+      "id": "feta-egg-wrap",
+      "name": "Лаваш с омлетом, фетой и помидором",
+      "category": "Завтрак",
+      "minutes": 12,
+      "ingredients": [
+        {
+          "food": "lavash",
+          "grams": 60
+        },
+        {
+          "food": "eggs",
+          "grams": 150
+        },
+        {
+          "food": "feta",
+          "grams": 35
+        },
+        {
+          "food": "tomato",
+          "grams": 100
+        },
+        {
+          "food": "oil",
+          "grams": 5
+        }
+      ],
+      "steps": [
+        "Взбейте яйца и пожарьте тонкий омлет на масле до полной готовности.",
+        "Нарежьте помидор и раскрошите фету.",
+        "Выложите омлет и начинку на лаваш, подверните края и сверните."
+      ]
+    },
+    {
+      "id": "buckwheat-egg-bowl",
+      "name": "Гречка с яйцом и фетой",
+      "category": "Завтрак",
+      "minutes": 12,
+      "ingredients": [
+        {
+          "food": "buckwheat",
+          "grams": 180
+        },
+        {
+          "food": "eggs",
+          "grams": 100
+        },
+        {
+          "food": "feta",
+          "grams": 30
+        },
+        {
+          "food": "tomato",
+          "grams": 120
+        }
+      ],
+      "steps": [
+        "Сварите яйца вкрутую и очистите.",
+        "Разогрейте готовую гречку, нарежьте помидор.",
+        "Выложите всё в миску и раскрошите фету поверх гречки."
+      ]
+    },
+    {
+      "id": "banana-cottage-bowl",
+      "name": "Творожный крем с бананом и чиа",
+      "category": "Завтрак",
+      "minutes": 10,
+      "ingredients": [
+        {
+          "food": "cottage",
+          "grams": 180
+        },
+        {
+          "food": "banana",
+          "grams": 110
+        },
+        {
+          "food": "yogurt",
+          "grams": 90
+        },
+        {
+          "food": "chia",
+          "grams": 10
+        }
+      ],
+      "steps": [
+        "Очистите банан. Половину разомните вилкой, остальное нарежьте.",
+        "Взбейте творог, йогурт и размятый банан.",
+        "Добавьте ломтики банана и чиа, перемешайте и дайте постоять несколько минут."
+      ]
+    },
+    {
+      "id": "quinoa-berry-bowl",
+      "name": "Тёплая киноа с йогуртом и малиной",
+      "category": "Завтрак",
+      "minutes": 8,
+      "ingredients": [
+        {
+          "food": "quinoa",
+          "grams": 170
+        },
+        {
+          "food": "yogurt",
+          "grams": 180
+        },
+        {
+          "food": "raspberries",
+          "grams": 100
+        },
+        {
+          "food": "almonds",
+          "grams": 15
+        }
+      ],
+      "steps": [
+        "Разогрейте готовую киноа с ложкой воды.",
+        "Переложите в миску и дайте немного остыть, затем добавьте йогурт.",
+        "Посыпьте малиной и порубленным миндалём."
+      ]
+    },
+    {
+      "id": "egg-yogurt-toast",
+      "name": "Яичный салат на тостах",
+      "category": "Завтрак",
+      "minutes": 15,
+      "ingredients": [
+        {
+          "food": "eggs",
+          "grams": 150
+        },
+        {
+          "food": "yogurt",
+          "grams": 75
+        },
+        {
+          "food": "bread",
+          "grams": 80
+        },
+        {
+          "food": "cucumber",
+          "grams": 100
+        }
+      ],
+      "steps": [
+        "Сварите яйца вкрутую, остудите и нарежьте кубиками.",
+        "Промойте и мелко нарежьте огурец, смешайте с яйцами и йогуртом.",
+        "Подсушите хлеб и выложите салат на тосты перед подачей."
+      ]
+    },
+    {
+      "id": "chicken-potato-bowl",
+      "name": "Картофель с курицей и свежим помидором",
+      "category": "Основное блюдо",
+      "minutes": 12,
+      "ingredients": [
+        {
+          "food": "chicken",
+          "grams": 160
+        },
+        {
+          "food": "potato",
+          "grams": 240
+        },
+        {
+          "food": "tomato",
+          "grams": 120
+        },
+        {
+          "food": "yogurt",
+          "grams": 90
+        },
+        {
+          "food": "oil",
+          "grams": 8
+        }
+      ],
+      "steps": [
+        "Нарежьте готовый картофель и курицу, вместе прогрейте.",
+        "Нарежьте помидор и смешайте йогурт с маслом.",
+        "Выложите помидор рядом с курицей и картофелем, полейте заправкой."
+      ]
+    },
+    {
+      "id": "crunchy-chicken-chickpeas",
+      "name": "Салат с курицей, нутом и морковью",
+      "category": "Основное блюдо",
+      "minutes": 12,
+      "ingredients": [
+        {
+          "food": "chicken",
+          "grams": 140
+        },
+        {
+          "food": "chickpeas",
+          "grams": 150
+        },
+        {
+          "food": "carrot",
+          "grams": 90
+        },
+        {
+          "food": "cucumber",
+          "grams": 100
+        },
+        {
+          "food": "yogurt",
+          "grams": 85
+        }
+      ],
+      "steps": [
+        "Слейте жидкость с готового нута и нарежьте готовую курицу.",
+        "Натрите морковь и нарежьте огурец.",
+        "Смешайте всё в миске и заправьте йогуртом."
+      ]
+    },
+    {
+      "id": "tuna-bulgur",
+      "name": "Булгур с тунцом и помидорами",
+      "category": "Основное блюдо",
+      "minutes": 10,
+      "ingredients": [
+        {
+          "food": "bulgur",
+          "grams": 200
+        },
+        {
+          "food": "tuna",
+          "grams": 130
+        },
+        {
+          "food": "tomato",
+          "grams": 150
+        },
+        {
+          "food": "cucumber",
+          "grams": 100
+        },
+        {
+          "food": "oil",
+          "grams": 10
+        }
+      ],
+      "steps": [
+        "Разрыхлите готовый булгур вилкой.",
+        "Слейте жидкость из тунца и разберите его на кусочки. Нарежьте овощи.",
+        "Соедините всё в миске, добавьте масло и перемешайте."
+      ]
+    },
+    {
+      "id": "tuna-chickpea-wrap",
+      "name": "Лаваш с тунцом и нутом",
+      "category": "Основное блюдо",
+      "minutes": 12,
+      "ingredients": [
+        {
+          "food": "lavash",
+          "grams": 75
+        },
+        {
+          "food": "tuna",
+          "grams": 120
+        },
+        {
+          "food": "chickpeas",
+          "grams": 100
+        },
+        {
+          "food": "yogurt",
+          "grams": 75
+        },
+        {
+          "food": "cucumber",
+          "grams": 100
+        }
+      ],
+      "steps": [
+        "Слейте жидкость с нута и тунца. Разомните нут с йогуртом.",
+        "Нарежьте огурец соломкой и разберите тунец вилкой.",
+        "Намажьте лаваш нутом, добавьте тунец и огурец, сверните."
+      ]
+    },
+    {
+      "id": "shrimp-bulgur-feta",
+      "name": "Булгур с креветками и фетой",
+      "category": "Основное блюдо",
+      "minutes": 12,
+      "ingredients": [
+        {
+          "food": "bulgur",
+          "grams": 210
+        },
+        {
+          "food": "shrimp",
+          "grams": 150
+        },
+        {
+          "food": "feta",
+          "grams": 35
+        },
+        {
+          "food": "broccoli",
+          "grams": 130
+        },
+        {
+          "food": "oil",
+          "grams": 8
+        }
+      ],
+      "steps": [
+        "Разогрейте готовый булгур и варёную брокколи.",
+        "Нарежьте брокколи и соедините с булгуром и готовыми креветками.",
+        "Добавьте масло и раскрошите фету сверху."
+      ]
+    },
+    {
+      "id": "lentils-egg",
+      "name": "Чечевица с яйцом и брокколи",
+      "category": "Основное блюдо",
+      "minutes": 15,
+      "ingredients": [
+        {
+          "food": "lentils",
+          "grams": 210
+        },
+        {
+          "food": "eggs",
+          "grams": 100
+        },
+        {
+          "food": "broccoli",
+          "grams": 130
+        },
+        {
+          "food": "yogurt",
+          "grams": 75
+        },
+        {
+          "food": "oil",
+          "grams": 8
+        }
+      ],
+      "steps": [
+        "Сварите яйца вкрутую. Очистите и разрежьте их.",
+        "Прогрейте готовую чечевицу и варёную брокколи.",
+        "Разложите по тарелке и подайте с яйцами и йогуртом, смешанным с маслом."
+      ]
+    },
+    {
+      "id": "lentil-chicken-soup",
+      "name": "Быстрый суп с чечевицей и курицей",
+      "category": "Основное блюдо",
+      "minutes": 20,
+      "ingredients": [
+        {
+          "food": "lentils",
+          "grams": 170
+        },
+        {
+          "food": "chicken",
+          "grams": 150
+        },
+        {
+          "food": "tomato",
+          "grams": 150
+        },
+        {
+          "food": "carrot",
+          "grams": 80
+        },
+        {
+          "food": "oil",
+          "grams": 8
+        }
+      ],
+      "steps": [
+        "Натрите морковь и потушите её на масле с нарезанным помидором 5 минут.",
+        "Влейте 250 мл воды на порцию и доведите до кипения.",
+        "Добавьте варёную чечевицу и нарезанную готовую курицу, прогрейте суп."
+      ]
+    },
+    {
+      "id": "quinoa-chickpea-feta",
+      "name": "Киноа с нутом, фетой и овощами",
+      "category": "Основное блюдо",
+      "minutes": 12,
+      "ingredients": [
+        {
+          "food": "quinoa",
+          "grams": 160
+        },
+        {
+          "food": "chickpeas",
+          "grams": 150
+        },
+        {
+          "food": "feta",
+          "grams": 55
+        },
+        {
+          "food": "cucumber",
+          "grams": 100
+        },
+        {
+          "food": "tomato",
+          "grams": 100
+        }
+      ],
+      "steps": [
+        "Разрыхлите готовую киноа и слейте жидкость с нута.",
+        "Нарежьте огурец, помидор и фету.",
+        "Соедините ингредиенты и аккуратно перемешайте, сохранив кусочки феты."
+      ]
+    },
+    {
+      "id": "egg-potato-salad",
+      "name": "Картофельный салат с яйцом и йогуртом",
+      "category": "Основное блюдо",
+      "minutes": 15,
+      "ingredients": [
+        {
+          "food": "potato",
+          "grams": 260
+        },
+        {
+          "food": "eggs",
+          "grams": 150
+        },
+        {
+          "food": "yogurt",
+          "grams": 120
+        },
+        {
+          "food": "cucumber",
+          "grams": 100
+        },
+        {
+          "food": "carrot",
+          "grams": 70
+        }
+      ],
+      "steps": [
+        "Сварите яйца вкрутую, остудите и очистите.",
+        "Нарежьте готовый картофель, огурец и яйца, натрите морковь.",
+        "Смешайте с йогуртом и подавайте прохладным."
+      ]
+    },
+    {
+      "id": "savory-cottage",
+      "name": "Творог с огурцом на тосте",
+      "category": "Перекус",
+      "minutes": 7,
+      "ingredients": [
+        {
+          "food": "cottage",
+          "grams": 160
+        },
+        {
+          "food": "cucumber",
+          "grams": 100
+        },
+        {
+          "food": "bread",
+          "grams": 55
+        },
+        {
+          "food": "yogurt",
+          "grams": 45
+        }
+      ],
+      "steps": [
+        "Подсушите хлеб.",
+        "Разотрите творог с йогуртом и мелко нарежьте огурец.",
+        "Смешайте огурец с творогом и разложите на тостах."
+      ]
+    },
+    {
+      "id": "apple-yogurt-chia",
+      "name": "Яблоко с йогуртом, чиа и миндалём",
+      "category": "Перекус",
+      "minutes": 17,
+      "ingredients": [
+        {
+          "food": "yogurt",
+          "grams": 200
+        },
+        {
+          "food": "apple",
+          "grams": 120
+        },
+        {
+          "food": "chia",
+          "grams": 10
+        },
+        {
+          "food": "almonds",
+          "grams": 15
+        }
+      ],
+      "steps": [
+        "Вмешайте чиа в йогурт и охладите 10 минут.",
+        "Удалите сердцевину яблока, нарежьте его и порубите миндаль.",
+        "Выложите яблоко на йогурт и посыпьте орехами."
+      ]
+    },
+    {
+      "id": "berry-milk-shake",
+      "name": "Молочный коктейль с творогом и малиной",
+      "category": "Перекус",
+      "minutes": 6,
+      "ingredients": [
+        {
+          "food": "milk",
+          "grams": 150
+        },
+        {
+          "food": "cottage",
+          "grams": 150
+        },
+        {
+          "food": "raspberries",
+          "grams": 100
+        }
+      ],
+      "steps": [
+        "Промойте ягоды и отложите несколько для подачи.",
+        "Соедините творог, молоко и малину в блендере.",
+        "Взбейте до однородности и добавьте оставшиеся ягоды."
+      ]
+    },
+    {
+      "id": "carrot-chickpea-dip",
+      "name": "Морковные палочки с нутовой намазкой",
+      "category": "Перекус",
+      "minutes": 10,
+      "ingredients": [
+        {
+          "food": "carrot",
+          "grams": 130
+        },
+        {
+          "food": "chickpeas",
+          "grams": 110
+        },
+        {
+          "food": "yogurt",
+          "grams": 95
+        },
+        {
+          "food": "oil",
+          "grams": 6
+        }
+      ],
+      "steps": [
+        "Очистите морковь и нарежьте её палочками.",
+        "Слейте жидкость с нута и разотрите его с йогуртом.",
+        "Добавьте масло, перемешайте и подайте намазку рядом с морковью."
+      ]
+    }
+  ]
+}

@@ -2,7 +2,8 @@
  * Daily nutrition diary — TZ §5 tracker.
  */
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { parseLocalDateInput } from "@/utils/energyTargets";
 import { QueryClient } from "@tanstack/react-query";
 
 import { getStoredToken } from "@/api/client";
@@ -136,7 +137,11 @@ export function DailyLog() {
     trackEvent("nutrition_opened", { source: "navigation" });
   }, []);
 
-  const [day, setDay] = useState(todayISO);
+  const [params] = useSearchParams();
+  const [day, setDay] = useState(() => {
+    const requested = params.get("day") ?? "";
+    return /^\d{4}-\d{2}-\d{2}$/.test(requested) && parseLocalDateInput(requested) ? requested : todayISO();
+  });
   const ownerId = useUserStore((state) => state.user?.id);
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 60_000 } } }));
   const [catalogRevision, setCatalogRevision] = useState(0);

@@ -34,6 +34,7 @@ RUN apt-get update \
 
 COPY backend/pyproject.toml backend/README.md ./
 COPY backend/app ./app
+COPY frontend/src/features/nutrition/guide/nutritionCatalog.json ./app/services/nutritionCatalog.json
 COPY backend/scripts ./scripts
 COPY docs/USER_GUIDE.md docs/ADMIN_GUIDE.md docs/LOCAL_ADMIN_GUIDE.md /docs/
 COPY frontend/src/features/legal/documents /docs/legal

@@ -221,8 +221,10 @@ const limits = {
   // Shared workout navigation and action layout add about 0.44 KB gzip.
   // The opt-in Nutrition guide adds roughly 8.4 KB gzip of recipes, menus,
   // and a calculator. It is loaded on its own route with no new dependency.
-  totalJsGzip: 678_500,
-  productJsGzip: 621_800,
+  // 20 more recipes, diary logging and the weekly planner add about 6.2 KB gzip
+  // to the lazy nutrition route and diary, with no new vendor dependencies.
+  totalJsGzip: 684_500,
+  productJsGzip: 628_000,
   // Saved filters, group export, program editor and controlled exercise-media upload
   // remain isolated in admin routes, including the new subscription controls.
   // The required-reason GIF rejection dialog adds 0.55 KB to AdminExercises only.

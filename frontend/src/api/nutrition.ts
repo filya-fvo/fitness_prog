@@ -109,6 +109,27 @@ export async function copyPreviousNutritionDay(input: {
   return z.object({ copied_source_ids: z.array(z.string().uuid()) }).parse(data).copied_source_ids;
 }
 
+export type NutritionMealType = "breakfast" | "lunch" | "dinner" | "snack";
+
+export async function logGuideRecipe(input: {
+  recipeId: string;
+  portions: number;
+  day: string;
+  meal: NutritionMealType;
+  owner: string;
+  operationId: string;
+}): Promise<void> {
+  const { data } = await apiClient.post(`/nutrition/guide/recipes/${encodeURIComponent(input.recipeId)}/log`, {
+    expected_owner: input.owner,
+    operation_id: input.operationId,
+    date: input.day,
+    meal_type: input.meal,
+    portions: input.portions,
+  });
+  z.object({ item_count: z.literal(1) }).parse(data);
+}
+
+
 export async function addNutritionLog(input: {
   productId: string;
   quantityGrams: number;

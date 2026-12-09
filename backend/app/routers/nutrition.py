@@ -20,6 +20,7 @@ from app.schemas.nutrition import (
     CopyNutritionDayResponse,
     DailyNutritionResponse,
     EnergyTargetsResponse,
+    LogGuideRecipe,
     NutritionDayTotal,
     NutritionLogCreate,
     NutritionLogResponse,
@@ -31,7 +32,7 @@ from app.schemas.nutrition import (
     NutritionRangeResponse,
 )
 from app.schemas.saved_meals import ApplySavedMeal, ApplySavedMealResponse, SavedMealResponse, SaveMeal
-from app.services import nutrition_corrections, nutrition_label_vision, nutrition_service, saved_meals
+from app.services import nutrition_corrections, nutrition_guide, nutrition_label_vision, nutrition_service, saved_meals
 from app.services.energy_targets import compute_energy_targets
 
 router = APIRouter(prefix="/nutrition", tags=["nutrition"])
@@ -201,6 +202,17 @@ async def copy_previous_day(
     return CopyNutritionDayResponse(
         copied_source_ids=await nutrition_service.copy_previous_day(session, user, body),
     )
+
+
+@router.post("/guide/recipes/{recipe_id}/log", response_model=ApplySavedMealResponse)
+async def log_guide_recipe(
+    recipe_id: str,
+    body: LogGuideRecipe,
+    session: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> ApplySavedMealResponse:
+    count = await nutrition_guide.log_recipe(session, user, recipe_id, body)
+    return ApplySavedMealResponse(item_count=count)
 
 
 @router.get("/saved-meals", response_model=list[SavedMealResponse])

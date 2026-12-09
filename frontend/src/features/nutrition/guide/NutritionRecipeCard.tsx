@@ -1,6 +1,8 @@
 import { useState } from "react";
+import type { NutritionMealType } from "@/api/nutrition";
 
-import { nutritionNumber, recipeNutrition } from "./nutritionGuide";
+import { NutritionRecipeLog } from "./NutritionRecipeLog";
+import { nutritionNumber, nutritionPortions, recipeNutrition } from "./nutritionGuide";
 import { foods, type Nutrients, type Recipe } from "./nutritionGuideContent";
 
 export function NutritionValues({ values }: { values: Nutrients }) {
@@ -22,15 +24,17 @@ export function NutritionValues({ values }: { values: Nutrients }) {
   );
 }
 
-export function NutritionRecipeCard({ recipe, portions = 1, onPortionsChange }: {
+export function NutritionRecipeCard({ recipe, portions = 1, onPortionsChange, day, mealType }: {
   recipe: Recipe;
   portions?: number;
+  day?: string;
+  mealType?: NutritionMealType;
   onPortionsChange?: (portions: number) => void;
 }) {
   const [localCount, setLocalCount] = useState(portions);
   const count = onPortionsChange ? portions : localCount;
   const totals = recipeNutrition(recipe, count);
-  const choices = [...new Set([portions, localCount, 1, 2, 3, 4])].sort((a, b) => a - b);
+  const choices = [...new Set([portions, localCount, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4])].sort((a, b) => a - b);
   return (
     <details className="app-card rounded-xl px-3">
       <summary className="min-h-11 cursor-pointer py-3 font-semibold">
@@ -44,7 +48,7 @@ export function NutritionRecipeCard({ recipe, portions = 1, onPortionsChange }: 
           Порции
           <select className="min-h-11 rounded-lg bg-tg-bg px-3 text-base" value={count}
             onChange={(event) => (onPortionsChange ?? setLocalCount)(Number(event.target.value))}>
-            {choices.map((choice) => <option key={choice} value={choice}>{nutritionNumber(choice)}</option>)}
+            {choices.map((choice) => <option key={choice} value={choice}>{nutritionPortions(choice)}</option>)}
           </select>
         </label>
         <NutritionValues values={totals} />
@@ -58,6 +62,8 @@ export function NutritionRecipeCard({ recipe, portions = 1, onPortionsChange }: 
         </ul>
         <h3 className="text-sm font-semibold">Приготовление</h3>
         <ol className="list-decimal space-y-2 pl-5 text-sm">{recipe.steps.map((step) => <li key={step}>{step}</li>)}</ol>
+        <NutritionRecipeLog recipeId={recipe.id} portions={count} initialDay={day}
+          initialMeal={mealType ?? (recipe.category === "Завтрак" ? "breakfast" : recipe.category === "Перекус" ? "snack" : "lunch")} />
       </div>
     </details>
   );

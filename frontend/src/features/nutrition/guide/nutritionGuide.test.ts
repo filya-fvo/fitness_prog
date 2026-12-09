@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { calculateMeal, matchRecipes, resolveGuideFood } from "./nutritionGuide";
+import { buildNutritionWeek, calculateMeal, matchRecipes, menuNutrition, resolveGuideFood, shoppingIngredients } from "./nutritionGuide";
 import { foods, meals, recipes } from "./nutritionGuideContent";
 
 describe("nutrition guide", () => {
@@ -24,7 +24,7 @@ describe("nutrition guide", () => {
   });
 
   it("references existing ingredients and composes days near their published energy", () => {
-    expect(recipes.length).toBeGreaterThanOrEqual(12);
+    expect(recipes.length).toBeGreaterThanOrEqual(35);
     expect(new Set(recipes.map((recipe) => recipe.id)).size).toBe(recipes.length);
     for (const recipe of recipes) {
       expect(recipe.steps.length).toBeGreaterThanOrEqual(3);
@@ -38,5 +38,14 @@ describe("nutrition guide", () => {
       });
       expect(Math.abs(calculateMeal(portions).calories - meal.target)).toBeLessThan(80);
     }
+  });
+
+  it("plans seven days near each target and aggregates the actual chosen ingredients", () => {
+    const week = buildNutritionWeek(2100);
+    expect(week).toHaveLength(7);
+    expect(new Set(week.map((day) => day[0].recipe)).size).toBeGreaterThan(1);
+    for (const day of week) expect(Math.abs(menuNutrition(day).calories - 2100)).toBeLessThan(80);
+    expect(shoppingIngredients([[{ name: "Завтрак", recipe: "cottage-berries", portions: 2 }]]))
+      .toContainEqual({ food: "cottage", grams: 300 });
   });
 });

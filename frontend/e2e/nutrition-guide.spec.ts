@@ -71,3 +71,55 @@ test("opens recipe instructions, compares fibre, and updates a menu when a dish 
   await page.getByRole("combobox", { name: "Завтрак", exact: true }).selectOption("egg-toast");
   await expect(total).not.toHaveText(before);
 });
+
+test("keeps a changed weekly menu after reopening and shows its shopping list", async ({ page }) => {
+  await page.goto("/help-center/nutrition");
+  await page.getByRole("button", { name: "План на неделю" }).click();
+  await page.getByRole("combobox", { name: "Завтрак", exact: true }).selectOption("egg-toast");
+  await page.reload();
+  await expect(page.getByRole("combobox", { name: "Завтрак", exact: true })).toHaveValue("egg-toast");
+  await page.getByText("Список покупок на неделю", { exact: true }).click();
+  await expect(page.getByRole("list", { name: "Ингредиенты на неделю" })).toContainText("Яйцо куриное");
+});
+
+test("adds one recipe to the chosen date and meal and retries the same operation", async ({ page }) => {
+  let operation: string | undefined;
+  let logged = false;
+  await page.route("**/nutrition/guide/recipes/cottage-berries/log", async (route) => {
+    const body = route.request().postDataJSON();
+    expect(body).toMatchObject({
+      expected_owner: owner, date: "2026-09-10", meal_type: "snack", portions: 2,
+    });
+    if (!operation) {
+      operation = body.operation_id;
+      await route.fulfill({ status: 503, json: { detail: "retry" } });
+      return;
+    }
+    expect(body.operation_id).toBe(operation);
+    logged = true;
+    await route.fulfill({ json: { item_count: 1 } });
+  });
+  const totals = { calories: 592.2, proteins: 72.92, fats: 20.12, carbs: 31.6 };
+  await page.route("**/nutrition/daily?date=2026-09-10", (route) => route.fulfill({ json: {
+    date: "2026-09-10", totals, meals: logged ? { snack: [{
+      id: productId, user_id: owner, date: "2026-09-10", meal_type: "snack", product_id: productId,
+      quantity_grams: 660, calculated_kbj: totals, product: {
+        id: productId, name_ru: "Творог с малиной и йогуртом", source: "manual", ...totals,
+      },
+    }] } : {},
+  } }));
+  await page.goto("/help-center/nutrition?view=recipes&day=2026-09-10");
+  const heading = page.locator("summary").filter({ hasText: "Творог с малиной и йогуртом" });
+  const card = page.locator("details").filter({ has: heading });
+  await heading.click();
+  await card.getByRole("combobox", { name: "Порции" }).selectOption("2");
+  await card.getByText("В дневник", { exact: true }).click();
+  await card.getByRole("combobox", { name: "Приём пищи для записи" }).selectOption("snack");
+  await card.getByRole("button", { name: "Записать блюдо" }).click();
+  await expect(card.getByRole("alert")).toBeVisible();
+  await card.getByRole("button", { name: "Записать блюдо" }).click();
+  await expect(card.getByText("Блюдо добавлено")).toBeVisible();
+  await card.getByRole("link", { name: "Перейти к записи" }).click();
+  await expect(page).toHaveURL(/\/nutrition\?day=2026-09-10/);
+  await expect(page.getByRole("listitem").filter({ hasText: "Творог с малиной и йогуртом · 660г" })).toBeVisible();
+});

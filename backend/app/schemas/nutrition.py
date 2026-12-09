@@ -89,6 +89,14 @@ class NutritionLogCreate(BaseModel):
     model_config = {"populate_by_name": True}
 
 
+class LogGuideRecipe(BaseModel):
+    expected_owner: uuid.UUID
+    operation_id: uuid.UUID
+    date: Date
+    meal_type: MealType
+    portions: Decimal = Field(ge=Decimal("0.05"), le=8, decimal_places=2)
+
+
 class CopyNutritionDayRequest(BaseModel):
     date: Date = Field(gt=Date.min)
     expected_owner: uuid.UUID
