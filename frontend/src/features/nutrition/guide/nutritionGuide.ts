@@ -1,6 +1,6 @@
 import { parseLocalDateInput } from "@/utils/energyTargets";
 
-import { foods, meals, recipes, type FoodId, type MenuMeal, type Nutrients, type Recipe } from "./nutritionGuideContent";
+import { defaultMenuTarget, foods, meals, recipes, type FoodId, type MenuMeal, type Nutrients, type Recipe } from "./nutritionGuideContent";
 
 type MealItem = { food: Nutrients; grams: number };
 type Pantry = Partial<Record<FoodId, number>>;
@@ -74,7 +74,7 @@ export function shoppingIngredients(days: readonly MenuMeal[][]) {
 }
 
 export function buildNutritionWeek(target: number): MenuMeal[][] {
-  const template = meals.find((meal) => meal.target === target) ?? meals[0];
+  const template = meals.find((meal) => meal.target === target) ?? meals.find((meal) => meal.target === defaultMenuTarget) ?? meals[0];
   const choices = template.items.map(({ recipe }) => {
     const category = recipeById.get(recipe)?.category;
     return recipes.filter((candidate) => candidate.category === category);

@@ -24,7 +24,7 @@ describe("nutrition guide", () => {
   });
 
   it("references existing ingredients and composes days near their published energy", () => {
-    expect(recipes.length).toBeGreaterThanOrEqual(35);
+    expect(recipes.length).toBeGreaterThanOrEqual(50);
     expect(new Set(recipes.map((recipe) => recipe.id)).size).toBe(recipes.length);
     for (const recipe of recipes) {
       expect(recipe.steps.length).toBeGreaterThanOrEqual(3);
@@ -47,5 +47,19 @@ describe("nutrition guide", () => {
     for (const day of week) expect(Math.abs(menuNutrition(day).calories - 2100)).toBeLessThan(80);
     expect(shoppingIngredients([[{ name: "Завтрак", recipe: "cottage-berries", portions: 2 }]]))
       .toContainEqual({ food: "cottage", grams: 300 });
+  });
+  it("includes reference fibre for at least 24 foods and preserves unknown values", () => {
+    const known = Object.values(foods).filter(({ fiber }) => fiber !== null && fiber > 0);
+    expect(known.length).toBeGreaterThanOrEqual(24);
+    expect(foods.lavash.fiber).toBeNull();
+  });
+  it.each([1200, 1500])("builds a varied seven-day example around %i kcal", (target) => {
+    expect(meals.some((menu) => menu.target === target)).toBe(true);
+    const week = buildNutritionWeek(target);
+    expect(week).toHaveLength(7);
+    for (const day of week) {
+      expect(new Set(day.map(({ recipe }) => recipe)).size).toBe(4);
+      expect(Math.abs(menuNutrition(day).calories - target)).toBeLessThan(35);
+    }
   });
 });

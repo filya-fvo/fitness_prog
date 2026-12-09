@@ -177,3 +177,14 @@
   object-fit: cover;
 }
 .nutrition-recipe[open] > .nutrition-recipe-summary .nutrition-recipe-chevron { transform: rotate(180deg); }
+
+.nutrition-product-photo {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  border-radius: var(--radius-control);
+  background: var(--app-surface-inset);
+  object-fit: cover;
+}
+
+.nutrition-product-table tbody tr + tr { border-top: 1px solid var(--border-subtle); }

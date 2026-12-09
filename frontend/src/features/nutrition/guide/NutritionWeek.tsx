@@ -6,7 +6,8 @@ import { parseLocalDateInput } from "@/utils/energyTargets";
 import { localDateKey } from "@/utils/loadProgression";
 
 import { buildNutritionWeek, isGuideDay, nutritionNumber, recipeById, shoppingIngredients } from "./nutritionGuide";
-import { foods, meals, type MenuMeal } from "./nutritionGuideContent";
+import { defaultMenuTarget, foods, meals, type MenuMeal } from "./nutritionGuideContent";
+import { NutritionMenuTargets } from "./NutritionMenuTargets";
 import { NutritionMenuDay } from "./NutritionMenuDay";
 
 const savedWeek = z.object({
@@ -102,25 +103,18 @@ function WeekTargets({ preference, day }: { preference: string; day?: string }) 
     } catch {
       // The planner remains usable when storage is disabled.
     }
-    return meals[0].target;
+    return defaultMenuTarget;
   });
   const storageKey = `${preference}:${target}`;
   return (
     <div className="space-y-3">
       <p className="text-sm text-tg-hint">Пример меню на семь дней. Изменения плана сохраняются на этом устройстве.</p>
-      <div role="group" aria-label="Калорийность плана" className="flex flex-wrap gap-2">
-        {meals.map((meal) => (
-          <button key={meal.target} type="button" aria-pressed={target === meal.target}
-            className={`app-button px-3 text-sm ${target === meal.target ? "app-gradient-action" : "app-secondary-action"}`} onClick={() => {
-              setTarget(meal.target);
-              try { localStorage.setItem(preference, String(meal.target)); } catch {
-                // Memory state still applies for the current page.
-              }
-            }}>
-            ≈ {nutritionNumber(meal.target)} ккал в день
-          </button>
-        ))}
-      </div>
+      <NutritionMenuTargets target={target} weekly onChange={(next) => {
+        setTarget(next);
+        try { localStorage.setItem(preference, String(next)); } catch {
+          // Memory state still applies for the current page.
+        }
+      }} />
       <WeekEditor key={storageKey} target={target} storageKey={storageKey} initialDay={day} />
     </div>
   );

@@ -8,27 +8,35 @@
     "feta": {"name":"Сыр фета","portion":30,"calories":264,"proteins":14,"fats":21,"carbs":4,"fiber":0},
     "milk": {"name":"Молоко 2.5%","portion":150,"calories":52,"proteins":2.8,"fats":2.5,"carbs":4.7,"fiber":0},
     "eggs": {"name":"Яйцо куриное","portion":100,"calories":155,"proteins":13,"fats":11,"carbs":1.1,"fiber":0},
-    "oats": {"name":"Овсяные хлопья сухие","portion":50,"calories":352,"proteins":12,"fats":6,"carbs":60,"fiber":null},
-    "buckwheat": {"name":"Гречка варёная","portion":150,"calories":110,"proteins":4.2,"fats":1.1,"carbs":21,"fiber":null},
+    "oats": {"name":"Овсяные хлопья сухие","portion":50,"calories":352,"proteins":12,"fats":6,"carbs":60,"fiber":10.1},
+    "buckwheat": {"name":"Гречка варёная","portion":150,"calories":110,"proteins":4.2,"fats":1.1,"carbs":21,"fiber":2.7},
     "bulgur": {"name":"Булгур варёный","portion":150,"calories":83,"proteins":3.1,"fats":0.2,"carbs":18.6,"fiber":4.5},
-    "quinoa": {"name":"Киноа варёная","portion":150,"calories":120,"proteins":4.4,"fats":1.9,"carbs":21,"fiber":null},
+    "quinoa": {"name":"Киноа варёная","portion":150,"calories":120,"proteins":4.4,"fats":1.9,"carbs":21,"fiber":2.8},
     "lentils": {"name":"Чечевица варёная","portion":150,"calories":116,"proteins":9,"fats":0.4,"carbs":20,"fiber":7.9},
-    "chickpeas": {"name":"Нут варёный","portion":120,"calories":164,"proteins":8.9,"fats":2.6,"carbs":27,"fiber":null},
-    "potato": {"name":"Картофель запечённый","portion":180,"calories":93,"proteins":2.5,"fats":0.1,"carbs":21,"fiber":null},
-    "broccoli": {"name":"Брокколи варёная","portion":130,"calories":35,"proteins":2.4,"fats":0.4,"carbs":7,"fiber":null},
-    "cucumber": {"name":"Огурец","portion":100,"calories":15,"proteins":0.8,"fats":0.1,"carbs":2.8,"fiber":null},
-    "tomato": {"name":"Помидор","portion":120,"calories":18,"proteins":0.9,"fats":0.2,"carbs":3.9,"fiber":null},
-    "carrot": {"name":"Морковь сырая","portion":80,"calories":41,"proteins":0.9,"fats":0.2,"carbs":9.6,"fiber":null},
+    "chickpeas": {"name":"Нут варёный","portion":120,"calories":164,"proteins":8.9,"fats":2.6,"carbs":27,"fiber":7.6},
+    "potato": {"name":"Картофель запечённый","portion":180,"calories":93,"proteins":2.5,"fats":0.1,"carbs":21,"fiber":2.2},
+    "broccoli": {"name":"Брокколи варёная","portion":130,"calories":35,"proteins":2.4,"fats":0.4,"carbs":7,"fiber":3.3},
+    "cucumber": {"name":"Огурец","portion":100,"calories":15,"proteins":0.8,"fats":0.1,"carbs":2.8,"fiber":0.5},
+    "tomato": {"name":"Помидор","portion":120,"calories":18,"proteins":0.9,"fats":0.2,"carbs":3.9,"fiber":1.2},
+    "carrot": {"name":"Морковь сырая","portion":80,"calories":41,"proteins":0.9,"fats":0.2,"carbs":9.6,"fiber":2.8},
     "avocado": {"name":"Авокадо","portion":60,"calories":160,"proteins":2,"fats":15,"carbs":9,"fiber":6.7},
-    "banana": {"name":"Банан","portion":120,"calories":96,"proteins":1.5,"fats":0.5,"carbs":21,"fiber":null},
+    "banana": {"name":"Банан","portion":120,"calories":96,"proteins":1.5,"fats":0.5,"carbs":21,"fiber":2.6},
     "apple": {"name":"Яблоко с кожурой","portion":170,"calories":52,"proteins":0.3,"fats":0.2,"carbs":14,"fiber":2.4},
     "raspberries": {"name":"Малина","portion":100,"calories":52,"proteins":1.2,"fats":0.7,"carbs":12,"fiber":6.5},
     "chia": {"name":"Семена чиа","portion":12,"calories":486,"proteins":17,"fats":31,"carbs":42,"fiber":34.4},
-    "almonds": {"name":"Миндаль","portion":25,"calories":579,"proteins":21,"fats":50,"carbs":22,"fiber":null},
+    "almonds": {"name":"Миндаль","portion":25,"calories":579,"proteins":21,"fats":50,"carbs":22,"fiber":12.5},
     "peanut": {"name":"Арахисовая паста","portion":20,"calories":588,"proteins":25,"fats":50,"carbs":20,"fiber":null},
-    "bread": {"name":"Хлеб цельнозерновой","portion":65,"calories":247,"proteins":9,"fats":3.5,"carbs":41,"fiber":null},
+    "bread": {"name":"Хлеб цельнозерновой","portion":65,"calories":247,"proteins":9,"fats":3.5,"carbs":41,"fiber":6},
     "lavash": {"name":"Лаваш тонкий","portion":75,"calories":275,"proteins":9,"fats":1,"carbs":56,"fiber":null},
-    "oil": {"name":"Оливковое масло","portion":10,"calories":884,"proteins":0,"fats":100,"carbs":0,"fiber":0}
+    "oil": {"name":"Оливковое масло","portion":10,"calories":884,"proteins":0,"fats":100,"carbs":0,"fiber":0},
+    "pear": {"name":"Груша с кожурой","portion":170,"calories":57,"proteins":0.36,"fats":0.14,"carbs":15.23,"fiber":3.1},
+    "blackbeans": {"name":"Чёрная фасоль варёная","portion":130,"calories":132,"proteins":8.86,"fats":0.54,"carbs":23.71,"fiber":8.7},
+    "peas": {"name":"Зелёный горошек варёный","portion":100,"calories":84,"proteins":5.36,"fats":0.22,"carbs":15.63,"fiber":5.5},
+    "blackberries": {"name":"Ежевика","portion":100,"calories":43,"proteins":1.39,"fats":0.49,"carbs":9.61,"fiber":5.3},
+    "edamame": {"name":"Эдамаме варёные, без стручков","portion":100,"calories":121,"proteins":11.91,"fats":5.2,"carbs":8.91,"fiber":5.2},
+    "barley": {"name":"Перловка варёная","portion":150,"calories":123,"proteins":2.26,"fats":0.44,"carbs":28.22,"fiber":3.8},
+    "kidneybeans": {"name":"Красная фасоль варёная","portion":130,"calories":127,"proteins":8.67,"fats":0.5,"carbs":22.8,"fiber":7.4},
+    "flax": {"name":"Семена льна молотые","portion":10,"calories":534,"proteins":18.29,"fats":42.16,"carbs":28.88,"fiber":27.3}
   },
   "recipes": [
     {
@@ -1100,6 +1108,457 @@
         "Очистите морковь и нарежьте её палочками.",
         "Слейте жидкость с нута и разотрите его с йогуртом.",
         "Добавьте масло, перемешайте и подайте намазку рядом с морковью."
+      ]
+    },
+    {
+      "id": "pear-oats",
+      "name": "Овсянка с грушей и йогуртом",
+      "category": "Завтрак",
+      "minutes": 15,
+      "ingredients": [
+        {
+          "food": "oats",
+          "grams": 55
+        },
+        {
+          "food": "milk",
+          "grams": 150
+        },
+        {
+          "food": "pear",
+          "grams": 130
+        },
+        {
+          "food": "yogurt",
+          "grams": 160
+        }
+      ],
+      "steps": [
+        "Сварите хлопья на молоке по инструкции на упаковке.",
+        "У груши удалите сердцевину и нарежьте мякоть с кожурой ломтиками.",
+        "Снимите кашу с огня и дайте ей немного остыть. Подавайте с грушей и йогуртом."
+      ]
+    },
+    {
+      "id": "blackberry-cottage",
+      "name": "Творог с ежевикой и йогуртом",
+      "category": "Завтрак",
+      "minutes": 6,
+      "ingredients": [
+        {
+          "food": "cottage",
+          "grams": 160
+        },
+        {
+          "food": "blackberries",
+          "grams": 100
+        },
+        {
+          "food": "yogurt",
+          "grams": 90
+        }
+      ],
+      "steps": [
+        "Промойте ягоды и дайте воде стечь.",
+        "Перемешайте творог с йогуртом. Часть ягод разомните вилкой и вмешайте в творог.",
+        "Выложите оставшиеся ягоды сверху."
+      ]
+    },
+    {
+      "id": "pea-egg-toast",
+      "name": "Тосты с горошком и яйцом",
+      "category": "Завтрак",
+      "minutes": 16,
+      "ingredients": [
+        {
+          "food": "bread",
+          "grams": 80
+        },
+        {
+          "food": "peas",
+          "grams": 120
+        },
+        {
+          "food": "eggs",
+          "grams": 100
+        },
+        {
+          "food": "tomato",
+          "grams": 90
+        },
+        {
+          "food": "yogurt",
+          "grams": 45
+        }
+      ],
+      "steps": [
+        "Сварите яйца вкрутую, очистите и нарежьте.",
+        "Разомните варёный горошек с йогуртом. Подсушите хлеб.",
+        "Намажьте тосты гороховым пюре и выложите ломтики яйца и помидора."
+      ]
+    },
+    {
+      "id": "chicken-barley-peas",
+      "name": "Перловка с курицей и горошком",
+      "category": "Основное блюдо",
+      "minutes": 12,
+      "ingredients": [
+        {
+          "food": "barley",
+          "grams": 190
+        },
+        {
+          "food": "chicken",
+          "grams": 145
+        },
+        {
+          "food": "peas",
+          "grams": 100
+        },
+        {
+          "food": "oil",
+          "grams": 8
+        }
+      ],
+      "steps": [
+        "Нарежьте готовую курицу небольшими кусочками.",
+        "Прогрейте варёную перловку, готовую курицу и варёный горошек.",
+        "Разложите по тарелкам и заправьте оливковым маслом."
+      ]
+    },
+    {
+      "id": "black-bean-wrap",
+      "name": "Лаваш с чёрной фасолью и авокадо",
+      "category": "Основное блюдо",
+      "minutes": 12,
+      "ingredients": [
+        {
+          "food": "lavash",
+          "grams": 75
+        },
+        {
+          "food": "blackbeans",
+          "grams": 170
+        },
+        {
+          "food": "avocado",
+          "grams": 60
+        },
+        {
+          "food": "tomato",
+          "grams": 100
+        },
+        {
+          "food": "yogurt",
+          "grams": 90
+        }
+      ],
+      "steps": [
+        "Слейте лишнюю жидкость с варёной фасоли и слегка разомните её вилкой.",
+        "Разомните мякоть авокадо с йогуртом и нарежьте помидор кубиками.",
+        "Выложите начинку на лаваш, подверните края и сверните рулет."
+      ]
+    },
+    {
+      "id": "kidney-tuna-salad",
+      "name": "Салат с красной фасолью и тунцом",
+      "category": "Основное блюдо",
+      "minutes": 10,
+      "ingredients": [
+        {
+          "food": "kidneybeans",
+          "grams": 150
+        },
+        {
+          "food": "tuna",
+          "grams": 115
+        },
+        {
+          "food": "cucumber",
+          "grams": 110
+        },
+        {
+          "food": "tomato",
+          "grams": 110
+        },
+        {
+          "food": "oil",
+          "grams": 8
+        }
+      ],
+      "steps": [
+        "Слейте жидкость с готовой фасоли и тунца.",
+        "Нарежьте помидор и огурец. Разберите тунец вилкой на кусочки.",
+        "Соедините всё в миске, заправьте маслом и перемешайте."
+      ]
+    },
+    {
+      "id": "edamame-quinoa",
+      "name": "Киноа с эдамаме и огурцом",
+      "category": "Основное блюдо",
+      "minutes": 12,
+      "ingredients": [
+        {
+          "food": "quinoa",
+          "grams": 180
+        },
+        {
+          "food": "edamame",
+          "grams": 165
+        },
+        {
+          "food": "cucumber",
+          "grams": 120
+        },
+        {
+          "food": "oil",
+          "grams": 9
+        }
+      ],
+      "steps": [
+        "Разрыхлите готовую киноа вилкой.",
+        "Отмерьте варёные эдамаме без стручков и нарежьте огурец кубиками.",
+        "Соедините киноа, эдамаме и огурец. Полейте оливковым маслом и перемешайте."
+      ]
+    },
+    {
+      "id": "pear-yogurt",
+      "name": "Греческий йогурт с грушей и льном",
+      "category": "Перекус",
+      "minutes": 6,
+      "ingredients": [
+        {
+          "food": "yogurt",
+          "grams": 210
+        },
+        {
+          "food": "pear",
+          "grams": 135
+        },
+        {
+          "food": "flax",
+          "grams": 10
+        }
+      ],
+      "steps": [
+        "Промойте грушу и удалите сердцевину.",
+        "Нарежьте грушу тонкими ломтиками и выложите на йогурт.",
+        "Посыпьте молотыми семенами льна перед подачей."
+      ]
+    },
+    {
+      "id": "bean-potato",
+      "name": "Запечённый картофель с чёрной фасолью",
+      "category": "Основное блюдо",
+      "minutes": 15,
+      "ingredients": [
+        {
+          "food": "potato",
+          "grams": 220
+        },
+        {
+          "food": "blackbeans",
+          "grams": 155
+        },
+        {
+          "food": "yogurt",
+          "grams": 140
+        },
+        {
+          "food": "tomato",
+          "grams": 100
+        }
+      ],
+      "steps": [
+        "Разогрейте готовый запечённый картофель и варёную фасоль.",
+        "Разрежьте картофель и слегка разомните мякоть вилкой.",
+        "Выложите фасоль, добавьте нарезанный помидор и йогурт."
+      ]
+    },
+    {
+      "id": "barley-shrimp",
+      "name": "Перловка с креветками и брокколи",
+      "category": "Основное блюдо",
+      "minutes": 12,
+      "ingredients": [
+        {
+          "food": "barley",
+          "grams": 180
+        },
+        {
+          "food": "shrimp",
+          "grams": 150
+        },
+        {
+          "food": "broccoli",
+          "grams": 140
+        },
+        {
+          "food": "oil",
+          "grams": 10
+        }
+      ],
+      "steps": [
+        "Прогрейте готовую перловку и брокколи.",
+        "Готовые очищенные креветки обсушите и добавьте к крупе.",
+        "Перемешайте с оливковым маслом и подавайте."
+      ]
+    },
+    {
+      "id": "pea-lentil-soup",
+      "name": "Суп с чечевицей и зелёным горошком",
+      "category": "Основное блюдо",
+      "minutes": 20,
+      "ingredients": [
+        {
+          "food": "lentils",
+          "grams": 170
+        },
+        {
+          "food": "peas",
+          "grams": 130
+        },
+        {
+          "food": "carrot",
+          "grams": 80
+        },
+        {
+          "food": "yogurt",
+          "grams": 80
+        },
+        {
+          "food": "oil",
+          "grams": 8
+        }
+      ],
+      "steps": [
+        "Натрите морковь и потомите её на масле несколько минут.",
+        "Добавьте варёную чечевицу, варёный горошек и примерно 250 мл воды на порцию. Доведите до кипения.",
+        "Прогрейте суп, разлейте по тарелкам и добавьте сверху йогурт."
+      ]
+    },
+    {
+      "id": "blackberry-oats-cup",
+      "name": "Овсяные хлопья с йогуртом и ежевикой",
+      "category": "Перекус",
+      "minutes": 10,
+      "ingredients": [
+        {
+          "food": "yogurt",
+          "grams": 190
+        },
+        {
+          "food": "oats",
+          "grams": 35
+        },
+        {
+          "food": "blackberries",
+          "grams": 95
+        },
+        {
+          "food": "flax",
+          "grams": 8
+        }
+      ],
+      "steps": [
+        "Выберите хлопья, которые можно есть без варки, или приготовьте их по упаковке и остудите.",
+        "Смешайте хлопья с йогуртом и молотыми семенами льна.",
+        "Добавьте промытую ежевику перед подачей."
+      ]
+    },
+    {
+      "id": "bean-feta-bowl",
+      "name": "Красная фасоль с фетой и булгуром",
+      "category": "Основное блюдо",
+      "minutes": 12,
+      "ingredients": [
+        {
+          "food": "kidneybeans",
+          "grams": 155
+        },
+        {
+          "food": "bulgur",
+          "grams": 155
+        },
+        {
+          "food": "feta",
+          "grams": 45
+        },
+        {
+          "food": "cucumber",
+          "grams": 90
+        },
+        {
+          "food": "tomato",
+          "grams": 100
+        },
+        {
+          "food": "oil",
+          "grams": 8
+        }
+      ],
+      "steps": [
+        "Промойте и нарежьте помидор с огурцом.",
+        "Разрыхлите варёный булгур и смешайте с варёной фасолью и овощами.",
+        "Раскрошите фету сверху и заправьте маслом."
+      ]
+    },
+    {
+      "id": "avocado-edamame-toast",
+      "name": "Тост с авокадо и эдамаме",
+      "category": "Перекус",
+      "minutes": 10,
+      "ingredients": [
+        {
+          "food": "bread",
+          "grams": 60
+        },
+        {
+          "food": "edamame",
+          "grams": 100
+        },
+        {
+          "food": "avocado",
+          "grams": 55
+        },
+        {
+          "food": "yogurt",
+          "grams": 65
+        }
+      ],
+      "steps": [
+        "Подсушите хлеб. Отмерьте готовые эдамаме без стручков.",
+        "Разомните авокадо с йогуртом, затем добавьте эдамаме.",
+        "Распределите начинку на тостах перед подачей."
+      ]
+    },
+    {
+      "id": "cottage-pear",
+      "name": "Творог с грушей и миндалём",
+      "category": "Завтрак",
+      "minutes": 8,
+      "ingredients": [
+        {
+          "food": "cottage",
+          "grams": 175
+        },
+        {
+          "food": "pear",
+          "grams": 130
+        },
+        {
+          "food": "almonds",
+          "grams": 18
+        },
+        {
+          "food": "yogurt",
+          "grams": 65
+        }
+      ],
+      "steps": [
+        "Промойте грушу, удалите сердцевину и нарежьте мякоть кубиками.",
+        "Разомните творог и вмешайте йогурт.",
+        "Выложите грушу сверху и посыпьте рубленым миндалём."
       ]
     }
   ]

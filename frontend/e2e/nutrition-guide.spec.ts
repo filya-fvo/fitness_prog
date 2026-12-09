@@ -126,3 +126,41 @@ test("adds one recipe to the chosen date and meal and retries the same operation
   await expect(page).toHaveURL(/\/nutrition\?day=2026-09-10/);
   await expect(page.getByRole("listitem").filter({ hasText: "Творог с малиной и йогуртом · 660г" })).toBeVisible();
 });
+
+test("loads food thumbnails and finds recipes beyond the first page", async ({ page }) => {
+  await page.goto("/help-center/nutrition?view=fiber");
+  const search = page.getByRole("searchbox", { name: "Поиск продуктов" });
+  await expect(page.getByRole("rowheader")).toHaveCount(26);
+  await search.fill("чёрная фасоль");
+  const beans = page.getByRole("rowheader", { name: /Чёрная фасоль/ });
+  await expect(beans).toBeVisible();
+  expect(await beans.locator("img").evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBe(96);
+  await page.getByRole("button", { name: "Белок", exact: true }).click();
+  await search.fill("курица");
+  const chicken = page.getByRole("rowheader", { name: /Курица варёная/ });
+  expect(await chicken.locator("img").evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBe(96);
+  await page.getByRole("button", { name: "Рецепты", exact: true }).click();
+  await expect(page.getByText("Найдено: 50")).toBeVisible();
+  const grid = page.locator(".nutrition-recipe");
+  await expect(grid).toHaveCount(12);
+  await page.getByRole("button", { name: "Показать ещё рецепты" }).click();
+  await expect(grid).toHaveCount(24);
+  await page.getByRole("button", { name: "С фото" }).click();
+  await page.getByRole("searchbox", { name: "Поиск рецептов" }).fill("киноа с эдамаме");
+  await expect(grid).toHaveCount(1);
+  expect(await grid.locator("img").evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBeGreaterThan(0);
+});
+
+test("opens both new calorie levels in daily and weekly menus", async ({ page }) => {
+  await page.goto("/help-center/nutrition?view=menus");
+  await page.getByRole("button", { name: /1\s?200 ккал/ }).click();
+  await expect(page.getByRole("combobox", { name: "Завтрак", exact: true })).toHaveValue("blackberry-cottage");
+  await page.getByRole("button", { name: /1\s?500 ккал/ }).click();
+  await expect(page.getByRole("combobox", { name: "Завтрак", exact: true })).toHaveValue("pear-oats");
+  await page.getByRole("button", { name: "План на неделю" }).click();
+  await page.getByRole("button", { name: /1\s?200 ккал/ }).click();
+  await expect(page.getByRole("group", { name: "Дни плана" }).getByRole("button")).toHaveCount(7);
+  await page.getByRole("button", { name: /1\s?500 ккал/ }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: /1\s?500 ккал/ })).toHaveAttribute("aria-pressed", "true");
+});
