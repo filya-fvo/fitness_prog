@@ -8,6 +8,7 @@ from pathlib import Path
 SEED = Path(__file__).resolve().parents[1] / "scripts" / "seed_content"
 GIFS = Path(__file__).resolve().parents[2] / "frontend" / "public" / "exercise-gifs"
 THUMBNAILS = Path(__file__).resolve().parents[2] / "frontend" / "public" / "exercise-thumbnails"
+FITNESSSCAPE = "source:fitnessscape-incline-press"
 
 
 def test_exercises_seed_has_traceable_media_and_unique_names() -> None:
@@ -15,6 +16,10 @@ def test_exercises_seed_has_traceable_media_and_unique_names() -> None:
     assert len(rows) >= 80
     names = [r["name_ru"] for r in rows]
     assert len(names) == len(set(names))
+    sources = {
+        row["name_ru"]: row
+        for row in json.loads((GIFS / "exercise-gifs-manifest.json").read_text(encoding="utf-8"))
+    }
     missing = []
     for r in rows:
         au = r.get("animation_url") or ""
@@ -24,9 +29,17 @@ def test_exercises_seed_has_traceable_media_and_unique_names() -> None:
             continue
         assert au.startswith("/exercise-gifs/"), r["name_ru"]
         source_ids = [tag[3:] for tag in tags if tag.startswith("ds:")]
-        assert len(source_ids) == 1, f"untraceable gif: {r['name_ru']}"
-        assert source_ids[0].isdigit(), f"invalid source id: {r['name_ru']}"
-        assert Path(au).name.startswith(f"{source_ids[0]}-"), r["name_ru"]
+        if FITNESSSCAPE in tags:
+            source = sources[r["name_ru"]]
+            assert not source_ids
+            assert source["animation_url"] == au
+            assert source["author"] == "FitnessScape"
+            assert source["source_url"] == "https://commons.wikimedia.org/wiki/File:Incline_press_-_exercise_demonstration_video.webm"
+            assert source["license_url"] == "https://creativecommons.org/licenses/by/3.0/"
+        else:
+            assert len(source_ids) == 1, f"untraceable gif: {r['name_ru']}"
+            assert source_ids[0].isdigit(), f"invalid source id: {r['name_ru']}"
+            assert Path(au).name.startswith(f"{source_ids[0]}-"), r["name_ru"]
         fp = GIFS / Path(au).name
         if not fp.is_file() or fp.stat().st_size < 500:
             missing.append(r["name_ru"])
@@ -41,7 +54,11 @@ def test_runtime_media_contains_only_catalog_assets() -> None:
         if row.get("animation_url")
     }
     actual_gifs = {path.name for path in GIFS.iterdir() if path.suffix.lower() == ".gif"}
-    expected_thumbnails = {Path(name).with_suffix(".png").name for name in expected_gifs}
+    expected_thumbnails = {
+        Path(row["animation_url"]).with_suffix(".png").name
+        for row in rows
+        if row.get("animation_url") and FITNESSSCAPE not in row.get("tags", [])
+    }
     actual_thumbnails = {path.name for path in THUMBNAILS.glob("*.png")}
 
     assert actual_gifs == expected_gifs
