@@ -16,6 +16,7 @@ import { WorkoutReplacementPicker } from "./WorkoutReplacementPicker";
 import { workoutActionStyles } from "./workoutActionStyles";
 import { WorkoutNumberPicker } from "./WorkoutNumberPicker";
 import { rangeInts } from "@/utils/range";
+import { rememberWorkoutExercise } from "@/utils/recentWorkoutExercises";
 
 export type TopologyControls = { add: ReactNode; replace: ReactNode; settings: ReactNode };
 
@@ -112,6 +113,8 @@ export function ActiveTopologyEditor({ owner, client, server, plan, row, group, 
       const workout = await applyActiveWorkoutTopology(server, pending);
       const session = await finishActiveTopology(owner, client, pending.operation_id, workout);
       useWorkoutStore.getState().applyExecutionSession(session);
+      const recentId = pending.action === "append_exercise" ? pending.subject_id : pending.replacement_exercise_id;
+      if (recentId) rememberWorkoutExercise(owner, recentId);
       setSelection(null); setPreview(null); setPending(null); setRetry(false);
     } catch (err) {
       const status = axios.isAxiosError(err) ? err.response?.status : undefined;

@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import type { Exercise } from "@/types/workout";
 import { enumLabel } from "@/utils/localization";
 import { matchesExerciseQuery } from "@/utils/exerciseSearch";
+import { recentWorkoutExercises } from "@/utils/recentWorkoutExercises";
+import { useUserStore } from "@/store/userStore";
 import { ExerciseThumbnail } from "./ExerciseThumbnail";
 
 type Props = {
@@ -13,6 +15,7 @@ type Props = {
 };
 
 export function WorkoutReplacementPicker({ catalog, occupiedIds, source, recommended, onChoose }: Props) {
+  const owner = useUserStore(state => state.user?.id);
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
   const [muscle, setMuscle] = useState(source?.muscle_group ?? "");
@@ -24,7 +27,10 @@ export function WorkoutReplacementPicker({ catalog, occupiedIds, source, recomme
   const matchesFilters = (exercise: Exercise) =>
     (!muscle || exercise.muscle_group === muscle) && matchesExerciseQuery(exercise, query);
   const matches = available.filter(matchesFilters);
-  const suggestions = recommended.filter(matchesFilters);
+  const recent = recentWorkoutExercises(owner, matches);
+  const recentIds = new Set(recent.map(exercise => exercise.id));
+  const suggestions = recommended.filter(exercise => !recentIds.has(exercise.id) && matchesFilters(exercise));
+  const otherMatches = matches.filter(exercise => !recentIds.has(exercise.id));
 
   function choice(exercise: Exercise) {
     return <button key={exercise.id} type="button"
@@ -47,6 +53,10 @@ export function WorkoutReplacementPicker({ catalog, occupiedIds, source, recomme
   }
 
   return <div className="space-y-3">
+    {recent.length ? <section aria-label="Недавние">
+      <p className="mb-2 text-xs font-medium text-tg-hint">Недавние</p>
+      <div className="space-y-2">{recent.map(choice)}</div>
+    </section> : null}
     {source && (suggestions.length ? <div>
       <p className="mb-2 text-xs font-medium text-tg-hint">Рекомендуемые замены</p>
       <div className="space-y-2">{suggestions.map(choice)}</div>
@@ -69,8 +79,8 @@ export function WorkoutReplacementPicker({ catalog, occupiedIds, source, recomme
         {group ? enumLabel(group) : "Все"}
       </button>)}
     </div>
-    <div className="space-y-2">{matches.length ? matches.slice(0, visibleCount).map(choice) : <p className="text-xs text-tg-hint">Ничего не найдено.</p>}</div>
-    {matches.length > visibleCount ? (
+    <div className="space-y-2">{matches.length ? otherMatches.slice(0, visibleCount).map(choice) : <p className="text-xs text-tg-hint">Ничего не найдено.</p>}</div>
+    {otherMatches.length > visibleCount ? (
       <button type="button" className="app-button w-full" onClick={() => setVisibleCount(count => count + pageSize)}>
         Показать ещё
       </button>

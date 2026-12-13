@@ -22,6 +22,7 @@ import { validProgramNumber } from "@/features/workout/components/programNumbers
 import { PlusAccessSummary } from "@/features/subscription/components/PlusAccessSummary";
 import { hasPlus, isPlusRequiredError } from "@/features/subscription/subscriptionAccess";
 import { WorkoutReplacementPicker } from "@/features/workout/components/WorkoutReplacementPicker";
+import { rememberWorkoutExercise } from "@/utils/recentWorkoutExercises";
 import { rankWorkoutReplacementOptions } from "@/utils/exerciseAlternatives";
 import { WorkoutExecutionNavigator } from "@/features/workout/components/WorkoutExecutionNavigator";
 import { PersonalExerciseNote } from "@/features/workout/components/PersonalExerciseNote";
@@ -624,6 +625,7 @@ export function ActiveWorkout() {
       hapticImpact("light");
       const next = useWorkoutStore.getState();
       if (next.activeWorkout) {
+        rememberWorkoutExercise(next.activeWorkout.user_id, ex.id);
         void persistPlanReplacement(next.activeWorkout, next.drafts, next.currentExerciseIndex);
       }
     },
@@ -652,6 +654,7 @@ export function ActiveWorkout() {
     try {
       await persistPlanReplacement(updated, nextDrafts, state.currentExerciseIndex);
       if (useUserStore.getState().user?.id === workout.user_id && useWorkoutStore.getState().clientWorkoutId === state.clientWorkoutId) {
+        rememberWorkoutExercise(workout.user_id, exercise.id);
         setActiveWorkout(updated);
         setDrafts(nextDrafts);
         setExercisePicker(null);

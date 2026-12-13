@@ -17,6 +17,7 @@ import { toUserMessage } from "@/utils/errors";
 import { useRecoverableDraft } from "@/hooks/useRecoverableDraft";
 import { DraftRecoveryNotice } from "@/components/ui/DraftRecoveryNotice";
 import { useUserStore } from "@/store/userStore";
+import { rememberWorkoutExercise } from "@/utils/recentWorkoutExercises";
 import { PERSONAL_PROGRAM_DRAFT_MAX_CHARS, parsePersonalProgramDraft, personalDayFromPlan, personalDayToPlan, personalExerciseGoal, personalLegacyTarget, personalProgramInput, personalReplacementError, replacePersonalExercise, type PersonalDayDraft, type PersonalExerciseDraft } from "./personalProgramDraft";
 import type { WorkoutRaw } from "../components/workoutEditorDraft";
 import { PersonalGoalFields } from "./PersonalGoalFields";
@@ -161,10 +162,13 @@ function PersonalProgramBuilderForm() {
       setError(`${label}: исправьте ${fieldLabels[field] ?? "поле"} перед заменой. ${message}`);
       return;
     }
+    rememberWorkoutExercise(owner, exercise.id);
     editDay(() => result.value); setError(null); setEditingId(null); setResetChoice(null);
   }
 
   function addExercise(exercise: Exercise) {
+    if (selected.exercises.length >= 12 || selected.exercises.some(item => item.exercise_id === exercise.id)) return;
+    rememberWorkoutExercise(owner, exercise.id);
     const goal = personalExerciseGoal(exercise);
     editDay((day) => day.exercises.length >= 12 || day.exercises.some((item) => item.exercise_id === exercise.id) ? day : ({ ...day, exercises: [
       ...day.exercises,

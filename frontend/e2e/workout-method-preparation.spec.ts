@@ -1,6 +1,23 @@
 import { expect, test } from "@playwright/test";
 import { installMethodApi, methodIds } from "./fixtures/workout-method-api";
 
+test("shows recently chosen exercises on reopening a replacement and filters out occupied rows", async ({ page }) => {
+  await openPrepared(page);
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Добавить упражнение", exact: true }).click();
+  await dialog.getByLabel("Поиск упражнения", { exact: true }).fill("Сгибания с гантелями");
+  await dialog.getByRole("button", { name: "Добавить Сгибания с гантелями", exact: true }).click();
+  await dialog.getByRole("region", { name: "Сгибания со штангой", exact: true }).getByRole("button", { name: "Заменить" }).click();
+  await expect(dialog.getByRole("region", { name: "Недавние" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "К плану", exact: false }).click();
+  await dialog.getByRole("button", { name: "Убрать Сгибания с гантелями", exact: true }).click();
+  await dialog.getByRole("region", { name: "Сгибания со штангой", exact: true }).getByRole("button", { name: "Заменить" }).click();
+  const recents = dialog.getByRole("region", { name: "Недавние" });
+  await expect(recents.getByRole("button", { name: "Выбрать Сгибания с гантелями", exact: true })).toBeVisible();
+  await dialog.getByLabel("Поиск замены упражнения").fill("Несовпадающий запрос");
+  await expect(recents).toHaveCount(0);
+});
+
 test("clears and replaces prepared set count and offers the same count in the wheel", async ({ page }) => {
   const api = await openPrepared(page);
   const row = page.getByRole("region", { name: "Сгибания со штангой", exact: true });

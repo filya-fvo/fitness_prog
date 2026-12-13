@@ -1,5 +1,6 @@
 import { loadWorkoutPreparation, findWorkoutPreparation, stageWorkoutPreparation, requeueWorkoutPreparation, readWorkoutPreparationDraft, readWorkoutPreparationFailure, guardWorkoutPreparationReset, clearAcknowledgedWorkoutPreparation, sameWorkoutPreparationContext, type WorkoutPreparationDraft } from "@/db/workoutCustomization";
 import { useUserStore } from "@/store/userStore";
+import { rememberWorkoutExercise } from "@/utils/recentWorkoutExercises";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { getStoredToken } from "@/api/client";
@@ -98,6 +99,7 @@ export function PlannedWorkoutEditor(props: Props) {
       try { setPlan(replacePreparedExercise(plan, editingId, exercise)); }
       catch (err) { setError(toUserMessage(err, "Не удалось заменить упражнение")); return; }
     }
+    rememberWorkoutExercise(owner, exercise.id);
     setAdding(false); setEditingId(null);
   }
 

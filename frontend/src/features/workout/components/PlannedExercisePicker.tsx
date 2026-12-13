@@ -6,6 +6,8 @@ import type { Exercise } from "@/types/workout";
 import { rankEquivalentExercises } from "@/utils/exerciseAlternatives";
 import { enumLabel } from "@/utils/localization";
 import { matchesExerciseQuery } from "@/utils/exerciseSearch";
+import { recentWorkoutExercises } from "@/utils/recentWorkoutExercises";
+import { useUserStore } from "@/store/userStore";
 
 type Mode = "recommended" | "catalog";
 type SortOrder = "name" | "muscle" | "difficulty";
@@ -35,6 +37,7 @@ export function PlannedExercisePicker({
   searchLabel,
   replacementHint,
 }: Props) {
+  const owner = useUserStore(state => state.user?.id);
   const searchId = useId();
   const [mode, setMode] = useState<Mode>(source ? "recommended" : "catalog");
   const [query, setQuery] = useState("");
@@ -83,8 +86,12 @@ export function PlannedExercisePicker({
 
   useEffect(() => setVisibleCount(PAGE_SIZE), [difficulty, equipment, mode, muscle, normalizedQuery, sortOrder]);
 
-  const candidates = mode === "recommended" ? recommended : fullCatalog;
+  const recent = source ? recentWorkoutExercises(owner, mode === "catalog" ? fullCatalog : catalog.filter(item =>
+    item.id !== source.id && !occupiedIds.has(item.id) && matchesExerciseQuery(item, normalizedQuery))) : [];
+  const recentIds = new Set(recent.map(exercise => exercise.id));
+  const candidates = (mode === "recommended" ? recommended : fullCatalog).filter(item => !recentIds.has(item.id));
   const visibleCandidates = candidates.slice(0, visibleCount);
+  const candidateCount = candidates.length + recent.length;
 
   const filters = <>
       <label htmlFor={searchId} className="sr-only">{searchLabel ?? (source ? "Поиск замены упражнения" : "Поиск упражнения")}</label>
@@ -178,13 +185,16 @@ export function PlannedExercisePicker({
         </button>
       </div> : null}
 
-      {collapsibleFilters ? <CollapsibleFilterPanel autoCollapseOnScroll={false} activeCount={[query, muscle, equipment, difficulty].filter(Boolean).length} summary={`Найдено: ${candidates.length}`}>
+      {collapsibleFilters ? <CollapsibleFilterPanel autoCollapseOnScroll={false} activeCount={[query, muscle, equipment, difficulty].filter(Boolean).length} summary={`Найдено: ${candidateCount}`}>
         {filters}
       </CollapsibleFilterPanel> : filters}
 
-      <p className="mt-3 text-[11px] text-tg-hint">Найдено: {candidates.length}</p>
+      <p className="mt-3 text-[11px] text-tg-hint">Найдено: {candidateCount}</p>
       <div className="mt-2 space-y-2">
-        {visibleCandidates.map((item) => (
+        {([recent, visibleCandidates] as const).map((items, index) => items.length ? (
+          <section key={index} aria-label={index === 0 ? "Недавние" : undefined} className="space-y-2">
+          {index === 0 ? <h4 className="text-xs font-medium text-tg-hint">Недавние</h4> : null}
+          {items.map(item => (
           <div key={item.id} className="app-card app-card-ocean flex min-h-[68px] items-center gap-2 p-2">
             <button type="button" onClick={() => onOpenDetail(item)} className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-left" aria-label={`Посмотреть ${item.name_ru}`}>
               <ExerciseThumbnail exercise={item} size="sm" />
@@ -203,8 +213,10 @@ export function PlannedExercisePicker({
               {source ? "Выбрать" : "Добавить"}
             </button>
           </div>
-        ))}
-        {!candidates.length ? (
+          ))}
+          </section>
+        ) : null)}
+        {!candidateCount ? (
           <p className="app-card-inset p-3 text-xs text-tg-hint">
             Ничего не найдено. Измените поиск или фильтры.
           </p>
