@@ -122,7 +122,7 @@ export function WorkoutExecutionNavigator({ autoAdvance, weekPhase, simpleMode, 
   const modalContext = editingStep?.recorded ? modalStep?.kind === "cluster"
     ? "Вес изменится во всех записанных частях кластера."
     : "Исправление результата не запускает отдых заново."
-    : blockedRest ? "После окончания отдыха можно записать результат."
+    : blockedRest ? "Сохранение подхода завершит текущий отдых."
     : preview?.restKind && preview.durationSec > 0 ? `${restLabels[preview.restKind]} · ${formatDurationLabel(preview.durationSec)}` : undefined;
   const btn = "min-h-11 rounded-xl border border-tg-hint/25 px-3 py-2 text-sm disabled:opacity-40";
   const persistResult = (selected: ExecutionStep, base: LocalSetDraft, values: ExecutionValues, recorded = false) => controller.act(recorded ? "correct" : "complete", selected.id, {
@@ -181,13 +181,13 @@ export function WorkoutExecutionNavigator({ autoAdvance, weekPhase, simpleMode, 
       onAdjust={delta => void controller.restAction(delta)} onSkip={() => void controller.restAction()} />
       : rest && (rest.restKind !== "manual" || uncertain) ? <section className="app-card app-card-hero space-y-2 p-4" aria-label="Отдых">
       <p className="text-xs font-semibold uppercase tracking-wide text-tg-hint">{restLabels[rest.restKind]}</p>
-      {uncertain ? <p role="status" className="text-sm">Время устройства изменилось. Подтвердите окончание отдыха, чтобы продолжить.</p> : <p role="status" className="font-semibold">Отдых завершён</p>}
+      {uncertain ? <p role="status" className="text-sm">Время устройства изменилось. Можно закончить отдых или записать подход.</p> : <p role="status" className="font-semibold">Отдых завершён</p>}
       {nextStep ? <p className="text-sm text-tg-hint">Далее: {nextStep}</p> : null}
-      <button type="button" className={btn} data-rest-timer-return disabled={controller.busy}
-        onClick={() => { if (!uncertain && controller.next) void controller.show(controller.next.id); else void controller.restAction(); }}>{uncertain ? "Закончить отдых" : "Продолжить"}</button>
+      {uncertain ? <button type="button" className={btn} data-rest-timer-return disabled={controller.busy}
+        onClick={() => void controller.restAction()}>Закончить отдых</button> : null}
     </section> : null}
     {!controller.next ? <p role="status" className="app-card p-4 text-sm">Все шаги обработаны. Можно проверить записи и завершить тренировку.</p> : execution.progress.manualContinue ? <p role="status" className="app-card p-3 text-sm">Шаг пропущен. Продолжите, когда будете готовы.</p> : null}
-    {controller.next && step?.id !== controller.next.id && !blockedRest ? <button className={`${btn} w-full`} onClick={() => void controller.show(controller.next!.id)}>К текущему шагу</button> : null}
+    {controller.next && step?.id !== controller.next.id ? <button className={`${btn} w-full`} onClick={() => void controller.show(controller.next!.id)}>К текущему шагу</button> : null}
     {step && row && draft ? <article className="app-card app-card-indigo space-y-3 p-4" aria-label="Текущий шаг">
       <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="text-xs text-tg-hint">{group ? `${groupLabels[group.kind]} · круг ${step.round} из ${group.rounds}` : `Подход ${step.setNumber} из ${row.target_sets}`}</p>
         <h2 className="mt-1 font-medium">{row.name_ru ?? exercise?.name_ru ?? "Упражнение"}</h2>
@@ -213,7 +213,7 @@ export function WorkoutExecutionNavigator({ autoAdvance, weekPhase, simpleMode, 
       {exercise ? <ExecutionSetList exercise={exercise} row={row}
         drafts={drafts.filter(item => item.exerciseId === row.exercise_id).sort((a, b) => a.setNumber - b.setNumber)}
         steps={controller.steps.filter(item => item.exerciseId === row.exercise_id)} facts={execution.progress.facts}
-        viewedId={step.id} busy={controller.busy} resting={blockedRest} suggestion={suggestion} onEdit={(selected, opener) => void openEditor(selected, opener)}
+        viewedId={step.id} busy={controller.busy} suggestion={suggestion} onEdit={(selected, opener) => void openEditor(selected, opener)}
         invalidRestIds={Object.keys(restChoices).filter(id => !validProgramNumber(restChoices[id], 0, 600))}
         onComplete={(selected, base, values) => void applyQuickResult(selected, base, values)} />
         : <p role="alert" className="text-sm">Не удалось загрузить описание упражнения. Подключитесь к сети и откройте тренировку заново.</p>}
@@ -222,7 +222,7 @@ export function WorkoutExecutionNavigator({ autoAdvance, weekPhase, simpleMode, 
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className={workoutActionStyles.timer} aria-label="Таймер отдыха" title="Таймер" data-rest-timer-return
             disabled={controller.busy || blockedRest || !restValid || !restSeconds} onClick={() => void controller.startTimer(restSeconds)}>⏱</button>
-          {exercise ? <button type="button" className={workoutActionStyles.repeat} disabled={controller.busy || blockedRest || earlierPartPending || !restValid}
+          {exercise ? <button type="button" className={workoutActionStyles.repeat} disabled={controller.busy || earlierPartPending || !restValid}
             onClick={event => repeatPrevious(step, draft, exercise, event.currentTarget)}>Как прошлый</button> : null}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -253,7 +253,7 @@ export function WorkoutExecutionNavigator({ autoAdvance, weekPhase, simpleMode, 
         if (started) { controller.markEditing(false); setEditingStep(null); }
       })}
       preserveBlankWeight={editingStep.recorded && modalStep.partOrdinal === null && !modalDraft.weight}
-      applyLabel={editingStep.recorded ? "Сохранить исправление" : "Применить"} applyDisabled={staleModal || (blockedRest && !editingStep.recorded)}
+      applyLabel={editingStep.recorded ? "Сохранить исправление" : "Применить"} applyDisabled={staleModal}
       busy={controller.busy} error={staleModal ? "Подход изменён в другой вкладке. Введённые значения остались в форме." : modalError ?? controller.error}
       onRefresh={staleModal ? () => snapshotEditor(modalStep, editingStep.opener) : undefined}
       returnFocusTo={editingStep.opener} onClose={() => { controller.markEditing(false); setEditingStep(null); }}

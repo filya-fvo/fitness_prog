@@ -2446,5 +2446,329 @@
     "carbs": 22,
     "category": "ready",
     "source": "manual"
+  },
+  {
+    "name_ru": "Пикша сырая",
+    "calories": 74,
+    "proteins": 16.32,
+    "fats": 0.45,
+    "carbs": 0,
+    "category": "fish",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Пикша запечённая без масла",
+    "calories": 90,
+    "proteins": 19.99,
+    "fats": 0.55,
+    "carbs": 0,
+    "category": "fish",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Камбала сырая",
+    "calories": 70,
+    "proteins": 12.41,
+    "fats": 1.93,
+    "carbs": 0,
+    "category": "fish",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Камбала запечённая без масла",
+    "calories": 86,
+    "proteins": 15.24,
+    "fats": 2.37,
+    "carbs": 0,
+    "category": "fish",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Палтус сырой",
+    "calories": 91,
+    "proteins": 18.56,
+    "fats": 1.33,
+    "carbs": 0,
+    "category": "fish",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Палтус запечённый без масла",
+    "calories": 111,
+    "proteins": 22.54,
+    "fats": 1.61,
+    "carbs": 0,
+    "category": "fish",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Морской окунь сырой",
+    "calories": 79,
+    "proteins": 15.31,
+    "fats": 1.54,
+    "carbs": 0,
+    "category": "fish",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Морской окунь запечённый без масла",
+    "calories": 96,
+    "proteins": 18.51,
+    "fats": 1.87,
+    "carbs": 0,
+    "category": "fish",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Сардины в масле без заливки",
+    "calories": 208,
+    "proteins": 24.62,
+    "fats": 11.45,
+    "carbs": 0,
+    "category": "fish",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Сардины в томатном соусе без заливки",
+    "calories": 185,
+    "proteins": 20.86,
+    "fats": 10.45,
+    "carbs": 0.54,
+    "category": "fish",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Куриная печень сырая",
+    "calories": 119,
+    "proteins": 16.92,
+    "fats": 4.83,
+    "carbs": 0.73,
+    "category": "meat",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Куриная печень варёная",
+    "calories": 167,
+    "proteins": 24.46,
+    "fats": 6.51,
+    "carbs": 0.87,
+    "category": "meat",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Куриные сердечки сырые",
+    "calories": 153,
+    "proteins": 15.55,
+    "fats": 9.33,
+    "carbs": 0.71,
+    "category": "meat",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Куриные сердечки варёные",
+    "calories": 185,
+    "proteins": 26.41,
+    "fats": 7.92,
+    "carbs": 0.1,
+    "category": "meat",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Яичный белок сырой",
+    "calories": 52,
+    "proteins": 10.9,
+    "fats": 0.17,
+    "carbs": 0.73,
+    "category": "eggs",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Стручковая фасоль сырая",
+    "calories": 31,
+    "proteins": 1.83,
+    "fats": 0.22,
+    "carbs": 6.97,
+    "category": "veg",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Стручковая фасоль варёная",
+    "calories": 35,
+    "proteins": 1.89,
+    "fats": 0.28,
+    "carbs": 7.88,
+    "category": "veg",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Стручковая фасоль замороженная",
+    "calories": 33,
+    "proteins": 1.79,
+    "fats": 0.21,
+    "carbs": 7.54,
+    "category": "veg",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Артишок сырой",
+    "calories": 47,
+    "proteins": 3.27,
+    "fats": 0.15,
+    "carbs": 10.51,
+    "category": "veg",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Артишок варёный",
+    "calories": 53,
+    "proteins": 2.89,
+    "fats": 0.34,
+    "carbs": 11.95,
+    "category": "veg",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Кольраби сырая",
+    "calories": 27,
+    "proteins": 1.7,
+    "fats": 0.1,
+    "carbs": 6.2,
+    "category": "veg",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Брюква сырая",
+    "calories": 37,
+    "proteins": 1.08,
+    "fats": 0.16,
+    "carbs": 8.62,
+    "category": "veg",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Пастернак сырой",
+    "calories": 75,
+    "proteins": 1.2,
+    "fats": 0.3,
+    "carbs": 17.99,
+    "category": "veg",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Корневой сельдерей сырой",
+    "calories": 42,
+    "proteins": 1.5,
+    "fats": 0.3,
+    "carbs": 9.2,
+    "category": "veg",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Мускатная тыква запечённая без масла",
+    "calories": 40,
+    "proteins": 0.9,
+    "fats": 0.09,
+    "carbs": 10.49,
+    "category": "veg",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Ежевика свежая",
+    "calories": 43,
+    "proteins": 1.39,
+    "fats": 0.49,
+    "carbs": 9.61,
+    "category": "fruit",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Ежевика замороженная без сахара",
+    "calories": 64,
+    "proteins": 1.18,
+    "fats": 0.43,
+    "carbs": 15.67,
+    "category": "fruit",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Полба сухая",
+    "calories": 338,
+    "proteins": 14.57,
+    "fats": 2.43,
+    "carbs": 70.19,
+    "category": "grains",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Полба варёная",
+    "calories": 127,
+    "proteins": 5.5,
+    "fats": 0.85,
+    "carbs": 26.44,
+    "category": "grains",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Булгур сухой",
+    "calories": 342,
+    "proteins": 12.29,
+    "fats": 1.33,
+    "carbs": 75.87,
+    "category": "grains",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Перловка сухая",
+    "calories": 352,
+    "proteins": 9.91,
+    "fats": 1.16,
+    "carbs": 77.72,
+    "category": "grains",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Чечевица сухая",
+    "calories": 352,
+    "proteins": 24.63,
+    "fats": 1.06,
+    "carbs": 63.35,
+    "category": "legumes",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Нут сухой",
+    "calories": 378,
+    "proteins": 20.47,
+    "fats": 6.04,
+    "carbs": 62.95,
+    "category": "legumes",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Овсяные отруби сухие",
+    "calories": 246,
+    "proteins": 17.3,
+    "fats": 7.03,
+    "carbs": 66.22,
+    "category": "grains",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Пшеничные отруби сухие",
+    "calories": 216,
+    "proteins": 15.55,
+    "fats": 4.25,
+    "carbs": 64.51,
+    "category": "grains",
+    "source": "manual"
+  },
+  {
+    "name_ru": "Соевый йогурт натуральный",
+    "calories": 66,
+    "proteins": 2.64,
+    "fats": 1.76,
+    "carbs": 9.69,
+    "category": "dairy",
+    "source": "manual"
   }
 ]

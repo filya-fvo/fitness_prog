@@ -7,7 +7,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from audit_exercise_images import audit_images
+from audit_exercise_images import FITNESSSCAPE_LICENSE_URL, FITNESSSCAPE_SOURCE_TAG, FITNESSSCAPE_SOURCE_URL, audit_images
 
 
 REPO = Path(__file__).resolve().parents[2]
@@ -84,7 +84,15 @@ def audit() -> tuple[list[dict[str, str]], list[str]]:
         filename = Path(animation).name
         manifest_row = manifest.get(name)
 
-        if len(source_ids) != 1 or not source_id.isdigit():
+        licensed_demo = FITNESSSCAPE_SOURCE_TAG in tags
+        if licensed_demo and (
+            not manifest_row or not animation or source_ids
+            or manifest_row.get("source_url") != FITNESSSCAPE_SOURCE_URL
+            or manifest_row.get("license_url") != FITNESSSCAPE_LICENSE_URL
+            or manifest_row.get("author") != "FitnessScape"
+        ):
+            errors.append(f"{name}: не подтверждены авторство и лицензия демонстрации.")
+        if not licensed_demo and (len(source_ids) != 1 or not source_id.isdigit()):
             errors.append(f"{name}: отсутствует единственный корректный ds:<id>.")
         if manifest_row is None:
             errors.append(f"{name}: отсутствует в manifest.")
@@ -93,8 +101,9 @@ def audit() -> tuple[list[dict[str, str]], list[str]]:
             status = "допустимый вариант" if media_uses[filename] > 1 else "точное"
             if "media:no-exact-gif" in tags:
                 errors.append(f"{name}: GIF назначен, но оставлен тег media:no-exact-gif.")
-            if "media:verified" not in tags or MANUAL_REVIEW_TAG not in tags:
-                errors.append(f"{name}: активный GIF не прошёл визуальную проверку 21 сентября 2026.")
+            review_tag = "media:reviewed:2026-12-13" if licensed_demo else MANUAL_REVIEW_TAG
+            if "media:verified" not in tags or review_tag not in tags:
+                errors.append(f"{name}: активный GIF не прошёл зафиксированную визуальную проверку.")
             if not animation.startswith("/exercise-gifs/"):
                 errors.append(f"{name}: некорректный локальный URL {animation}.")
             if source_id and not filename.startswith(f"{source_id}-"):
@@ -123,7 +132,7 @@ def audit() -> tuple[list[dict[str, str]], list[str]]:
             {
                 "name": name,
                 "status": status,
-                "source": f"ds:{source_id}" if source_id else "—",
+                "source": "FitnessScape, CC BY 3.0" if licensed_demo else f"ds:{source_id}" if source_id else "—",
                 "source_name": name,
                 "file": filename or "—",
             }

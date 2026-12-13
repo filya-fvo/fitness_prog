@@ -9,6 +9,9 @@ from pathlib import Path
 from PIL import Image
 
 PUBLIC = Path(__file__).resolve().parents[2] / "frontend/public"
+FITNESSSCAPE_SOURCE_TAG = "source:fitnessscape-incline-press"
+FITNESSSCAPE_SOURCE_URL = "https://commons.wikimedia.org/wiki/File:Incline_press_-_exercise_demonstration_video.webm"
+FITNESSSCAPE_LICENSE_URL = "https://creativecommons.org/licenses/by/3.0/"
 
 
 def audit_images(seed: list[dict], public: Path = PUBLIC) -> list[str]:
@@ -28,11 +31,18 @@ def audit_images(seed: list[dict], public: Path = PUBLIC) -> list[str]:
         item = by_name.get(name)
         if item is None:
             continue
-        if f"ds:{item['mapping_id']}" not in row["tags"]:
-            errors.append(f"{name}: неверная привязка изображения к каталогу.")
-        if item["status"] != "owner-approved" or not item["approval_evidence"]:
-            errors.append(f"{name}: изображение не принято владельцем.")
-        if item["thumbnail_phase"] != "initial" or item["phase_count"] not in {1, 2, 3}:
+        if FITNESSSCAPE_SOURCE_TAG in row["tags"]:
+            if (item.get("status"), item.get("source_url"), item.get("license_url"), item.get("author")) != (
+                "licensed-frame", FITNESSSCAPE_SOURCE_URL, FITNESSSCAPE_LICENSE_URL, "FitnessScape",
+            ):
+                errors.append(f"{name}: не подтверждены авторство и лицензия кадра.")
+        else:
+            if f"ds:{item['mapping_id']}" not in row["tags"]:
+                errors.append(f"{name}: неверная привязка изображения к каталогу.")
+            if item["status"] != "owner-approved" or not item["approval_evidence"]:
+                errors.append(f"{name}: изображение не принято владельцем.")
+        expected_phase = "reference" if FITNESSSCAPE_SOURCE_TAG in row["tags"] else "initial"
+        if item["thumbnail_phase"] != expected_phase or item["phase_count"] not in {1, 2, 3}:
             errors.append(f"{name}: неверная фаза миниатюры.")
         source_width, source_height = item["source_size"]
         x0, y0, x1, y1 = item["crop_box"]

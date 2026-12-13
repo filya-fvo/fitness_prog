@@ -27,7 +27,7 @@ import {
 import { fetchMyProfile, updateMyProfile } from "@/api/users";
 import { Header } from "@/components/layout/Header";
 import { DecimalInput } from "@/components/DecimalInput";
-import { CollapsibleFilterPanel } from "@/components/ui/CollapsibleFilterPanel";
+import { ProgramFilters } from "@/features/workout/components/ProgramFilters";
 import { enqueueProfileUpdate, flushSyncQueue, hasQueuedProfileUpdate } from "@/db/syncQueue";
 import { CycleTrainingSettings } from "@/features/profile/components/CycleTrainingSettings";
 import { LinkEmailCard } from "@/features/profile/components/LinkEmailCard";
@@ -48,6 +48,7 @@ import { isOnline } from "@/utils/network";
 import type { Program } from "@/types/workout";
 import {
   programDays,
+  programLocation,
   programSex,
   recommendPrograms,
 } from "@/utils/programRecommend";
@@ -339,6 +340,7 @@ export function ProfilePage() {
   const [programTypeFilter, setProgramTypeFilter] = useState("");
   const [programLevelFilter, setProgramLevelFilter] = useState("");
   const [programSexFilter, setProgramSexFilter] = useState("");
+  const [programLocationFilter, setProgramLocationFilter] = useState("");
   const [expandedProgramId, setExpandedProgramId] = useState<string | null>(null);
   const [programDayOpen, setProgramDayOpen] = useState<Record<string, boolean>>({});
   const [profileGoalsKeep, setProfileGoalsKeep] = useState<Record<string, unknown>>({});
@@ -594,6 +596,7 @@ setAuthEmail(p.auth_email ?? null);
         if (!hay.includes(q)) return false;
       }
       if (programTypeFilter && p.workout_type !== programTypeFilter) return false;
+      if (programLocationFilter && programLocation(p) !== programLocationFilter) return false;
       if (programLevelFilter) {
         const lvl = (p.level || p.target_level || "").toLowerCase();
         if (lvl !== programLevelFilter.toLowerCase()) return false;
@@ -610,7 +613,7 @@ setAuthEmail(p.auth_email ?? null);
       }
       return true;
     });
-  }, [programs, programTypeFilter, programLevelFilter, programSexFilter, programSearch]);
+  }, [programs, programTypeFilter, programLevelFilter, programSexFilter, programLocationFilter, programSearch]);
 
   const exerciseById = useMemo(() => {
     const map = new Map<string, Exercise>();
@@ -1344,98 +1347,21 @@ setAuthEmail(p.auth_email ?? null);
             ) : null}
           </div>
 
-          <CollapsibleFilterPanel
-            activeCount={Number(Boolean(programSearch)) + Number(Boolean(programSexFilter)) + Number(Boolean(programTypeFilter)) + Number(Boolean(programLevelFilter))}
-            summary={[programSearch ? `«${programSearch}»` : "", programSexFilter === "male" ? "Мужские" : programSexFilter === "female" ? "Женские" : "", programTypeFilter ? (PROGRAM_TYPE_LABELS[programTypeFilter] ?? programTypeFilter) : "", programLevelFilter ? (PROGRAM_LEVEL_LABELS[programLevelFilter] ?? programLevelFilter) : ""].filter(Boolean).join(" · ") || "Все программы"}
-          >
-          <label className="block text-xs text-tg-hint">
-            Поиск
-            <input
-              type="search"
-              value={programSearch}
-              onChange={(e) => setProgramSearch(e.target.value)}
-              placeholder="Поиск программы"
-              className="app-field mt-1 w-full"
-            />
-          </label>
-
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                { id: "", label: "Все" },
-                { id: "male", label: "Мужские" },
-                { id: "female", label: "Женские" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id || "all-sex"}
-                type="button"
-                onClick={() => setProgramSexFilter(opt.id)}
-                className={[
-                  "rounded-full px-3 py-1 text-xs",
-                  programSexFilter === opt.id
-                    ? "app-gradient-action text-white"
-                    : "bg-tg-secondary",
-                ].join(" ")}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setProgramTypeFilter("")}
-              className={[
-                "rounded-full px-3 py-1 text-xs",
-                !programTypeFilter ? "app-gradient-action text-white" : "bg-tg-secondary",
-              ].join(" ")}
-            >
-              Все типы
-            </button>
-            {programTypes.map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setProgramTypeFilter(t)}
-                className={[
-                  "rounded-full px-3 py-1 text-xs",
-                  programTypeFilter === t
-                    ? "app-gradient-action text-white"
-                    : "bg-tg-secondary",
-                ].join(" ")}
-              >
-                {PROGRAM_TYPE_LABELS[t] ?? t}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                { id: "", label: "Все уровни" },
-                { id: "beginner", label: "Новичок" },
-                { id: "intermediate", label: "Опытный" },
-                { id: "advanced", label: "Продвинутый" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id || "all-lvl"}
-                type="button"
-                onClick={() => setProgramLevelFilter(opt.id)}
-                className={[
-                  "rounded-full px-3 py-1 text-xs",
-                  programLevelFilter === opt.id
-                    ? "app-gradient-action text-white"
-                    : "bg-tg-secondary",
-                ].join(" ")}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-          </CollapsibleFilterPanel>
+          <ProgramFilters
+            search={programSearch} onSearch={setProgramSearch}
+            sex={programSexFilter} onSex={setProgramSexFilter}
+            location={programLocationFilter} onLocation={setProgramLocationFilter}
+            level={programLevelFilter} onLevel={setProgramLevelFilter}
+            type={programTypeFilter} onType={setProgramTypeFilter}
+            types={programTypes} count={filteredPrograms.length}
+            onReset={() => {
+              setProgramSearch("");
+              setProgramSexFilter("");
+              setProgramLocationFilter("");
+              setProgramLevelFilter("");
+              setProgramTypeFilter("");
+            }}
+          />
 
           <div className="space-y-2">
             <button

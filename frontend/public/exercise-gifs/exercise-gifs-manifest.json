@@ -802,5 +802,14 @@
     "file": "0597-CHpahtl.gif",
     "animation_url": "/exercise-gifs/0597-CHpahtl.gif",
     "muscle_group": "ноги"
+  },
+  {
+    "name_ru": "Жим штанги на наклонной скамье",
+    "file": "incline-barbell-bench-press.gif",
+    "animation_url": "/exercise-gifs/incline-barbell-bench-press.gif",
+    "muscle_group": "грудь",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Incline_press_-_exercise_demonstration_video.webm",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "author": "FitnessScape"
   }
 ]

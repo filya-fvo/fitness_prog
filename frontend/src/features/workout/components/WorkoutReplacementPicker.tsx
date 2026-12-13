@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Exercise } from "@/types/workout";
 import { enumLabel } from "@/utils/localization";
 import { matchesExerciseQuery } from "@/utils/exerciseSearch";
@@ -14,6 +14,7 @@ type Props = {
 
 export function WorkoutReplacementPicker({ catalog, occupiedIds, source, recommended, onChoose }: Props) {
   const [query, setQuery] = useState("");
+  const search = useRef<HTMLInputElement>(null);
   const [muscle, setMuscle] = useState(source?.muscle_group ?? "");
   const pageSize = 30;
   const [visibleCount, setVisibleCount] = useState(pageSize);
@@ -26,7 +27,11 @@ export function WorkoutReplacementPicker({ catalog, occupiedIds, source, recomme
   const suggestions = recommended.filter(matchesFilters);
 
   function choice(exercise: Exercise) {
-    return <button key={exercise.id} type="button" onClick={() => onChoose(exercise)}
+    return <button key={exercise.id} type="button"
+      onPointerDown={event => {
+        if (document.activeElement === search.current) event.preventDefault();
+      }}
+      onClick={() => onChoose(exercise)}
       className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl bg-tg-secondary px-3 py-2 text-left">
       <span className="flex min-w-0 items-center gap-2">
         <ExerciseThumbnail exercise={exercise} size="sm" />
@@ -48,7 +53,7 @@ export function WorkoutReplacementPicker({ catalog, occupiedIds, source, recomme
     </div> : <p className="text-xs text-tg-hint">Нет близких рекомендаций. Выберите упражнение из каталога.</p>)}
     <label className="block text-xs text-tg-hint">
       Поиск по каталогу
-      <input type="search" value={query} onChange={event => {
+      <input ref={search} type="search" value={query} onChange={event => {
         setQuery(event.target.value);
         setVisibleCount(pageSize);
       }}

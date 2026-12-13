@@ -176,7 +176,7 @@ export function resolveExecutionTransition(input: TransitionInput): TransitionDe
   if ((source.id !== input.cursor && !input.allowOutOfOrder) || (input.facts[source.id] ?? "pending") !== "pending") return { ...base, blockedReason: "stale_step" };
   const skipExercise = input.action === "skip_exercise";
   if (!skipExercise && source.partOrdinal !== null && steps.some(step => step.exerciseId === source.exerciseId && step.setNumber === source.setNumber && step.partOrdinal !== null && step.partOrdinal < source.partOrdinal! && (input.facts[step.id] ?? "pending") === "pending")) return { ...base, blockedReason: "stale_step" };
-  if (input.rest && (executionRestNeedsConfirmation(input.rest, input.confirmedAt) || remainingRestMs(input.rest, input.confirmedAt) > 0)) return { ...base, blockedReason: "active_rest" };
+  if (input.action !== "complete" && input.rest && (executionRestNeedsConfirmation(input.rest, input.confirmedAt) || remainingRestMs(input.rest, input.confirmedAt) > 0)) return { ...base, blockedReason: "active_rest" };
   const skipping = input.action !== "complete";
   const changedSteps = skipExercise || input.action === "skip_participant"
     ? steps.filter(step => step.exerciseId === source.exerciseId && (skipExercise || step.setNumber === source.setNumber) &&

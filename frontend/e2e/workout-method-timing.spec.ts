@@ -45,6 +45,20 @@ async function activeTimer(page: Page): Promise<{ durationSec: number; endsAt: n
   });
 }
 
+test("records a superset set during the previous rest with a single timer", async ({ page }) => {
+  const api = await installTimingApi(page);
+  await page.goto("/e2e/fixtures/workout-method-runner.html?kind=clustergroup");
+  await quickComplete(page).click();
+  await expect(page.getByRole("button", { name: /Открыть таймер/ })).toBeVisible();
+  const initial = await activeTimer(page);
+  const editor = await openPartEditor(page, 2);
+  await editor.getByRole("button", { name: "Применить", exact: true }).click();
+  await expect.poll(() => api.writes.length).toBe(2);
+  expect(api.writes[1].parts.map(part => part.status)).toEqual(["completed", "completed", "pending"]);
+  expect((await activeTimer(page)).transitionId).not.toBe(initial.transitionId);
+  await expect(page.getByRole("button", { name: /Открыть таймер/ })).toHaveCount(1);
+});
+
 test("structured sets expose manual rest and reuse a recorded result", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-10-19T09:00:00Z"));
   const api = await installTimingApi(page);
@@ -443,7 +457,7 @@ test("finishing rest does not steal a manually opened set editor", async ({ page
   const dialog = page.getByRole("dialog", { name: "Добавить подход" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("textbox", { name: "Точный вес, кг", exact: true }).fill("30");
-  await expect(dialog.getByRole("button", { name: "Применить", exact: true })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Применить", exact: true })).toBeEnabled();
   await page.clock.runFor(21000);
   await dialog.getByRole("button", { name: "Применить", exact: true }).click();
   await expect(dialog).toHaveCount(0);
@@ -629,7 +643,7 @@ test("auto navigation off leaves the viewed part unchanged while timer still fin
   await page.clock.runFor(20000);
   await expect(page.getByText("Отдых завершён", { exact: true })).toBeVisible();
   await expect(page.getByText("Часть 1 из 3", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Продолжить", exact: true }).click();
+  await page.getByRole("button", { name: "К текущему шагу", exact: true }).click();
   await expect(page.getByText("Часть 2 из 3", { exact: true })).toBeVisible();
   await expect(quickComplete(page)).toBeEnabled();
 });

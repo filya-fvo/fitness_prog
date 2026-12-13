@@ -92,21 +92,34 @@ describe("workout sequence and one contextual pause", () => {
     expect(result.nextStep?.partOrdinal).toBe(2);
   });
 
-  it("repeat action id, rerender, old correction and active rest cannot start another pause", () => {
+  it("recording a new set replaces an active pause, while retries and corrections cannot start another", () => {
     const p = plan([ex("A", 3)]);
     const first = resolveExecutionTransition(input(p));
     const next = { ...input(p, 1), ...first, plan: p, action: "complete" as const,
       actionId: "new", stepId: buildExecutionSteps(p)[1].id, confirmedAt: { wallMs: 2000, monotonicMs: 2000, processId: "process" } };
-    const blocked = resolveExecutionTransition(next);
-    expect(blocked.accepted).toBe(false);
-    expect(blocked.rest).toEqual(first.rest);
-    expect(blocked.facts[next.stepId]).toBeUndefined();
+    const recorded = resolveExecutionTransition(next);
+    expect(recorded.accepted).toBe(true);
+    expect(recorded.rest?.transitionId).toBe("new:rest");
+    expect(recorded.facts[next.stepId]).toBe("completed");
     const repeat = resolveExecutionTransition({ ...next, actionId: "action-0" });
     expect(repeat.accepted).toBe(false);
     expect(repeat.rest).toEqual(first.rest);
     const correction = resolveExecutionTransition({ ...next, action: "correct", stepId: buildExecutionSteps(p)[0].id });
     expect(correction.rest).toEqual(first.rest);
     expect(correction.cursor).toBe(first.cursor);
+  });
+
+  it("records the next superset round even after the timer clock becomes uncertain", () => {
+    const p = plan([ex("A", 2), ex("B", 2)], [group(["A", "B"])]);
+    const pause = resolveExecutionTransition(input(p, 1));
+    const next = input(p, 2);
+    const recorded = resolveExecutionTransition({
+      ...next, ...pause, action: next.action, stepId: next.stepId, actionId: next.actionId,
+      rest: { ...pause.rest!, requiresConfirmation: true },
+    });
+    expect(recorded.accepted).toBe(true);
+    expect(recorded.facts[next.stepId]).toBe("completed");
+    expect(recorded.rest).toBeNull();
   });
 
   it("undo only cancels its own current transition and restores the logical step", () => {

@@ -1,6 +1,9 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 import { acceptedLegalStatus } from "./legal-fixture";
+
+const catalog = JSON.parse(readFileSync(new URL("../src/features/nutrition/guide/nutritionCatalog.json", import.meta.url), "utf8")) as { recipes: unknown[] };
 
 const owner = "5bc6630c-e4ea-42e6-9fe5-bade731cabca";
 const productId = "d98fd020-c354-4486-a28d-c38620ad2324";
@@ -140,14 +143,15 @@ test("loads food thumbnails and finds recipes beyond the first page", async ({ p
   const chicken = page.getByRole("rowheader", { name: /Курица варёная/ });
   expect(await chicken.locator("img").evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBe(96);
   await page.getByRole("button", { name: "Рецепты", exact: true }).click();
-  await expect(page.getByText("Найдено: 50")).toBeVisible();
+  await expect(page.getByText(`Найдено: ${catalog.recipes.length}`, { exact: true })).toBeVisible();
   const grid = page.locator(".nutrition-recipe");
   await expect(grid).toHaveCount(12);
   await page.getByRole("button", { name: "Показать ещё рецепты" }).click();
   await expect(grid).toHaveCount(24);
-  await page.getByRole("searchbox", { name: "Поиск рецептов" }).fill("творог с грушей и миндалём");
+  await page.getByRole("searchbox", { name: "Поиск рецептов" }).fill("фриттата с брокколи");
   await expect(grid).toHaveCount(1);
-  expect(await grid.locator("img").evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBeGreaterThan(0);
+  const photo = grid.locator("img[src$='broccoli-feta-frittata.webp']");
+  expect(await photo.evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBe(256);
 });
 
 test("opens both new calorie levels in daily and weekly menus", async ({ page }) => {

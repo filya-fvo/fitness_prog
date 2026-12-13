@@ -5,9 +5,11 @@ import { configureWorkoutGroup, dissolveWorkoutGroup, workoutGroupLabels } from 
 import { ProgramNumberField } from "./ProgramNumberField";
 import { validProgramNumber } from "./programNumbers";
 import type { GroupProposal, WorkoutRaw } from "./workoutEditorDraft";
+import { rangeInts } from "@/utils/range";
 
 type Props = { plan: WorkoutPlan; disabled?: boolean; maxRounds?: number; saveHint?: string; raw?: WorkoutRaw; proposal?: GroupProposal | null; onProposalChange?: (proposal: GroupProposal | null) => void; onChange: (plan: WorkoutPlan, appliedId?: string) => void; onEditingChange: (editing: boolean) => void };
 const field = "app-field mt-1 min-h-[44px] w-full px-2 py-2 text-base";
+const restWheelOptions = rangeInts(0, 600, 5);
 export type WorkoutGroupEditorHandle = { startWith: (exerciseId: string) => void };
 export const WorkoutGroupEditor = forwardRef<WorkoutGroupEditorHandle, Props>(function WorkoutGroupEditor({ plan, disabled, maxRounds = 20, saveHint = "После создания связки сохраните подготовку тренировки.", raw, proposal, onProposalChange, onChange, onEditingChange }, ref) {
   const editor = useRef<HTMLElement>(null);
@@ -87,10 +89,10 @@ export const WorkoutGroupEditor = forwardRef<WorkoutGroupEditorHandle, Props>(fu
         </li>)}
       </ol> : null}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <ProgramNumberField label="Раунды" min={1} max={maxRounds} disabled={disabled} value={draft.rounds} onChange={rounds => setDraft({ ...draft, rounds })} />
-        <ProgramNumberField label="Переход, с" ariaLabel="Переход между упражнениями, с" min={0} max={600} disabled={disabled} value={draft.transition_sec} onChange={transition_sec => setDraft({ ...draft, transition_sec })} presets={[0, 15, 30]} />
+        <ProgramNumberField label="Раунды" min={1} max={maxRounds} disabled={disabled} value={draft.rounds} onChange={rounds => setDraft({ ...draft, rounds })} wheelOptions={rangeInts(1, maxRounds)} />
+        <ProgramNumberField label="Переход, с" ariaLabel="Переход между упражнениями, с" min={0} max={600} disabled={disabled} value={draft.transition_sec} onChange={transition_sec => setDraft({ ...draft, transition_sec })} presets={[0, 15, 30]} wheelOptions={restWheelOptions} />
       </div>
-      <ProgramNumberField label="Отдых после раунда, с" min={0} max={600} disabled={disabled} value={draft.round_rest_sec} onChange={round_rest_sec => setDraft({ ...draft, round_rest_sec })} presets={[0, 60, 90, 120]} />
+      <ProgramNumberField label="Отдых после раунда, с" min={0} max={600} disabled={disabled} value={draft.round_rest_sec} onChange={round_rest_sec => setDraft({ ...draft, round_rest_sec })} presets={[0, 60, 90, 120]} wheelOptions={restWheelOptions} />
       <p className="text-xs text-tg-hint">У каждого участника будет {validProgramNumber(draft.rounds, 1, maxRounds) ? setsCount(Number(draft.rounds)) : "…"}. Выбранные упражнения соберутся в один блок; настройки лишних подходов будут убраны.</p>
       <p className="text-xs text-tg-hint">{saveHint}</p>
       {error ? <p role="alert" className="app-status app-status-danger text-xs">{error}</p> : null}

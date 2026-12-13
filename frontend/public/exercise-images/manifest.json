@@ -1,6 +1,6 @@
 {
   "date": "2026-10-01",
-  "count": 134,
+  "count": 135,
   "images": [
     {
       "number": 1,
@@ -3753,6 +3753,33 @@
       "status": "owner-approved",
       "approval_evidence": "отлично, все принял.",
       "provenance": "AI-generated illustration; owner-reviewed, not Gym visual media"
+    },
+    {
+      "number": 135,
+      "name_ru": "Жим штанги на наклонной скамье",
+      "mapping_id": "fitnessscape-incline-press",
+      "image_url": "/exercise-images/incline-barbell-bench-press.webp",
+      "thumbnail_url": "/exercise-thumbnails/incline-barbell-bench-press.webp",
+      "phase_count": 1,
+      "thumbnail_phase": "reference",
+      "crop_box": [
+        0,
+        0,
+        960,
+        540
+      ],
+      "source_size": [
+        960,
+        540
+      ],
+      "image_sha256": "fbfe80c3afd40116a6c1dbedf0b9a6c2748d91a60bb2bab6fb9d8981e67208ef",
+      "thumbnail_sha256": "f7e2a5e9809a63f016a2990364ef836d5e8136b8a208a66659d5e28f8290ece8",
+      "source_sha256": "6e2265685feab055c9661dfe0db392d95d3c028bedf30f5ef88f043203ec49f4",
+      "status": "licensed-frame",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Incline_press_-_exercise_demonstration_video.webm",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "author": "FitnessScape",
+      "provenance": "Converted to WebP from the licensed demonstration at 5.23 s. GIF trimmed to one repetition."
     }
   ]
 }

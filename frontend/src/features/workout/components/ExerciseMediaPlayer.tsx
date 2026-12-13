@@ -122,6 +122,7 @@ export function ExerciseMediaPlayer({
     "Описание техники пока не заполнено.";
 
   const showMedia = Boolean(displayMediaUrl) && !mediaFailed;
+  const showFitnessScape = !showVideo && exercise.tags?.includes("source:fitnessscape-incline-press");
 
   return (
     <div className="space-y-2">
@@ -204,6 +205,15 @@ export function ExerciseMediaPlayer({
           ) : null}
         </div>
       ) : null}
+
+      {showFitnessScape ? <p className="px-1 text-[11px] text-tg-hint">
+        Кадр и фрагмент видео ·{" "}
+        <a href="https://commons.wikimedia.org/wiki/File:Incline_press_-_exercise_demonstration_video.webm"
+          target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center underline">FitnessScape</a>
+        {" · "}
+        <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer"
+          className="inline-flex min-h-11 items-center underline">CC BY 3.0</a>
+      </p> : null}
 
       {!showVideo && canAnimate ? (
         <button type="button" onClick={() => setAnimationChoice({ url: mediaUrl, reduced: reducedMotion, playing: !animationPlaying })}

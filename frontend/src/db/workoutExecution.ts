@@ -350,7 +350,7 @@ export async function changeExecutionRest(input: { owner: string; clientWorkoutI
     execution.progress.rest = next;
     if (execution.progress.processedActionIds.length < MAX_EXECUTION_ACTIONS) execution.progress.processedActionIds = [...execution.progress.processedActionIds, input.actionId];
     execution.revision += 1;
-    if (input.deltaSeconds === undefined) jumpToCursor(session, input.autoAdvance && rest.restKind !== "manual");
+    if (remainingRestMs(next, input.now) === 0) jumpToCursor(session, input.autoAdvance && rest.restKind !== "manual");
     await writeSession(session);
     return session;
   });

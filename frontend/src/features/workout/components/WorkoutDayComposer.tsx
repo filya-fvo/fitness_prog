@@ -10,6 +10,11 @@ import { removePreparedExercise, updatePreparedExerciseSets, preparedTimeSeconds
 import { ExerciseThumbnail } from "./ExerciseThumbnail";
 import { reorderWorkoutExercise, updateWorkoutExercise } from "@/utils/workoutCustomization";
 import { invalidMethodRaw, retainMethodRaw, type GroupProposal, type WorkoutRaw } from "./workoutEditorDraft";
+import { WorkoutNumberPicker } from "./WorkoutNumberPicker";
+import { rangeInts } from "@/utils/range";
+
+const repeatOptions = rangeInts(1, 50);
+const durationOptions = [1, ...rangeInts(5, 600, 5)];
 
 type Props = {
   plan: WorkoutPlan; catalog: Exercise[]; disabled?: boolean;
@@ -75,17 +80,18 @@ export function WorkoutDayComposer({ plan, catalog, disabled, onChange: onPlanCh
           <p>Цель из программы не меняется при подготовке. Подходы, отдых и доступные методы можно настроить ниже.</p>
         </div> : null}
         {renderFields ? renderFields(row, { locked: Boolean(locked), grouped }) : <div className={`mt-3 grid ${typedGoal ? "grid-cols-2" : "grid-cols-3"} gap-2`}>
-          <label className="text-xs text-tg-hint">Подходы<input type="number" inputMode="numeric" min={1} max={limits.sets} value={row.target_sets} disabled={locked || grouped} onChange={event => {
-            const value = Number(event.target.value); if (Number.isInteger(value) && value >= 1 && value <= limits.sets) onChange(updatePreparedExerciseSets(plan, row.exercise_id, value));
-          }} className="app-field mt-1 w-full px-2 py-2 text-base" /></label>
-          {typedGoal ? null : timed && exercise ? <label className="text-xs text-tg-hint">Время, с<input type="number" inputMode="numeric" min={1} max={86400} value={preparedTimeSeconds(row, exercise)} disabled={locked} onChange={event => {
-            const value = Number(event.target.value);
-            if (Number.isInteger(value) && value >= 1 && value <= 86400) change(row.exercise_id, { target_reps: `${value} с` });
-          }} className="app-field mt-1 w-full px-2 py-2 text-base" /></label> : <label className="text-xs text-tg-hint">Повторы<input value={row.target_reps ?? ""} placeholder="По плану" maxLength={30} disabled={locked} onChange={event => change(row.exercise_id, { target_reps: event.target.value || null })} className="app-field mt-1 w-full px-2 py-2 text-base" /></label>}
-          <label className="text-xs text-tg-hint">Отдых, с<input type="number" inputMode="numeric" min={0} max={limits.rest} value={grouped ? "" : row.rest_sec ?? ""} placeholder={grouped ? "В связке" : "По плану"} disabled={locked || grouped} onChange={event => {
-            const value = event.target.value === "" ? null : Number(event.target.value);
-            if (value === null || (value >= 0 && value <= limits.rest)) change(row.exercise_id, { rest_sec: value });
-          }} className="app-field mt-1 w-full px-2 py-2 text-base" /></label>
+          <WorkoutNumberPicker label="Подходы" buttonLabel="Выбрать число подходов" value={String(row.target_sets)}
+            options={rangeInts(1, limits.sets)} disabled={locked || grouped}
+            onChange={value => { if (Number(value) !== row.target_sets) onChange(updatePreparedExerciseSets(plan, row.exercise_id, Number(value))); }} />
+          {typedGoal ? null : timed && exercise ? <WorkoutNumberPicker label="Время, с" buttonLabel="Выбрать время упражнения"
+            value={String(preparedTimeSeconds(row, exercise))} options={durationOptions} max={86400} disabled={locked}
+            onChange={value => { if (Number(value) !== preparedTimeSeconds(row, exercise)) change(row.exercise_id, { target_reps: `${Number(value)} с` }); }} />
+            : <WorkoutNumberPicker label="Повторы" buttonLabel="Выбрать повторы"
+            value={row.target_reps ?? ""} placeholder="По плану" options={repeatOptions} disabled={locked} allowRange
+            onChange={value => { if (value !== (row.target_reps ?? "")) change(row.exercise_id, { target_reps: value || null }); }} />}
+          <WorkoutNumberPicker label="Отдых, с" buttonLabel="Выбрать время отдыха" value={grouped || row.rest_sec == null ? "" : String(row.rest_sec)}
+            placeholder={grouped ? "В связке" : "По плану"} options={rangeInts(0, limits.rest, 5)} max={limits.rest} disabled={locked || grouped}
+            onChange={value => { if (value !== (row.rest_sec == null ? "" : String(row.rest_sec))) change(row.exercise_id, { rest_sec: value === "" ? null : Number(value) }); }} />
         </div>}
         {grouped ? <p className="mt-2 text-xs text-tg-hint">Подходы и отдых задаются в связке. Перед удалением участника измените или распустите её.</p> : null}
         <WorkoutMethodEditor row={row} exercise={exercise} raw={raw} disabled={locked || incomplete} onChange={(methods, nextRaw) => onChange({ ...plan, execution_version: 2,

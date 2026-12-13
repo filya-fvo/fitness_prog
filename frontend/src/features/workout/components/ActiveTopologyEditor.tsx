@@ -14,6 +14,8 @@ import { toUserMessage } from "@/utils/errors";
 import { rankWorkoutReplacementOptions } from "@/utils/exerciseAlternatives";
 import { WorkoutReplacementPicker } from "./WorkoutReplacementPicker";
 import { workoutActionStyles } from "./workoutActionStyles";
+import { WorkoutNumberPicker } from "./WorkoutNumberPicker";
+import { rangeInts } from "@/utils/range";
 
 export type TopologyControls = { add: ReactNode; replace: ReactNode; settings: ReactNode };
 
@@ -26,6 +28,7 @@ type Props = {
 type Action = ActiveWorkoutTopologyRequest["action"];
 type Selection = { action: Action; subject: string; revision: number; source?: Exercise; opener: HTMLButtonElement };
 const button = "min-h-11 rounded-xl border border-tg-hint/25 px-3 text-sm disabled:opacity-40";
+const countOptions = rangeInts(1, 20);
 
 export function ActiveTopologyEditor({ owner, client, server, plan, row, group, exercise, activeRest, onOpenChange, confirmDiscardInput, children }: Props) {
   const catalog = useWorkoutStore(state => state.catalog);
@@ -186,10 +189,9 @@ export function ActiveTopologyEditor({ owner, client, server, plan, row, group, 
           <p className="text-sm">Упражнения будут выполняться по отдельности. Записанные подходы и настройки дроп-сетов и кластеров сохранятся.</p>
           <button type="button" className={button} disabled={busy || !online} onClick={() => void requestPreview()}>Проверить изменение</button>
         </> : selection ? <>
-          <label className="block text-sm">{selection.action === "resize_group" ? "Число раундов" : "Число подходов"}
-            <input className="app-field mt-1 block min-h-11 w-full text-base" type="number" min={1} max={20}
-              disabled={busy} value={count} onChange={event => setCount(event.target.value)} />
-          </label>
+          <WorkoutNumberPicker label={selection.action === "resize_group" ? "Число раундов" : "Число подходов"}
+            buttonLabel={selection.action === "resize_group" ? "Выбрать число раундов" : "Выбрать число подходов"}
+            disabled={busy} value={count} options={countOptions} onChange={setCount} />
           <button type="button" className={button} disabled={busy || !online || !/^([1-9]|1\d|20)$/.test(count)} onClick={() => void requestPreview()}>Проверить изменение</button>
         </> : null}
       </section>

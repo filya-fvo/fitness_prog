@@ -195,7 +195,11 @@ export function PlannedExercisePicker({
                 </span>
               </span>
             </button>
-            <button type="button" aria-label={source ? `Выбрать ${item.name_ru}` : `Добавить ${item.name_ru}`} onClick={() => onChoose(item)} className="app-button app-gradient-action shrink-0 px-3 text-xs">
+            <button type="button" aria-label={source ? `Выбрать ${item.name_ru}` : `Добавить ${item.name_ru}`}
+              onPointerDown={event => {
+                if (document.activeElement?.id === searchId) event.preventDefault();
+              }}
+              onClick={() => onChoose(item)} className="app-button app-gradient-action shrink-0 px-3 text-xs">
               {source ? "Выбрать" : "Добавить"}
             </button>
           </div>

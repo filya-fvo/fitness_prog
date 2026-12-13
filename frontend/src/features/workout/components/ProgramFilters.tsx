@@ -13,9 +13,9 @@ type Props = {
   onLocation: (value: string) => void;
   level: string;
   onLevel: (value: string) => void;
-  limitsOnly: boolean;
-  onLimitsOnly: (value: boolean) => void;
-  hasProfileLimits: boolean;
+  limitsOnly?: boolean;
+  onLimitsOnly?: (value: boolean) => void;
+  hasProfileLimits?: boolean;
   type: string;
   onType: (value: string) => void;
   types: string[];
@@ -40,7 +40,7 @@ function FilterOptions({ options, selected, onSelect }: {
 
 export function ProgramFilters(props: Props) {
   const [typesOpen, setTypesOpen] = useState(false);
-  const activeCount = [props.search, props.sex, props.location, props.level, props.type].filter(Boolean).length + Number(props.limitsOnly);
+  const activeCount = [props.search, props.sex, props.location, props.level, props.type, props.limitsOnly].filter(Boolean).length;
   const visibleTypes = typesOpen ? props.types : props.types.slice(0, 4);
   const summary = [
     props.search ? `«${props.search}»` : "",
@@ -79,7 +79,7 @@ export function ProgramFilters(props: Props) {
           { value: "", label: "Все уровни" },
           ...["beginner", "intermediate", "advanced"].map((value) => ({ value, label: LEVEL_LABELS[value] || value })),
         ]} />
-        {props.hasProfileLimits ? <button type="button" aria-pressed={props.limitsOnly} onClick={() => props.onLimitsOnly(!props.limitsOnly)}
+        {props.hasProfileLimits ? <button type="button" aria-pressed={props.limitsOnly} onClick={() => props.onLimitsOnly?.(!props.limitsOnly)}
           className={props.limitsOnly ? "app-chip app-gradient-action mt-2 min-h-11 px-3 text-xs text-white" : "app-chip app-card-inset mt-2 min-h-11 px-3 text-xs text-tg-hint"}>
           Только с учётом моих ограничений
         </button> : null}

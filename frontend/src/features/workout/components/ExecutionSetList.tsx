@@ -11,14 +11,13 @@ type Props = {
   facts: ExecutionFacts;
   viewedId: string;
   busy: boolean;
-  resting: boolean;
   suggestion?: ExecutionLoadSuggestion;
   invalidRestIds: string[];
   onEdit: (step: ExecutionStep, opener: HTMLButtonElement) => void;
   onComplete: (step: ExecutionStep, draft: LocalSetDraft, values: LocalSetDraft) => void;
 };
 
-export function ExecutionSetList({ exercise, row, drafts, steps, facts, viewedId, busy, resting, suggestion, invalidRestIds, onEdit, onComplete }: Props) {
+export function ExecutionSetList({ exercise, row, drafts, steps, facts, viewedId, busy, suggestion, invalidRestIds, onEdit, onComplete }: Props) {
   return <ol aria-label="Подходы упражнения" className="app-card-inset space-y-2 rounded-xl p-2">
     {drafts.map(draft => {
       const entries = steps.filter(step => step.setNumber === draft.setNumber);
@@ -46,7 +45,7 @@ export function ExecutionSetList({ exercise, row, drafts, steps, facts, viewedId
             {status !== "skipped" ? <div className="flex flex-wrap items-center gap-1.5">
               <button type="button" aria-label={editLabel} disabled={busy || blockedPart} className={workoutActionStyles.editSet}
                 onClick={event => onEdit(entry, event.currentTarget)}>Править</button>
-              {(viewed || entry.kind === "standard") && status === "pending" ? <button type="button" disabled={busy || resting || blockedPart || invalidRestIds.includes(entry.id) || executionInputError(entry, draft, input, exercise) !== null}
+              {(viewed || entry.kind === "standard") && status === "pending" ? <button type="button" disabled={busy || blockedPart || invalidRestIds.includes(entry.id) || executionInputError(entry, draft, input, exercise) !== null}
                 aria-label={viewed ? undefined : `Готово: подход ${entry.setNumber}`}
                 className={`${workoutActionStyles.completeSet} ${viewed ? "min-h-[52px] px-5 text-sm" : "min-h-[44px] py-2 text-xs"}`}
                 onClick={() => onComplete(entry, draft, input)}>Готово</button> : null}

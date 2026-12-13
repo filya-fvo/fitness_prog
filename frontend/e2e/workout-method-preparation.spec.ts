@@ -1,6 +1,22 @@
 import { expect, test } from "@playwright/test";
 import { installMethodApi, methodIds } from "./fixtures/workout-method-api";
 
+test("clears and replaces prepared set count and offers the same count in the wheel", async ({ page }) => {
+  const api = await openPrepared(page);
+  const row = page.getByRole("region", { name: "Сгибания со штангой", exact: true });
+  const count = row.getByLabel("Подходы", { exact: true });
+  await count.fill("");
+  await expect(count).toHaveValue("");
+  await count.fill("4");
+  await row.getByRole("button", { name: "Выбрать число подходов" }).click();
+  await row.getByRole("listbox").getByRole("option", { name: "5", exact: true }).click();
+  await row.getByRole("button", { name: "Готово", exact: true }).click();
+  await expect(count).toHaveValue("5");
+  await page.getByRole("button", { name: "Сохранить подготовку", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(api.writes[0].exercise_overrides.find(row => row.exercise_id === methodIds.curl)?.target_sets).toBe(5);
+});
+
 test("shared preparation keeps unfinished method numbers editable and blocks save", async ({ page }) => {
   const api = await openPrepared(page);
   const row = page.getByRole("region", { name: "Сгибания со штангой", exact: true });

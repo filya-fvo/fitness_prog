@@ -1,11 +1,13 @@
 import { useId, useState } from "react";
+import { WheelPicker } from "@/components/WheelPicker";
 
 import { changeProgramTimeUnit, programTimeSeconds, validProgramNumber, validProgramWeight, type ProgramTimeUnit } from "./programNumbers";
 
-type Props = { label: string; ariaLabel?: string; value: string; min: number; max: number; onChange: (value: string) => void; presets?: number[]; weight?: boolean; clearAtZero?: boolean; timeUnit?: ProgramTimeUnit; disabled?: boolean; mixed?: boolean };
-export function ProgramNumberField({ label, ariaLabel = label, value, min, max, onChange, presets, weight, clearAtZero, timeUnit, disabled, mixed }: Props) {
+type Props = { label: string; ariaLabel?: string; value: string; min: number; max: number; onChange: (value: string) => void; presets?: number[]; wheelOptions?: number[]; weight?: boolean; clearAtZero?: boolean; timeUnit?: ProgramTimeUnit; disabled?: boolean; mixed?: boolean };
+export function ProgramNumberField({ label, ariaLabel = label, value, min, max, onChange, presets, wheelOptions, weight, clearAtZero, timeUnit, disabled, mixed }: Props) {
   const id = useId();
   const [editing, setEditing] = useState(false);
+  const [wheelOpen, setWheelOpen] = useState(false);
   const seconds = timeUnit ? programTimeSeconds(value, timeUnit) : null;
   const valid = timeUnit ? seconds !== null : weight ? validProgramWeight(value) : validProgramNumber(value, min, max);
   const numeric = timeUnit ? seconds : Number(value.replace(",", "."));
@@ -36,5 +38,12 @@ export function ProgramNumberField({ label, ariaLabel = label, value, min, max, 
     {presets ? <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={`Быстрый выбор: ${label}`}>
       {presets.map((preset) => <button key={preset} type="button" disabled={disabled} aria-pressed={valid && Number(value) === preset} onClick={() => onChange(String(preset))} className="app-chip app-card-inset min-h-11 min-w-11 px-3 text-base">{preset === 0 ? "Без отдыха" : preset}</button>)}
     </div> : null}
+    {wheelOptions ? <>
+      <button type="button" className="min-h-11 text-xs text-tg-link" disabled={disabled}
+        aria-label={`Колесо выбора: ${ariaLabel}`} aria-expanded={wheelOpen}
+        onClick={() => setWheelOpen(!wheelOpen)}>{wheelOpen ? "Свернуть" : "Выбрать колесом"}</button>
+      {wheelOpen && !disabled ? <WheelPicker label={`Колесо: ${ariaLabel}`} value={valid ? Number(value) : min}
+        options={wheelOptions} onChange={next => onChange(String(next))} /> : null}
+    </> : null}
   </div>;
 }

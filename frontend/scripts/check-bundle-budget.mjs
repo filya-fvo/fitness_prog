@@ -224,8 +224,9 @@ const limits = {
   // 20 more recipes, diary logging and the weekly planner add about 6.2 KB gzip
   // to the lazy nutrition route and diary, with no new vendor dependencies.
   // Expanded nutrition references and menu controls add 2.4 KB gzip in the lazy guide.
-  totalJsGzip: 686_900,
-  productJsGzip: 630_400,
+  // Six recipes and shared number pickers measure 688141 / 631698 bytes gzip.
+  totalJsGzip: 688_500,
+  productJsGzip: 632_000,
   // Saved filters, group export, program editor and controlled exercise-media upload
   // remain isolated in admin routes, including the new subscription controls.
   // The required-reason GIF rejection dialog adds 0.55 KB to AdminExercises only.
