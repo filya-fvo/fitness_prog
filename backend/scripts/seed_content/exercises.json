@@ -4341,12 +4341,12 @@
     "common_mistakes": "Сведение коленей внутрь, отрыв пяток, чрезмерное разведение коленей.",
     "difficulty": 2,
     "weight_rule": "none",
-    "video_url": null,
+    "video_url": "/exercise-videos/mini-band-squat.mp4",
     "animation_url": "/exercise-gifs/mini-band-squat.gif",
     "image_url": "/exercise-images/mini-band-squat.webp",
     "thumbnail_url": "/exercise-thumbnails/mini-band-squat.webp",
-    "media_duration_sec": null,
-    "media_source": "none",
+    "media_duration_sec": 9,
+    "media_source": "external",
     "secondary_muscle_groups": [
       "ягодицы",
       "пресс"
@@ -4374,12 +4374,12 @@
     "common_mistakes": "Сведение коленей, отрыв стоп, переразгибание поясницы в верхней точке.",
     "difficulty": 2,
     "weight_rule": "none",
-    "video_url": null,
+    "video_url": "/exercise-videos/mini-band-glute-bridge.mp4",
     "animation_url": "/exercise-gifs/mini-band-glute-bridge.gif",
     "image_url": "/exercise-images/mini-band-glute-bridge.webp",
     "thumbnail_url": "/exercise-thumbnails/mini-band-glute-bridge.webp",
-    "media_duration_sec": null,
-    "media_source": "none",
+    "media_duration_sec": 7,
+    "media_source": "external",
     "secondary_muscle_groups": [
       "бицепс бедра",
       "пресс"

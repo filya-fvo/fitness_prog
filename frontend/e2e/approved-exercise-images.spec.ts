@@ -80,4 +80,9 @@ test("filters new catalog variants and opens locally hosted media credits", asyn
   await expect(gif).toHaveJSProperty("naturalWidth", 416);
   await expect(dialog.getByRole("link", { name: "Polina Tankilevitch" })).toHaveAttribute("href", /pexels\.com/);
   await expect(dialog.getByRole("link", { name: "Лицензия Pexels" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Видео", exact: true }).click();
+  const video = dialog.locator("video");
+  await expect(video).toHaveAttribute("src", "/exercise-videos/mini-band-glute-bridge.mp4");
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.videoWidth)).toBeGreaterThan(0);
+  await expect(dialog.getByText("Источник видео")).toBeVisible();
 });

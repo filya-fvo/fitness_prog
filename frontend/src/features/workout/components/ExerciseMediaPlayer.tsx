@@ -13,6 +13,8 @@ type MediaCredit = {
   license_label: string;
   credit_url?: string;
   notice?: string;
+  illustration?: boolean;
+  video_url?: string;
 };
 
 const credits: Readonly<Record<string, MediaCredit>> = mediaCredits;
@@ -133,7 +135,10 @@ export function ExerciseMediaPlayer({
     "Описание техники пока не заполнено.";
 
   const showMedia = Boolean(displayMediaUrl) && !mediaFailed;
-  const credit = !showVideo && exercise.animation_url ? credits[exercise.animation_url] : undefined;
+  const credit = exercise.animation_url ? credits[exercise.animation_url] : undefined;
+  const showCredit = credit && (showVideo
+    ? hasVideo && credit.video_url === exercise.video_url
+    : !credit.illustration || preferAnimation);
 
   return (
     <div className="space-y-2">
@@ -217,9 +222,9 @@ export function ExerciseMediaPlayer({
         </div>
       ) : null}
 
-      {credit ? (
+      {showCredit && credit ? (
         <div className="px-1 text-[11px] text-tg-hint">
-          Кадр и фрагмент видео ·{" "}
+          {showVideo ? "Источник видео" : credit.illustration ? "Источник анимации" : "Кадр и фрагмент видео"} ·{" "}
           <a href={credit.credit_url ?? credit.source_url} target="_blank" rel="noreferrer"
             className="inline-flex min-h-11 items-center underline">{credit.author}</a>
           {" · "}
@@ -260,6 +265,7 @@ export function ExerciseMediaPlayer({
               src={exercise.video_url ?? undefined}
               poster={mediaUrl ?? resolveApiAssetUrl(exercise.thumbnail_url) ?? undefined}
               controls
+              preload="metadata"
               playsInline
               onPlay={() =>
                 trackEvent("exercise_media_played", {

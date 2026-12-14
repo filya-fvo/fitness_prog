@@ -20,7 +20,7 @@ VALID_LICENSES = {
 }
 
 
-def load_media_credits() -> dict[str, dict[str, str]]:
+def load_media_credits() -> dict[str, dict[str, str | bool]]:
     return json.loads(MEDIA_CREDITS.read_text(encoding="utf-8"))
 
 
@@ -48,16 +48,27 @@ def audit_images(seed: list[dict], public: Path = PUBLIC) -> list[str]:
         if item is None:
             continue
         licensed = bool(LICENSED_SOURCE_TAGS.intersection(row["tags"]))
+        expected_phase = "initial"
         if licensed:
             credit = credits.get(row["animation_url"], {})
-            if item.get("status") != "licensed-frame" or not credit_matches(item, credit):
-                errors.append(f"{name}: не подтверждены авторство и лицензия кадра.")
+            if credit.get("illustration"):
+                if (
+                    item.get("status") != "technique-reviewed-illustration"
+                    or item.get("mapping_id") != Path(row["animation_url"]).stem
+                    or item.get("phase_count") != 2
+                    or not item.get("technique_review")
+                    or not credit_matches(item, credit)
+                ):
+                    errors.append(f"{name}: не подтверждена проверка фаз иллюстрации.")
+            else:
+                expected_phase = "reference"
+                if item.get("status") != "licensed-frame" or not credit_matches(item, credit):
+                    errors.append(f"{name}: не подтверждены авторство и лицензия кадра.")
         else:
             if f"ds:{item['mapping_id']}" not in row["tags"]:
                 errors.append(f"{name}: неверная привязка изображения к каталогу.")
             if item["status"] != "owner-approved" or not item["approval_evidence"]:
                 errors.append(f"{name}: изображение не принято владельцем.")
-        expected_phase = "reference" if licensed else "initial"
         if item["thumbnail_phase"] != expected_phase or item["phase_count"] not in {1, 2, 3}:
             errors.append(f"{name}: неверная фаза миниатюры.")
         source_width, source_height = item["source_size"]

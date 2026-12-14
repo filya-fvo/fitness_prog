@@ -106,6 +106,16 @@ def audit() -> tuple[list[dict[str, str]], list[str]]:
             or not credit.get("reviewed_on")
         ):
             errors.append(f"{name}: не подтверждены авторство и лицензия демонстрации.")
+        video_url = credit.get("video_url")
+        if video_url:
+            expected_url = f"/exercise-videos/{Path(animation).stem}.mp4"
+            video_path = GIFS.parent / expected_url.lstrip("/")
+            if (
+                video_url != expected_url or row.get("video_url") != expected_url
+                or not manifest_row or not video_path.is_file()
+                or hashlib.sha256(video_path.read_bytes()).hexdigest() != manifest_row.get("video_sha256")
+            ):
+                errors.append(f"{name}: локальное видео не совпадает с проверенным файлом.")
         if not licensed_demo and (len(source_ids) != 1 or not source_id.isdigit()):
             errors.append(f"{name}: отсутствует единственный корректный ds:<id>.")
         if manifest_row is None:

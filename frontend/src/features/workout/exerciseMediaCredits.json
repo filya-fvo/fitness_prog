@@ -12,7 +12,8 @@
     "license_url": "https://ymove.app/free-exercise-videos",
     "license_label": "Условия Your Move",
     "credit_url": "https://ymove.app/exercise-api",
-    "reviewed_on": "2026-12-14"
+    "reviewed_on": "2026-12-14",
+    "illustration": true
   },
   "/exercise-gifs/dumbbell-row-thigh-support.gif": {
     "author": "Your Move",
@@ -20,7 +21,8 @@
     "license_url": "https://ymove.app/free-exercise-videos",
     "license_label": "Условия Your Move",
     "credit_url": "https://ymove.app/exercise-api",
-    "reviewed_on": "2026-12-14"
+    "reviewed_on": "2026-12-14",
+    "illustration": true
   },
   "/exercise-gifs/lying-cable-single-leg-curl.gif": {
     "author": "Your Move",
@@ -28,7 +30,8 @@
     "license_url": "https://ymove.app/free-exercise-videos",
     "license_label": "Условия Your Move",
     "credit_url": "https://ymove.app/exercise-api",
-    "reviewed_on": "2026-12-14"
+    "reviewed_on": "2026-12-14",
+    "illustration": true
   },
   "/exercise-gifs/cable-high-to-low-woodchop.gif": {
     "author": "Your Move",
@@ -36,7 +39,8 @@
     "license_url": "https://ymove.app/free-exercise-videos",
     "license_label": "Условия Your Move",
     "credit_url": "https://ymove.app/exercise-api",
-    "reviewed_on": "2026-12-14"
+    "reviewed_on": "2026-12-14",
+    "illustration": true
   },
   "/exercise-gifs/cable-rope-hammer-curl.gif": {
     "author": "Your Move",
@@ -44,7 +48,8 @@
     "license_url": "https://ymove.app/free-exercise-videos",
     "license_label": "Условия Your Move",
     "credit_url": "https://ymove.app/exercise-api",
-    "reviewed_on": "2026-12-14"
+    "reviewed_on": "2026-12-14",
+    "illustration": true
   },
   "/exercise-gifs/machine-glute-kickback.gif": {
     "author": "Your Move",
@@ -52,49 +57,58 @@
     "license_url": "https://ymove.app/free-exercise-videos",
     "license_label": "Условия Your Move",
     "credit_url": "https://ymove.app/exercise-api",
-    "reviewed_on": "2026-12-14"
+    "reviewed_on": "2026-12-14",
+    "illustration": true
   },
   "/exercise-gifs/mini-band-squat.gif": {
     "author": "Pavel Danilyuk",
     "source_url": "https://www.pexels.com/video/woman-squatting-using-a-workout-band-6326821/",
     "license_url": "https://www.pexels.com/license/",
     "license_label": "Лицензия Pexels",
-    "reviewed_on": "2026-12-14"
+    "reviewed_on": "2026-12-14",
+    "illustration": true,
+    "video_url": "/exercise-videos/mini-band-squat.mp4"
   },
   "/exercise-gifs/mini-band-glute-bridge.gif": {
     "author": "Polina Tankilevitch",
     "source_url": "https://www.pexels.com/video/woman-doing-glute-bridge-exercise-6525487/",
     "license_url": "https://www.pexels.com/license/",
     "license_label": "Лицензия Pexels",
-    "reviewed_on": "2026-12-14"
+    "reviewed_on": "2026-12-14",
+    "illustration": true,
+    "video_url": "/exercise-videos/mini-band-glute-bridge.mp4"
   },
   "/exercise-gifs/captains-chair-knee-raise.gif": {
     "author": "Julia Larson",
     "source_url": "https://www.pexels.com/video/man-doing-hanging-knee-raises-at-the-gym-6455076/",
     "license_url": "https://www.pexels.com/license/",
     "license_label": "Лицензия Pexels",
-    "reviewed_on": "2026-12-14"
+    "reviewed_on": "2026-12-14",
+    "illustration": true
   },
   "/exercise-gifs/hanging-knee-raise.gif": {
     "author": "Ketut Subiyanto",
     "source_url": "https://www.pexels.com/video/a-man-lifting-his-legs-while-hanging-on-a-steel-bar-4804761/",
     "license_url": "https://www.pexels.com/license/",
     "license_label": "Лицензия Pexels",
-    "reviewed_on": "2026-12-14"
+    "reviewed_on": "2026-12-14",
+    "illustration": true
   },
   "/exercise-gifs/suspension-chest-press.gif": {
     "author": "Yan Krukau",
     "source_url": "https://www.pexels.com/video/a-woman-doing-push-up-8435987/",
     "license_url": "https://www.pexels.com/license/",
     "license_label": "Лицензия Pexels",
-    "reviewed_on": "2026-12-14"
+    "reviewed_on": "2026-12-14",
+    "illustration": true
   },
   "/exercise-gifs/band-overhead-triceps-extension.gif": {
     "author": "Pavel Danilyuk",
     "source_url": "https://www.pexels.com/video/a-man-working-out-6296281/",
     "license_url": "https://www.pexels.com/license/",
     "license_label": "Лицензия Pexels",
-    "reviewed_on": "2026-12-14"
+    "reviewed_on": "2026-12-14",
+    "illustration": true
   },
   "/exercise-gifs/band-single-arm-lateral-raise.gif": {
     "author": "Matthew Holfinger, DVIDS",
@@ -102,7 +116,8 @@
     "license_url": "https://www.dvidshub.net/about/copyright",
     "license_label": "Условия DVIDS",
     "notice": "Использование материалов Министерства обороны США не означает его одобрения приложения.",
-    "reviewed_on": "2026-12-14"
+    "reviewed_on": "2026-12-14",
+    "illustration": true
   },
   "/exercise-gifs/band-single-arm-rear-delt-raise.gif": {
     "author": "Matthew Holfinger, DVIDS",
@@ -110,6 +125,7 @@
     "license_url": "https://www.dvidshub.net/about/copyright",
     "license_label": "Условия DVIDS",
     "notice": "Использование материалов Министерства обороны США не означает его одобрения приложения.",
-    "reviewed_on": "2026-12-14"
+    "reviewed_on": "2026-12-14",
+    "illustration": true
   }
 }

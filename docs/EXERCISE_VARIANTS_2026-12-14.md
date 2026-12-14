@@ -22,3 +22,15 @@
 | Разведение одной руки в наклоне с резинкой | Виден наклон от таза, опора ладонью на бедро и отведение плеча в сторону. Для GIF взят фронтальный ракурс, знак на футболке закрыт. | 11.32–13.62 с / 12.31 с | [Matthew Holfinger, DVIDS](https://www.dvidshub.net/video/636824/band-bent-over-lateral-raises) · [Условия DVIDS](https://www.dvidshub.net/about/copyright) |
 
 Для фрагментов DVIDS действует [уведомление об отсутствии одобрения](https://www.dvidshub.net/about/copyright). “The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement.”
+
+## Сверка с предложенными репозиториями
+
+В [exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset) покадрово подтверждены [присед с гирей](https://github.com/hasaneyldrm/exercises-dataset/blob/main/videos/0534-ZA8b5hc.gif) и [молотковые сгибания с канатом](https://github.com/hasaneyldrm/exercises-dataset/blob/main/videos/0165-HPlPoQA.gif). У [разгибания бедра 2286](https://github.com/hasaneyldrm/exercises-dataset/blob/main/videos/2286-OPqShYN.gif) другая конструкция тренажёра и положение корпуса. Тяга гантели 0292 уже относится к варианту тяги в наклоне в общем каталоге. Вариант 0011 выполняется с помощью, 2963 и 0826 показывают подъём выпрямленных ног, а 1004 — присед с длинной резинкой. Для подбора совпадений учитывались опора, сгибание колена и крепление ленты. [Условия использования медиа exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset/blob/main/NOTICE.md).
+
+В [GreenRoot/fitness](https://github.com/GreenRoot/fitness/tree/main) проверено дерево c18cd124074979a3e126034f0c6d9141faa75a57 с 66 MP4. Покадрово проверены «Приседания с резинкой на бёдрах», «Ягодичный мостик с резинкой» и «Разгибания рук из-за головы». Первые два ролика совпадают с движениями в каталоге, третий показывает другой инвентарь. В титрах всех трёх указано Mironova Anastasiia. [README GreenRoot/fitness](https://github.com/GreenRoot/fitness/blob/main/README.md) описывает лицензию программы тренировок. Подтверждения лицензии ФилФит на видео стороннего автора не найдено. Ролики использованы для сверки техники, без включения в приложение.
+
+## Оформление карточек
+
+Для 14 карточек подготовлены фотореалистичные иллюстрации ImageGen по образцу утверждённого каталога. Слева показано исходное положение, справа рабочее. Миниатюра берётся из левой фазы. Исходная и рабочая позы проверены по демонстрациям в таблице выше. Результат проверки каждой иллюстрации записан в manifest. В карточках кредиты авторов относятся к анимации и видео.
+
+Для «Приседаний с мини-лентой» и «Ягодичного моста с мини-лентой» во вкладке «Видео» доступны локальные MP4 без звука с тех же проверенных демонстраций [Pavel Danilyuk](https://www.pexels.com/video/woman-squatting-using-a-workout-band-6326821/) и [Polina Tankilevitch](https://www.pexels.com/video/woman-doing-glute-bridge-exercise-6525487/). Оба клипа обрезаны и перекодированы для ФилФит. [Лицензия Pexels](https://www.pexels.com/license/).
