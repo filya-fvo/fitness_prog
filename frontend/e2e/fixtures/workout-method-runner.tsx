@@ -36,7 +36,8 @@ const catalog: Exercise[] = [
   animation_url: null, thumbnail_url: null, media_duration_sec: null, media_source: "none" }));
 if (partialCatalog) catalog[1] = { ...catalog[1], name_ru: "Молитва", muscle_group: "abs", equipment: "блочный тренажёр" };
 if (expanded) catalog.push({ ...catalog[0], id: c, name_ru: "Планка", tags: ["load:timed"], weight_rule: "none" });
-if (params.has("topology")) catalog.push({ ...catalog[0], id: replacement, name_ru: "Молитва", muscle_group: "abs" });
+if (params.has("topology")) catalog.push({ ...catalog[0], id: replacement, name_ru: "Молитва", muscle_group: "abs", equipment: "блок/кроссовер" });
+if (params.has("equipmentOptions")) catalog.push({ ...catalog[0], id: c, name_ru: "Отжимания от пола", muscle_group: "грудь", equipment: "свой вес", tags: ["load:reps_only"] });
 const plan: WorkoutPlan = { execution_version: 2, title: "Сложная тренировка", exercises: [
   { exercise_id: a, name_ru: catalog[0].name_ru, order: 1, target_sets: grouped || kind.endsWith("next") ? 2 : 1,
     target_reps: "4", rest_sec: 120, set_methods: [{ set_number: 1, kind: kind.startsWith("drop") ? "drop" : "cluster",

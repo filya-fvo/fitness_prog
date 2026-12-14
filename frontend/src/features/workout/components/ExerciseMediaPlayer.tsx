@@ -1,10 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
-
 import { resolveApiAssetUrl } from "@/api/client";
 import { trackEvent } from "@/lib/analytics";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import type { Exercise } from "@/types/workout";
 import { exerciseThumbnailUrl } from "@/utils/exerciseMedia";
+import mediaCredits from "../exerciseMediaCredits.json";
+
+type MediaCredit = {
+  author: string;
+  source_url: string;
+  license_url: string;
+  license_label: string;
+  credit_url?: string;
+  notice?: string;
+};
+
+const credits: Readonly<Record<string, MediaCredit>> = mediaCredits;
 
 function extractYouTubeId(url: string | null | undefined): string | null {
   if (!url) return null;
@@ -122,7 +133,7 @@ export function ExerciseMediaPlayer({
     "Описание техники пока не заполнено.";
 
   const showMedia = Boolean(displayMediaUrl) && !mediaFailed;
-  const showFitnessScape = !showVideo && exercise.tags?.includes("source:fitnessscape-incline-press");
+  const credit = !showVideo && exercise.animation_url ? credits[exercise.animation_url] : undefined;
 
   return (
     <div className="space-y-2">
@@ -206,14 +217,17 @@ export function ExerciseMediaPlayer({
         </div>
       ) : null}
 
-      {showFitnessScape ? <p className="px-1 text-[11px] text-tg-hint">
-        Кадр и фрагмент видео ·{" "}
-        <a href="https://commons.wikimedia.org/wiki/File:Incline_press_-_exercise_demonstration_video.webm"
-          target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center underline">FitnessScape</a>
-        {" · "}
-        <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer"
-          className="inline-flex min-h-11 items-center underline">CC BY 3.0</a>
-      </p> : null}
+      {credit ? (
+        <div className="px-1 text-[11px] text-tg-hint">
+          Кадр и фрагмент видео ·{" "}
+          <a href={credit.credit_url ?? credit.source_url} target="_blank" rel="noreferrer"
+            className="inline-flex min-h-11 items-center underline">{credit.author}</a>
+          {" · "}
+          <a href={credit.license_url} target="_blank" rel="noreferrer"
+            className="inline-flex min-h-11 items-center underline">{credit.license_label}</a>
+          {credit.notice ? <p>{credit.notice}</p> : null}
+        </div>
+      ) : null}
 
       {!showVideo && canAnimate ? (
         <button type="button" onClick={() => setAnimationChoice({ url: mediaUrl, reduced: reducedMotion, playing: !animationPlaying })}

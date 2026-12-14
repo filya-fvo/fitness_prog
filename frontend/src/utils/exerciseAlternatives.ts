@@ -24,6 +24,7 @@ type MovementFamily =
   | "leg_extension"
   | "leg_curl"
   | "hip_thrust"
+  | "hip_extension"
   | "calves"
   | "lateral_raise"
   | "rear_delts"
@@ -73,13 +74,14 @@ export function movementFamily(exercise: Pick<Exercise, "name_ru">): MovementFam
   if (/болгар|выпад|зашагив/.test(name)) return "lunge";
   if (/присед|жим ногами/.test(name)) return "squat";
   if (/разгибания ног/.test(name)) return "leg_extension";
-  if (/сгибания ног/.test(name)) return "leg_curl";
+  if (/сгибания ног|сгибание ноги.*блок/.test(name)) return "leg_curl";
   if (/ягодичный мост/.test(name)) return "hip_thrust";
+  if (/отведение ноги назад/.test(name)) return "hip_extension";
   if (/подъемы на носки/.test(name)) return "calves";
-  if (/разводка.*сторон|махи.*сторон|подъемы гантелей перед|отведен.*сторон.*блок/.test(name)) {
+  if (/разводка.*сторон|махи.*сторон|подъемы гантелей перед|подъем руки в сторону|отведен.*сторон.*блок/.test(name)) {
     return "lateral_raise";
   }
-  if (/разводка в наклоне|обратные разведения|тяга к лицу/.test(name)) return "rear_delts";
+  if (/разводка в наклоне|разведение.*руки в наклоне|обратные разведения|тяга к лицу/.test(name)) return "rear_delts";
   if (/шраги/.test(name)) return "shrug";
   if (/сгибания.*бицепс|сгибания со штангой|молотковые|скамье скотта|нижнем блоке/.test(name)) {
     return "biceps";
@@ -90,8 +92,8 @@ export function movementFamily(exercise: Pick<Exercise, "name_ru">): MovementFam
   if (/планка|мертвый жук|птица-собака|удержание.*лодочки/.test(name)) {
     return "core_hold";
   }
-  if (/русские скручивания|паллоф/.test(name)) return "core_rotation";
-  if (/скручиван|подъемы ног|велосипед/.test(name)) return "core_flexion";
+  if (/русские скручивания|паллоф|дровосек/.test(name)) return "core_rotation";
+  if (/скручиван|подъемы ног|подъемы коленей|велосипед/.test(name)) return "core_flexion";
   if (/поворот/.test(name)) return "core_rotation";
   return null;
 }
@@ -220,7 +222,8 @@ export function rankWorkoutReplacementOptions(
   if (!currentExercise) return [];
   const muscle = (currentExercise.muscle_group || "").toLowerCase();
   const equip = (currentExercise.equipment || "").toLowerCase();
-  const tags = new Set((currentExercise.tags || []).map((tg) => tg.toLowerCase()));
+  const tags = new Set(currentExercise.tags.map(tag => tag.toLowerCase())
+    .filter(tag => /^(primary|secondary|pattern|focus):/.test(tag)));
   const name = (currentExercise.name_ru || "").toLowerCase();
 
   const RELATED: Record<string, string[]> = {
@@ -270,6 +273,5 @@ export function rankWorkoutReplacementOptions(
     })
     .filter((x) => x.score >= 3)
     .sort((a, b) => b.score - a.score || a.ex.name_ru.localeCompare(b.ex.name_ru, "ru"))
-    .slice(0, 16)
     .map((x) => x.ex);
 }

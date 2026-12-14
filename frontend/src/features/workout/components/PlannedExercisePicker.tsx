@@ -8,6 +8,7 @@ import { enumLabel } from "@/utils/localization";
 import { matchesExerciseQuery } from "@/utils/exerciseSearch";
 import { recentWorkoutExercises } from "@/utils/recentWorkoutExercises";
 import { useUserStore } from "@/store/userStore";
+import { ExerciseEquipmentFilter } from "./ExerciseEquipmentFilter";
 
 type Mode = "recommended" | "catalog";
 type SortOrder = "name" | "muscle" | "difficulty";
@@ -50,11 +51,6 @@ export function PlannedExercisePicker({
   const normalizedQuery = query.trim().toLowerCase();
   const muscleGroups = useMemo(
     () => Array.from(new Set(catalog.map((item) => item.muscle_group).filter(Boolean)))
-      .sort((a, b) => a.localeCompare(b, "ru")),
-    [catalog],
-  );
-  const equipmentOptions = useMemo(
-    () => Array.from(new Set(catalog.map((item) => item.equipment || "").filter(Boolean)))
       .sort((a, b) => a.localeCompare(b, "ru")),
     [catalog],
   );
@@ -117,13 +113,7 @@ export function PlannedExercisePicker({
                 {muscleGroups.map((item) => <option key={item} value={item}>{enumLabel(item)}</option>)}
               </select>
             </label>
-            <label className="text-[11px] text-tg-hint">
-              Оборудование
-              <select value={equipment} onChange={(event) => setEquipment(event.target.value)} className="app-field mt-1 px-2 py-2 text-base">
-                <option value="">Любое</option>
-                {equipmentOptions.map((item) => <option key={item} value={item}>{enumLabel(item)}</option>)}
-              </select>
-            </label>
+            <ExerciseEquipmentFilter catalog={catalog} value={equipment} onChange={setEquipment} />
             <label className="text-[11px] text-tg-hint">
               Сложность
               <select value={difficulty} onChange={(event) => setDifficulty(event.target.value)} className="app-field mt-1 px-2 py-2 text-base">

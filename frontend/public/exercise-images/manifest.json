@@ -1,6 +1,6 @@
 {
   "date": "2026-10-01",
-  "count": 135,
+  "count": 149,
   "images": [
     {
       "number": 1,
@@ -3780,6 +3780,384 @@
       "license_url": "https://creativecommons.org/licenses/by/3.0/",
       "author": "FitnessScape",
       "provenance": "Converted to WebP from the licensed demonstration at 5.23 s. GIF trimmed to one repetition."
+    },
+    {
+      "number": 136,
+      "name_ru": "Приседания с гирей у груди",
+      "mapping_id": "kettlebell-goblet-squat",
+      "image_url": "/exercise-images/kettlebell-goblet-squat.webp",
+      "thumbnail_url": "/exercise-thumbnails/kettlebell-goblet-squat.webp",
+      "phase_count": 1,
+      "thumbnail_phase": "reference",
+      "crop_box": [
+        0,
+        0,
+        360,
+        640
+      ],
+      "source_size": [
+        360,
+        640
+      ],
+      "image_sha256": "b2f7d8477faa84149183d193b4adafa7b8305c84582edb4fef7726d253a25fce",
+      "thumbnail_sha256": "261da5ce73d40a4b5bd3cd80c10e0ac6bb34cb8c7b8f56b40719e64874cbfb41",
+      "source_sha256": "c161fa1de4a9a03d51d0561d54b2a43964e187b6b99b5c6865f768c4ce56051b",
+      "status": "licensed-frame",
+      "author": "Your Move",
+      "source_url": "https://ymove.app/api/free/198d4a7d-bc23-41f8-ad67-4fe9ab876b89",
+      "license_url": "https://ymove.app/free-exercise-videos",
+      "provenance": "Reference frame 4.65 s. GIF trimmed to 3.00–6.25 s."
+    },
+    {
+      "number": 137,
+      "name_ru": "Тяга гантели в наклоне с опорой на бедро",
+      "mapping_id": "dumbbell-row-thigh-support",
+      "image_url": "/exercise-images/dumbbell-row-thigh-support.webp",
+      "thumbnail_url": "/exercise-thumbnails/dumbbell-row-thigh-support.webp",
+      "phase_count": 1,
+      "thumbnail_phase": "reference",
+      "crop_box": [
+        0,
+        0,
+        360,
+        640
+      ],
+      "source_size": [
+        360,
+        640
+      ],
+      "image_sha256": "4c73a135539c05a7e5a3fb57bedd82041b7c03f389a90a21931da10b3dbc7329",
+      "thumbnail_sha256": "baf5c6595a912c0afce04c8fdad0208a886c8af70a0f47e6cb6bdac3a502f58b",
+      "source_sha256": "66ecd9675d6d07657fdbc74b32155a20def240a2f235503cc1df0b283c586e6c",
+      "status": "licensed-frame",
+      "author": "Your Move",
+      "source_url": "https://ymove.app/api/free/d3fece95-c7e2-4794-ba8f-65a5b3e30a28",
+      "license_url": "https://ymove.app/free-exercise-videos",
+      "provenance": "Reference frame 4.60 s. GIF trimmed to 3.35–5.85 s."
+    },
+    {
+      "number": 138,
+      "name_ru": "Сгибание ноги лёжа на нижнем блоке",
+      "mapping_id": "lying-cable-single-leg-curl",
+      "image_url": "/exercise-images/lying-cable-single-leg-curl.webp",
+      "thumbnail_url": "/exercise-thumbnails/lying-cable-single-leg-curl.webp",
+      "phase_count": 1,
+      "thumbnail_phase": "reference",
+      "crop_box": [
+        0,
+        0,
+        360,
+        640
+      ],
+      "source_size": [
+        360,
+        640
+      ],
+      "image_sha256": "e0db52f6995da14e15311c432ac0031d9f13df0c0d594798318e2d0d7ae1005b",
+      "thumbnail_sha256": "e839ad83a107fe73005c58e8a9894bc56e74d7ef326c87a315d8fda5999348d1",
+      "source_sha256": "a693085863bd26b525bb3bb219e3c217f2bdb339c598cfbec4ab04527f832143",
+      "status": "licensed-frame",
+      "author": "Your Move",
+      "source_url": "https://ymove.app/api/free/856b4128-b57d-4b08-b0de-7f19b4553020",
+      "license_url": "https://ymove.app/free-exercise-videos",
+      "provenance": "Reference frame 4.33 s. GIF trimmed to 3.02–6.18 s."
+    },
+    {
+      "number": 139,
+      "name_ru": "Дровосек на блоке сверху вниз",
+      "mapping_id": "cable-high-to-low-woodchop",
+      "image_url": "/exercise-images/cable-high-to-low-woodchop.webp",
+      "thumbnail_url": "/exercise-thumbnails/cable-high-to-low-woodchop.webp",
+      "phase_count": 1,
+      "thumbnail_phase": "reference",
+      "crop_box": [
+        0,
+        0,
+        360,
+        640
+      ],
+      "source_size": [
+        360,
+        640
+      ],
+      "image_sha256": "f3f58dd883837c486163694f25fc6de911b7404a56c5903d64d67c374d5a9fdc",
+      "thumbnail_sha256": "daf7a5d5130218641670589a483883d884e3aaa226e66e1d4c3efd135949ce9f",
+      "source_sha256": "959952eb31891421f02678af5500b731dbdc958da045929eb90e2201e0d4f1b5",
+      "status": "licensed-frame",
+      "author": "Your Move",
+      "source_url": "https://ymove.app/api/free/02f17b45-d37d-4452-9082-4679e06f8c03",
+      "license_url": "https://ymove.app/free-exercise-videos",
+      "provenance": "Reference frame 4.53 s. GIF trimmed to 3.03–6.05 s."
+    },
+    {
+      "number": 140,
+      "name_ru": "Молотковые сгибания с канатом на нижнем блоке",
+      "mapping_id": "cable-rope-hammer-curl",
+      "image_url": "/exercise-images/cable-rope-hammer-curl.webp",
+      "thumbnail_url": "/exercise-thumbnails/cable-rope-hammer-curl.webp",
+      "phase_count": 1,
+      "thumbnail_phase": "reference",
+      "crop_box": [
+        0,
+        0,
+        360,
+        640
+      ],
+      "source_size": [
+        360,
+        640
+      ],
+      "image_sha256": "2c70b5b1445b616436e642f8001ab30dde9636b836cdae8fd8f8288b356ba0b7",
+      "thumbnail_sha256": "a3983cc0c5b123504f0a8d9c9a342e71f8935dd2d5aac1d69a4442e6217e2395",
+      "source_sha256": "4e8251b499dddbe664a218f0a4cb14f166d813da2e9218df69bdaddd021297ab",
+      "status": "licensed-frame",
+      "author": "Your Move",
+      "source_url": "https://ymove.app/api/free/f32940f7-7da6-4741-a72f-13e52c56a79c",
+      "license_url": "https://ymove.app/free-exercise-videos",
+      "provenance": "Reference frame 5.48 s. GIF trimmed to 3.70–7.30 s."
+    },
+    {
+      "number": 141,
+      "name_ru": "Отведение ноги назад в тренажёре",
+      "mapping_id": "machine-glute-kickback",
+      "image_url": "/exercise-images/machine-glute-kickback.webp",
+      "thumbnail_url": "/exercise-thumbnails/machine-glute-kickback.webp",
+      "phase_count": 1,
+      "thumbnail_phase": "reference",
+      "crop_box": [
+        0,
+        0,
+        360,
+        640
+      ],
+      "source_size": [
+        360,
+        640
+      ],
+      "image_sha256": "a890596814a616b997a612f2c8008adeba9ef0d07012ec4d1ee20bfd2c8c7fd9",
+      "thumbnail_sha256": "4a73ce4f4e755c5a29187b9d9c0e805266f81cd8feb9389bee6790d02dbb0aa5",
+      "source_sha256": "59aa92bcb703b68ed2158b46c065f6a043641564dd24a112e3402eed574b3940",
+      "status": "licensed-frame",
+      "author": "Your Move",
+      "source_url": "https://ymove.app/api/free/5611abf4-57f7-4153-b29d-a17cd7e2907d",
+      "license_url": "https://ymove.app/free-exercise-videos",
+      "provenance": "Reference frame 1.53 s. GIF trimmed to 0.50–3.18 s."
+    },
+    {
+      "number": 142,
+      "name_ru": "Приседания с мини-лентой",
+      "mapping_id": "mini-band-squat",
+      "image_url": "/exercise-images/mini-band-squat.webp",
+      "thumbnail_url": "/exercise-thumbnails/mini-band-squat.webp",
+      "phase_count": 1,
+      "thumbnail_phase": "reference",
+      "crop_box": [
+        0,
+        0,
+        361,
+        640
+      ],
+      "source_size": [
+        361,
+        640
+      ],
+      "image_sha256": "071419898572340274629120c10da109f88bd8b0db9e7d9ebf33d7741da5a847",
+      "thumbnail_sha256": "70c6948d07e57cdeb7ee5453d480d8c80d939269748bfb2825e7103c472604c7",
+      "source_sha256": "28ba8ca342d2da2351162ca9c86a179c0f3df15848b667c1af61c309e2c58631",
+      "status": "licensed-frame",
+      "author": "Pavel Danilyuk",
+      "source_url": "https://www.pexels.com/video/woman-squatting-using-a-workout-band-6326821/",
+      "license_url": "https://www.pexels.com/license/",
+      "provenance": "Reference frame 12.26 s. GIF trimmed to 8.75–16.25 s."
+    },
+    {
+      "number": 143,
+      "name_ru": "Ягодичный мост с мини-лентой",
+      "mapping_id": "mini-band-glute-bridge",
+      "image_url": "/exercise-images/mini-band-glute-bridge.webp",
+      "thumbnail_url": "/exercise-thumbnails/mini-band-glute-bridge.webp",
+      "phase_count": 1,
+      "thumbnail_phase": "reference",
+      "crop_box": [
+        0,
+        0,
+        640,
+        360
+      ],
+      "source_size": [
+        640,
+        360
+      ],
+      "image_sha256": "5be454d3951e8fdd70a24baf39cf1e2820528662c5dd45063adad50b4f75c6c2",
+      "thumbnail_sha256": "d5cf861122a6090b4c15f190bb9cb0373c70bdc78151bfe58b75d6c027608225",
+      "source_sha256": "d99279fc023ce2cb1f644ca2132b1b0ce142ac76f6a8dd66f4942c95ae191430",
+      "status": "licensed-frame",
+      "author": "Polina Tankilevitch",
+      "source_url": "https://www.pexels.com/video/woman-doing-glute-bridge-exercise-6525487/",
+      "license_url": "https://www.pexels.com/license/",
+      "provenance": "Reference frame 3.05 s. GIF trimmed to 1.84–5.28 s."
+    },
+    {
+      "number": 144,
+      "name_ru": "Подъёмы коленей в упоре на предплечьях",
+      "mapping_id": "captains-chair-knee-raise",
+      "image_url": "/exercise-images/captains-chair-knee-raise.webp",
+      "thumbnail_url": "/exercise-thumbnails/captains-chair-knee-raise.webp",
+      "phase_count": 1,
+      "thumbnail_phase": "reference",
+      "crop_box": [
+        0,
+        0,
+        360,
+        640
+      ],
+      "source_size": [
+        360,
+        640
+      ],
+      "image_sha256": "2aed664b7abd56b92025e218076e87334ba88aff29320dcd8e7961e2776fae56",
+      "thumbnail_sha256": "d15e7f437569bd1c0015ae65ac6d2c4acfaef58eeb8bd48b987b523a19ac9f10",
+      "source_sha256": "8185b4538c52ebc5bafffbdb25f591137ae495b0072706a7cf44820beb8c5175",
+      "status": "licensed-frame",
+      "author": "Julia Larson",
+      "source_url": "https://www.pexels.com/video/man-doing-hanging-knee-raises-at-the-gym-6455076/",
+      "license_url": "https://www.pexels.com/license/",
+      "provenance": "Reference frame 3.68 s. GIF trimmed to 2.70–4.71 s."
+    },
+    {
+      "number": 145,
+      "name_ru": "Подъёмы коленей в висе",
+      "mapping_id": "hanging-knee-raise",
+      "image_url": "/exercise-images/hanging-knee-raise.webp",
+      "thumbnail_url": "/exercise-thumbnails/hanging-knee-raise.webp",
+      "phase_count": 1,
+      "thumbnail_phase": "reference",
+      "crop_box": [
+        0,
+        0,
+        640,
+        361
+      ],
+      "source_size": [
+        640,
+        361
+      ],
+      "image_sha256": "b5e09ebb94e6ee9564d983d1b277f4d150986a63ea071739809529875a4e5774",
+      "thumbnail_sha256": "8dead20ec44b9cd14aaa0b22a93988da212cd460c8b82051f8cda1021855645d",
+      "source_sha256": "924ea9b9922ada00b0cd15d24aac66c9c5e7d864c338c04824ded95cbcf0867e",
+      "status": "licensed-frame",
+      "author": "Ketut Subiyanto",
+      "source_url": "https://www.pexels.com/video/a-man-lifting-his-legs-while-hanging-on-a-steel-bar-4804761/",
+      "license_url": "https://www.pexels.com/license/",
+      "provenance": "Reference frame 4.04 s. GIF trimmed to 2.08–5.04 s."
+    },
+    {
+      "number": 146,
+      "name_ru": "Отжимания с руками в подвесных петлях",
+      "mapping_id": "suspension-chest-press",
+      "image_url": "/exercise-images/suspension-chest-press.webp",
+      "thumbnail_url": "/exercise-thumbnails/suspension-chest-press.webp",
+      "phase_count": 1,
+      "thumbnail_phase": "reference",
+      "crop_box": [
+        0,
+        0,
+        640,
+        360
+      ],
+      "source_size": [
+        640,
+        360
+      ],
+      "image_sha256": "dba76a2c7b46c2bf1639fd00eacf463fc1c9a926ee8a1fb63d89a9ccca22a17a",
+      "thumbnail_sha256": "c96d79941e4de7e1bd3771345137b2019bdc74f6e56cb44dd90b3ca55ece82ad",
+      "source_sha256": "564b5eb73287ff0c1234f9081ffcc421fa8a4742a8dbd8ec14fbdb2a5fefcad4",
+      "status": "licensed-frame",
+      "author": "Yan Krukau",
+      "source_url": "https://www.pexels.com/video/a-woman-doing-push-up-8435987/",
+      "license_url": "https://www.pexels.com/license/",
+      "provenance": "Reference frame 5.55 s. GIF trimmed to 3.00–9.20 s."
+    },
+    {
+      "number": 147,
+      "name_ru": "Разгибания рук из-за головы с резинкой",
+      "mapping_id": "band-overhead-triceps-extension",
+      "image_url": "/exercise-images/band-overhead-triceps-extension.webp",
+      "thumbnail_url": "/exercise-thumbnails/band-overhead-triceps-extension.webp",
+      "phase_count": 1,
+      "thumbnail_phase": "reference",
+      "crop_box": [
+        0,
+        0,
+        361,
+        640
+      ],
+      "source_size": [
+        361,
+        640
+      ],
+      "image_sha256": "3d108760806014b4cf50efebfb03eadff058b634fb5729b99e6a7266edb4c902",
+      "thumbnail_sha256": "5070cf5efbd578a471003e9572682ef9d9b7e7092396d0ffc3076ca6bb705571",
+      "source_sha256": "9941a79c60e64566c8eef1649e20e4b57c2a95ef39bb32edccacc3630821427e",
+      "status": "licensed-frame",
+      "author": "Pavel Danilyuk",
+      "source_url": "https://www.pexels.com/video/a-man-working-out-6296281/",
+      "license_url": "https://www.pexels.com/license/",
+      "provenance": "Reference frame 3.54 s. GIF trimmed to 1.25–4.78 s."
+    },
+    {
+      "number": 148,
+      "name_ru": "Подъём руки в сторону с резинкой",
+      "mapping_id": "band-single-arm-lateral-raise",
+      "image_url": "/exercise-images/band-single-arm-lateral-raise.webp",
+      "thumbnail_url": "/exercise-thumbnails/band-single-arm-lateral-raise.webp",
+      "phase_count": 1,
+      "thumbnail_phase": "reference",
+      "crop_box": [
+        0,
+        0,
+        635,
+        640
+      ],
+      "source_size": [
+        635,
+        640
+      ],
+      "image_sha256": "d5498875d9c99083ea1c4236e00b48b57deca87dd7b17618761580f4135d57d0",
+      "thumbnail_sha256": "35d1152181f9f7ce225c23d8590d9cbfbddddb91df5d8c9c42b2d5ffffb28fb3",
+      "source_sha256": "a7a4e1edd3f489fad720be993949526c92943ba1762a9388c81c36745d9a03bb",
+      "status": "licensed-frame",
+      "author": "Matthew Holfinger, DVIDS",
+      "source_url": "https://www.dvidshub.net/video/636831/band-side-lateral-raise",
+      "license_url": "https://www.dvidshub.net/about/copyright",
+      "provenance": "Reference frame 2.77 s. GIF trimmed to 1.43–3.99 s."
+    },
+    {
+      "number": 149,
+      "name_ru": "Разведение одной руки в наклоне с резинкой",
+      "mapping_id": "band-single-arm-rear-delt-raise",
+      "image_url": "/exercise-images/band-single-arm-rear-delt-raise.webp",
+      "thumbnail_url": "/exercise-thumbnails/band-single-arm-rear-delt-raise.webp",
+      "phase_count": 1,
+      "thumbnail_phase": "reference",
+      "crop_box": [
+        0,
+        0,
+        635,
+        640
+      ],
+      "source_size": [
+        635,
+        640
+      ],
+      "image_sha256": "1c5af4fda5196170c7e2439872dda5171e06b746a9f6ba26c90ae50df3eddf0d",
+      "thumbnail_sha256": "0292bbb1aaf67630c9065098bc8fe0fce3e3b7196183f33b12eb06a50c46bd6a",
+      "source_sha256": "e90e645ed5008d51aecdfebacc1b8fa267f11e3414ab701284736a527381e195",
+      "status": "licensed-frame",
+      "author": "Matthew Holfinger, DVIDS",
+      "source_url": "https://www.dvidshub.net/video/636824/band-bent-over-lateral-raises",
+      "license_url": "https://www.dvidshub.net/about/copyright",
+      "provenance": "Reference frame 12.31 s. GIF trimmed to 11.32–13.62 s."
     }
   ]
 }

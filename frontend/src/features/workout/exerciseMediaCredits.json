@@ -1,0 +1,115 @@
+{
+  "/exercise-gifs/incline-barbell-bench-press.gif": {
+    "author": "FitnessScape",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Incline_press_-_exercise_demonstration_video.webm",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "license_label": "CC BY 3.0",
+    "reviewed_on": "2026-12-13"
+  },
+  "/exercise-gifs/kettlebell-goblet-squat.gif": {
+    "author": "Your Move",
+    "source_url": "https://ymove.app/api/free/198d4a7d-bc23-41f8-ad67-4fe9ab876b89",
+    "license_url": "https://ymove.app/free-exercise-videos",
+    "license_label": "Условия Your Move",
+    "credit_url": "https://ymove.app/exercise-api",
+    "reviewed_on": "2026-12-14"
+  },
+  "/exercise-gifs/dumbbell-row-thigh-support.gif": {
+    "author": "Your Move",
+    "source_url": "https://ymove.app/api/free/d3fece95-c7e2-4794-ba8f-65a5b3e30a28",
+    "license_url": "https://ymove.app/free-exercise-videos",
+    "license_label": "Условия Your Move",
+    "credit_url": "https://ymove.app/exercise-api",
+    "reviewed_on": "2026-12-14"
+  },
+  "/exercise-gifs/lying-cable-single-leg-curl.gif": {
+    "author": "Your Move",
+    "source_url": "https://ymove.app/api/free/856b4128-b57d-4b08-b0de-7f19b4553020",
+    "license_url": "https://ymove.app/free-exercise-videos",
+    "license_label": "Условия Your Move",
+    "credit_url": "https://ymove.app/exercise-api",
+    "reviewed_on": "2026-12-14"
+  },
+  "/exercise-gifs/cable-high-to-low-woodchop.gif": {
+    "author": "Your Move",
+    "source_url": "https://ymove.app/api/free/02f17b45-d37d-4452-9082-4679e06f8c03",
+    "license_url": "https://ymove.app/free-exercise-videos",
+    "license_label": "Условия Your Move",
+    "credit_url": "https://ymove.app/exercise-api",
+    "reviewed_on": "2026-12-14"
+  },
+  "/exercise-gifs/cable-rope-hammer-curl.gif": {
+    "author": "Your Move",
+    "source_url": "https://ymove.app/api/free/f32940f7-7da6-4741-a72f-13e52c56a79c",
+    "license_url": "https://ymove.app/free-exercise-videos",
+    "license_label": "Условия Your Move",
+    "credit_url": "https://ymove.app/exercise-api",
+    "reviewed_on": "2026-12-14"
+  },
+  "/exercise-gifs/machine-glute-kickback.gif": {
+    "author": "Your Move",
+    "source_url": "https://ymove.app/api/free/5611abf4-57f7-4153-b29d-a17cd7e2907d",
+    "license_url": "https://ymove.app/free-exercise-videos",
+    "license_label": "Условия Your Move",
+    "credit_url": "https://ymove.app/exercise-api",
+    "reviewed_on": "2026-12-14"
+  },
+  "/exercise-gifs/mini-band-squat.gif": {
+    "author": "Pavel Danilyuk",
+    "source_url": "https://www.pexels.com/video/woman-squatting-using-a-workout-band-6326821/",
+    "license_url": "https://www.pexels.com/license/",
+    "license_label": "Лицензия Pexels",
+    "reviewed_on": "2026-12-14"
+  },
+  "/exercise-gifs/mini-band-glute-bridge.gif": {
+    "author": "Polina Tankilevitch",
+    "source_url": "https://www.pexels.com/video/woman-doing-glute-bridge-exercise-6525487/",
+    "license_url": "https://www.pexels.com/license/",
+    "license_label": "Лицензия Pexels",
+    "reviewed_on": "2026-12-14"
+  },
+  "/exercise-gifs/captains-chair-knee-raise.gif": {
+    "author": "Julia Larson",
+    "source_url": "https://www.pexels.com/video/man-doing-hanging-knee-raises-at-the-gym-6455076/",
+    "license_url": "https://www.pexels.com/license/",
+    "license_label": "Лицензия Pexels",
+    "reviewed_on": "2026-12-14"
+  },
+  "/exercise-gifs/hanging-knee-raise.gif": {
+    "author": "Ketut Subiyanto",
+    "source_url": "https://www.pexels.com/video/a-man-lifting-his-legs-while-hanging-on-a-steel-bar-4804761/",
+    "license_url": "https://www.pexels.com/license/",
+    "license_label": "Лицензия Pexels",
+    "reviewed_on": "2026-12-14"
+  },
+  "/exercise-gifs/suspension-chest-press.gif": {
+    "author": "Yan Krukau",
+    "source_url": "https://www.pexels.com/video/a-woman-doing-push-up-8435987/",
+    "license_url": "https://www.pexels.com/license/",
+    "license_label": "Лицензия Pexels",
+    "reviewed_on": "2026-12-14"
+  },
+  "/exercise-gifs/band-overhead-triceps-extension.gif": {
+    "author": "Pavel Danilyuk",
+    "source_url": "https://www.pexels.com/video/a-man-working-out-6296281/",
+    "license_url": "https://www.pexels.com/license/",
+    "license_label": "Лицензия Pexels",
+    "reviewed_on": "2026-12-14"
+  },
+  "/exercise-gifs/band-single-arm-lateral-raise.gif": {
+    "author": "Matthew Holfinger, DVIDS",
+    "source_url": "https://www.dvidshub.net/video/636831/band-side-lateral-raise",
+    "license_url": "https://www.dvidshub.net/about/copyright",
+    "license_label": "Условия DVIDS",
+    "notice": "Использование материалов Министерства обороны США не означает его одобрения приложения.",
+    "reviewed_on": "2026-12-14"
+  },
+  "/exercise-gifs/band-single-arm-rear-delt-raise.gif": {
+    "author": "Matthew Holfinger, DVIDS",
+    "source_url": "https://www.dvidshub.net/video/636824/band-bent-over-lateral-raises",
+    "license_url": "https://www.dvidshub.net/about/copyright",
+    "license_label": "Условия DVIDS",
+    "notice": "Использование материалов Министерства обороны США не означает его одобрения приложения.",
+    "reviewed_on": "2026-12-14"
+  }
+}

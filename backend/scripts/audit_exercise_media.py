@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from collections import Counter
 from pathlib import Path
 
-from audit_exercise_images import FITNESSSCAPE_LICENSE_URL, FITNESSSCAPE_SOURCE_TAG, FITNESSSCAPE_SOURCE_URL, audit_images
+from PIL import Image
+
+from audit_exercise_images import (
+    LICENSED_SOURCE_TAGS, VALID_LICENSES, audit_images, credit_matches, load_media_credits,
+)
 
 
 REPO = Path(__file__).resolve().parents[2]
@@ -44,6 +49,12 @@ def audit() -> tuple[list[dict[str, str]], list[str]]:
     manifest = {str(row["name_ru"]): row for row in manifest_rows}
     errors: list[str] = audit_images(seed)
     rows: list[dict[str, str]] = []
+    credits = load_media_credits()
+    credited_animations = {
+        row.get("animation_url") for row in seed if LICENSED_SOURCE_TAGS.intersection(row["tags"])
+    }
+    if set(credits) != credited_animations:
+        errors.append("Состав источников демонстраций не совпадает с seed.")
 
     seed_names = [str(row["name_ru"]) for row in seed]
     manifest_names = [str(row["name_ru"]) for row in manifest_rows]
@@ -84,12 +95,15 @@ def audit() -> tuple[list[dict[str, str]], list[str]]:
         filename = Path(animation).name
         manifest_row = manifest.get(name)
 
-        licensed_demo = FITNESSSCAPE_SOURCE_TAG in tags
+        licensed_demo = bool(LICENSED_SOURCE_TAGS.intersection(tags))
+        credit = credits.get(animation, {})
         if licensed_demo and (
             not manifest_row or not animation or source_ids
-            or manifest_row.get("source_url") != FITNESSSCAPE_SOURCE_URL
-            or manifest_row.get("license_url") != FITNESSSCAPE_LICENSE_URL
-            or manifest_row.get("author") != "FitnessScape"
+            or not credit_matches(manifest_row, credit)
+            or not credit.get("source_url", "").startswith("https://")
+            or not credit.get("license_label")
+            or VALID_LICENSES.get(credit.get("license_url", "")) != credit["license_label"]
+            or not credit.get("reviewed_on")
         ):
             errors.append(f"{name}: не подтверждены авторство и лицензия демонстрации.")
         if not licensed_demo and (len(source_ids) != 1 or not source_id.isdigit()):
@@ -101,7 +115,7 @@ def audit() -> tuple[list[dict[str, str]], list[str]]:
             status = "допустимый вариант" if media_uses[filename] > 1 else "точное"
             if "media:no-exact-gif" in tags:
                 errors.append(f"{name}: GIF назначен, но оставлен тег media:no-exact-gif.")
-            review_tag = "media:reviewed:2026-12-13" if licensed_demo else MANUAL_REVIEW_TAG
+            review_tag = f"media:reviewed:{credit.get('reviewed_on')}" if licensed_demo else MANUAL_REVIEW_TAG
             if "media:verified" not in tags or review_tag not in tags:
                 errors.append(f"{name}: активный GIF не прошёл зафиксированную визуальную проверку.")
             if not animation.startswith("/exercise-gifs/"):
@@ -118,6 +132,12 @@ def audit() -> tuple[list[dict[str, str]], list[str]]:
                 errors.append(f"{name}: файл отсутствует или пуст: {filename}.")
             elif file_path.read_bytes()[:6] not in {b"GIF87a", b"GIF89a"}:
                 errors.append(f"{name}: файл не является GIF: {filename}.")
+            elif "source:licensed-demo" in tags and manifest_row:
+                if hashlib.sha256(file_path.read_bytes()).hexdigest() != manifest_row.get("animation_sha256"):
+                    errors.append(f"{name}: файл отличается от проверенной версии.")
+                with Image.open(file_path) as gif:
+                    if gif.n_frames < 12:
+                        errors.append(f"{name}: недостаточно кадров в анимации.")
         else:
             status = "отклонено: нет точного GIF" if "media:no-exact-gif" in tags else "отсутствует"
             if "media:no-exact-gif" not in tags:
@@ -128,11 +148,14 @@ def audit() -> tuple[list[dict[str, str]], list[str]]:
             ):
                 errors.append(f"{name}: manifest назначает медиа, отсутствующее в seed.")
 
+        source_label = f"ds:{source_id}" if source_id else "—"
+        if licensed_demo and credit:
+            source_label = f"{credit.get('author', '—')}, {credit.get('license_label', '—')}"
         rows.append(
             {
                 "name": name,
                 "status": status,
-                "source": "FitnessScape, CC BY 3.0" if licensed_demo else f"ds:{source_id}" if source_id else "—",
+                "source": source_label,
                 "source_name": name,
                 "file": filename or "—",
             }

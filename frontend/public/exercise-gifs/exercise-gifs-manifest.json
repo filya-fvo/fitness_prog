@@ -811,5 +811,145 @@
     "source_url": "https://commons.wikimedia.org/wiki/File:Incline_press_-_exercise_demonstration_video.webm",
     "license_url": "https://creativecommons.org/licenses/by/3.0/",
     "author": "FitnessScape"
+  },
+  {
+    "name_ru": "Приседания с гирей у груди",
+    "file": "kettlebell-goblet-squat.gif",
+    "animation_url": "/exercise-gifs/kettlebell-goblet-squat.gif",
+    "muscle_group": "ноги",
+    "author": "Your Move",
+    "source_url": "https://ymove.app/api/free/198d4a7d-bc23-41f8-ad67-4fe9ab876b89",
+    "license_url": "https://ymove.app/free-exercise-videos",
+    "animation_sha256": "bcaefacb61168d60689f3160790c5b1ac37edef2062a3e2ec13941acb763a3c8"
+  },
+  {
+    "name_ru": "Тяга гантели в наклоне с опорой на бедро",
+    "file": "dumbbell-row-thigh-support.gif",
+    "animation_url": "/exercise-gifs/dumbbell-row-thigh-support.gif",
+    "muscle_group": "спина",
+    "author": "Your Move",
+    "source_url": "https://ymove.app/api/free/d3fece95-c7e2-4794-ba8f-65a5b3e30a28",
+    "license_url": "https://ymove.app/free-exercise-videos",
+    "animation_sha256": "775ffdcede1deb87ecd45b6381a31a94f3f9bcec7ebaff91c348a7bf4a4ae798"
+  },
+  {
+    "name_ru": "Сгибание ноги лёжа на нижнем блоке",
+    "file": "lying-cable-single-leg-curl.gif",
+    "animation_url": "/exercise-gifs/lying-cable-single-leg-curl.gif",
+    "muscle_group": "ноги",
+    "author": "Your Move",
+    "source_url": "https://ymove.app/api/free/856b4128-b57d-4b08-b0de-7f19b4553020",
+    "license_url": "https://ymove.app/free-exercise-videos",
+    "animation_sha256": "25ec92d534ff37e69ca14252717e1d92ba3881c30c59f5fa8828e1df596b8259"
+  },
+  {
+    "name_ru": "Дровосек на блоке сверху вниз",
+    "file": "cable-high-to-low-woodchop.gif",
+    "animation_url": "/exercise-gifs/cable-high-to-low-woodchop.gif",
+    "muscle_group": "пресс",
+    "author": "Your Move",
+    "source_url": "https://ymove.app/api/free/02f17b45-d37d-4452-9082-4679e06f8c03",
+    "license_url": "https://ymove.app/free-exercise-videos",
+    "animation_sha256": "61e53a2c270aa611b5262cc9b1fdeebc890bc617162bede8e5a137bd9cdcf2b8"
+  },
+  {
+    "name_ru": "Молотковые сгибания с канатом на нижнем блоке",
+    "file": "cable-rope-hammer-curl.gif",
+    "animation_url": "/exercise-gifs/cable-rope-hammer-curl.gif",
+    "muscle_group": "бицепс",
+    "author": "Your Move",
+    "source_url": "https://ymove.app/api/free/f32940f7-7da6-4741-a72f-13e52c56a79c",
+    "license_url": "https://ymove.app/free-exercise-videos",
+    "animation_sha256": "f046bcedfe203a49bb7d8d6b269e63b07365491b95e6c4b4bc87d24170707ad4"
+  },
+  {
+    "name_ru": "Отведение ноги назад в тренажёре",
+    "file": "machine-glute-kickback.gif",
+    "animation_url": "/exercise-gifs/machine-glute-kickback.gif",
+    "muscle_group": "ноги",
+    "author": "Your Move",
+    "source_url": "https://ymove.app/api/free/5611abf4-57f7-4153-b29d-a17cd7e2907d",
+    "license_url": "https://ymove.app/free-exercise-videos",
+    "animation_sha256": "e8a679898e043846f38540aa0d782972c345f602955126aff66d35b1abc89f13"
+  },
+  {
+    "name_ru": "Приседания с мини-лентой",
+    "file": "mini-band-squat.gif",
+    "animation_url": "/exercise-gifs/mini-band-squat.gif",
+    "muscle_group": "ноги",
+    "author": "Pavel Danilyuk",
+    "source_url": "https://www.pexels.com/video/woman-squatting-using-a-workout-band-6326821/",
+    "license_url": "https://www.pexels.com/license/",
+    "animation_sha256": "d0fee5bf31227b680dfd7b5509efcfa8ea46a12373c5f09d654b5532a267d480"
+  },
+  {
+    "name_ru": "Ягодичный мост с мини-лентой",
+    "file": "mini-band-glute-bridge.gif",
+    "animation_url": "/exercise-gifs/mini-band-glute-bridge.gif",
+    "muscle_group": "ноги",
+    "author": "Polina Tankilevitch",
+    "source_url": "https://www.pexels.com/video/woman-doing-glute-bridge-exercise-6525487/",
+    "license_url": "https://www.pexels.com/license/",
+    "animation_sha256": "4ee3dbc28ff72946b1fac48fc5581fe43711a43581de4010885798ac155c8f26"
+  },
+  {
+    "name_ru": "Подъёмы коленей в упоре на предплечьях",
+    "file": "captains-chair-knee-raise.gif",
+    "animation_url": "/exercise-gifs/captains-chair-knee-raise.gif",
+    "muscle_group": "пресс",
+    "author": "Julia Larson",
+    "source_url": "https://www.pexels.com/video/man-doing-hanging-knee-raises-at-the-gym-6455076/",
+    "license_url": "https://www.pexels.com/license/",
+    "animation_sha256": "d041e1a411d1a977730284044eb44f45dff2f701fc82a2e2d5a4125bfcca7f81"
+  },
+  {
+    "name_ru": "Подъёмы коленей в висе",
+    "file": "hanging-knee-raise.gif",
+    "animation_url": "/exercise-gifs/hanging-knee-raise.gif",
+    "muscle_group": "пресс",
+    "author": "Ketut Subiyanto",
+    "source_url": "https://www.pexels.com/video/a-man-lifting-his-legs-while-hanging-on-a-steel-bar-4804761/",
+    "license_url": "https://www.pexels.com/license/",
+    "animation_sha256": "2827ea7eb0ff9aebc6af1e7daad527aebf828fa3863b3a1e2e84dbb1ecc39127"
+  },
+  {
+    "name_ru": "Отжимания с руками в подвесных петлях",
+    "file": "suspension-chest-press.gif",
+    "animation_url": "/exercise-gifs/suspension-chest-press.gif",
+    "muscle_group": "грудь",
+    "author": "Yan Krukau",
+    "source_url": "https://www.pexels.com/video/a-woman-doing-push-up-8435987/",
+    "license_url": "https://www.pexels.com/license/",
+    "animation_sha256": "0fd6f6b328b6ef37820040ed236aa827b7dee8129d1231e943877d4a235aef46"
+  },
+  {
+    "name_ru": "Разгибания рук из-за головы с резинкой",
+    "file": "band-overhead-triceps-extension.gif",
+    "animation_url": "/exercise-gifs/band-overhead-triceps-extension.gif",
+    "muscle_group": "трицепс",
+    "author": "Pavel Danilyuk",
+    "source_url": "https://www.pexels.com/video/a-man-working-out-6296281/",
+    "license_url": "https://www.pexels.com/license/",
+    "animation_sha256": "90daa3cba636d3e241bd8b706efaa7ee24e4cfd799605114aee05d2368e4b22e"
+  },
+  {
+    "name_ru": "Подъём руки в сторону с резинкой",
+    "file": "band-single-arm-lateral-raise.gif",
+    "animation_url": "/exercise-gifs/band-single-arm-lateral-raise.gif",
+    "muscle_group": "плечи",
+    "author": "Matthew Holfinger, DVIDS",
+    "source_url": "https://www.dvidshub.net/video/636831/band-side-lateral-raise",
+    "license_url": "https://www.dvidshub.net/about/copyright",
+    "animation_sha256": "3e35cb7296daad1247e59159f6b3310468e622e54b7f888888ff6069a5600dd6"
+  },
+  {
+    "name_ru": "Разведение одной руки в наклоне с резинкой",
+    "file": "band-single-arm-rear-delt-raise.gif",
+    "animation_url": "/exercise-gifs/band-single-arm-rear-delt-raise.gif",
+    "muscle_group": "плечи",
+    "author": "Matthew Holfinger, DVIDS",
+    "source_url": "https://www.dvidshub.net/video/636824/band-bent-over-lateral-raises",
+    "license_url": "https://www.dvidshub.net/about/copyright",
+    "animation_sha256": "9c9bea3491bd6a53faa6763b1d06ac83038724fdd043944d4e798a8433138b17"
   }
 ]

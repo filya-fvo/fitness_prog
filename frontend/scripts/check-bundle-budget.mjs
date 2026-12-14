@@ -226,8 +226,9 @@ const limits = {
   // Expanded nutrition references and menu controls add 2.4 KB gzip in the lazy guide.
   // Six recipes and shared number pickers measure 688141 / 631698 bytes gzip.
   // The account-scoped recent exercise picker adds about 0.7 KB to lazy routes.
-  totalJsGzip: 689_000,
-  productJsGzip: 632_600,
+  // Equipment filtering and locally bundled exercise media credits add about 1.4 KB gzip.
+  totalJsGzip: 690_500,
+  productJsGzip: 634_100,
   // Saved filters, group export, program editor and controlled exercise-media upload
   // remain isolated in admin routes, including the new subscription controls.
   // The required-reason GIF rejection dialog adds 0.55 KB to AdminExercises only.

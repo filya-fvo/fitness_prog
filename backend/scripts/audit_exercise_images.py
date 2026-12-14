@@ -9,9 +9,24 @@ from pathlib import Path
 from PIL import Image
 
 PUBLIC = Path(__file__).resolve().parents[2] / "frontend/public"
-FITNESSSCAPE_SOURCE_TAG = "source:fitnessscape-incline-press"
-FITNESSSCAPE_SOURCE_URL = "https://commons.wikimedia.org/wiki/File:Incline_press_-_exercise_demonstration_video.webm"
-FITNESSSCAPE_LICENSE_URL = "https://creativecommons.org/licenses/by/3.0/"
+MEDIA_CREDITS = PUBLIC.parent / "src/features/workout/exerciseMediaCredits.json"
+LICENSED_SOURCE_TAGS = {"source:fitnessscape-incline-press", "source:licensed-demo"}
+CREDIT_FIELDS = ("author", "source_url", "license_url")
+VALID_LICENSES = {
+    "https://creativecommons.org/licenses/by/3.0/": "CC BY 3.0",
+    "https://www.pexels.com/license/": "Лицензия Pexels",
+    "https://ymove.app/free-exercise-videos": "Условия Your Move",
+    "https://www.dvidshub.net/about/copyright": "Условия DVIDS",
+}
+
+
+def load_media_credits() -> dict[str, dict[str, str]]:
+    return json.loads(MEDIA_CREDITS.read_text(encoding="utf-8"))
+
+
+def credit_matches(manifest: dict, credit: dict) -> bool:
+    return all(credit.get(field) and manifest.get(field) == credit[field] for field in CREDIT_FIELDS)
+
 
 
 def audit_images(seed: list[dict], public: Path = PUBLIC) -> list[str]:
@@ -21,6 +36,7 @@ def audit_images(seed: list[dict], public: Path = PUBLIC) -> list[str]:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     images = manifest["images"]
     errors: list[str] = []
+    credits = load_media_credits()
     by_name = {item["name_ru"]: item for item in images}
     if len(by_name) != len(images) or set(by_name) != {row["name_ru"] for row in seed}:
         errors.append("Состав manifest изображений не совпадает с seed.")
@@ -31,17 +47,17 @@ def audit_images(seed: list[dict], public: Path = PUBLIC) -> list[str]:
         item = by_name.get(name)
         if item is None:
             continue
-        if FITNESSSCAPE_SOURCE_TAG in row["tags"]:
-            if (item.get("status"), item.get("source_url"), item.get("license_url"), item.get("author")) != (
-                "licensed-frame", FITNESSSCAPE_SOURCE_URL, FITNESSSCAPE_LICENSE_URL, "FitnessScape",
-            ):
+        licensed = bool(LICENSED_SOURCE_TAGS.intersection(row["tags"]))
+        if licensed:
+            credit = credits.get(row["animation_url"], {})
+            if item.get("status") != "licensed-frame" or not credit_matches(item, credit):
                 errors.append(f"{name}: не подтверждены авторство и лицензия кадра.")
         else:
             if f"ds:{item['mapping_id']}" not in row["tags"]:
                 errors.append(f"{name}: неверная привязка изображения к каталогу.")
             if item["status"] != "owner-approved" or not item["approval_evidence"]:
                 errors.append(f"{name}: изображение не принято владельцем.")
-        expected_phase = "reference" if FITNESSSCAPE_SOURCE_TAG in row["tags"] else "initial"
+        expected_phase = "reference" if licensed else "initial"
         if item["thumbnail_phase"] != expected_phase or item["phase_count"] not in {1, 2, 3}:
             errors.append(f"{name}: неверная фаза миниатюры.")
         source_width, source_height = item["source_size"]

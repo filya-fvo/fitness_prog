@@ -4,6 +4,7 @@ import { enumLabel } from "@/utils/localization";
 import { matchesExerciseQuery } from "@/utils/exerciseSearch";
 import { recentWorkoutExercises } from "@/utils/recentWorkoutExercises";
 import { useUserStore } from "@/store/userStore";
+import { ExerciseEquipmentFilter } from "./ExerciseEquipmentFilter";
 import { ExerciseThumbnail } from "./ExerciseThumbnail";
 
 type Props = {
@@ -19,17 +20,20 @@ export function WorkoutReplacementPicker({ catalog, occupiedIds, source, recomme
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
   const [muscle, setMuscle] = useState(source?.muscle_group ?? "");
+  const [equipment, setEquipment] = useState("");
   const pageSize = 30;
   const [visibleCount, setVisibleCount] = useState(pageSize);
   const available = catalog.filter(exercise => exercise.id !== source?.id && !occupiedIds.has(exercise.id));
   const muscleGroups = [...new Set(catalog.map(exercise => exercise.muscle_group).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, "ru"));
   const matchesFilters = (exercise: Exercise) =>
-    (!muscle || exercise.muscle_group === muscle) && matchesExerciseQuery(exercise, query);
+    (!muscle || exercise.muscle_group === muscle) &&
+    (!equipment || exercise.equipment === equipment) &&
+    matchesExerciseQuery(exercise, query);
   const matches = available.filter(matchesFilters);
   const recent = recentWorkoutExercises(owner, matches);
   const recentIds = new Set(recent.map(exercise => exercise.id));
-  const suggestions = recommended.filter(exercise => !recentIds.has(exercise.id) && matchesFilters(exercise));
+  const suggestions = recommended.filter(exercise => !recentIds.has(exercise.id) && matchesFilters(exercise)).slice(0, 16);
   const otherMatches = matches.filter(exercise => !recentIds.has(exercise.id));
 
   function choice(exercise: Exercise) {
@@ -53,14 +57,6 @@ export function WorkoutReplacementPicker({ catalog, occupiedIds, source, recomme
   }
 
   return <div className="space-y-3">
-    {recent.length ? <section aria-label="Недавние">
-      <p className="mb-2 text-xs font-medium text-tg-hint">Недавние</p>
-      <div className="space-y-2">{recent.map(choice)}</div>
-    </section> : null}
-    {source && (suggestions.length ? <div>
-      <p className="mb-2 text-xs font-medium text-tg-hint">Рекомендуемые замены</p>
-      <div className="space-y-2">{suggestions.map(choice)}</div>
-    </div> : <p className="text-xs text-tg-hint">Нет близких рекомендаций. Выберите упражнение из каталога.</p>)}
     <label className="block text-xs text-tg-hint">
       Поиск по каталогу
       <input ref={search} type="search" value={query} onChange={event => {
@@ -69,6 +65,10 @@ export function WorkoutReplacementPicker({ catalog, occupiedIds, source, recomme
       }}
         placeholder="Название, мышца, инвентарь" className="app-field mt-1 min-h-11 w-full text-base" />
     </label>
+    <ExerciseEquipmentFilter catalog={catalog} value={equipment} onChange={value => {
+      setEquipment(value);
+      setVisibleCount(pageSize);
+    }} />
     <div className="flex flex-wrap gap-1.5" aria-label="Группа мышц">
       {["", ...muscleGroups].map(group => <button key={group} type="button" onClick={() => {
         setMuscle(group);
@@ -79,6 +79,14 @@ export function WorkoutReplacementPicker({ catalog, occupiedIds, source, recomme
         {group ? enumLabel(group) : "Все"}
       </button>)}
     </div>
+    {recent.length ? <section aria-label="Недавние">
+      <p className="mb-2 text-xs font-medium text-tg-hint">Недавние</p>
+      <div className="space-y-2">{recent.map(choice)}</div>
+    </section> : null}
+    {source && (suggestions.length ? <div>
+      <p className="mb-2 text-xs font-medium text-tg-hint">Рекомендуемые замены</p>
+      <div className="space-y-2">{suggestions.map(choice)}</div>
+    </div> : <p className="text-xs text-tg-hint">Нет близких рекомендаций. Выберите упражнение из каталога.</p>)}
     <div className="space-y-2">{matches.length ? otherMatches.slice(0, visibleCount).map(choice) : <p className="text-xs text-tg-hint">Ничего не найдено.</p>}</div>
     {otherMatches.length > visibleCount ? (
       <button type="button" className="app-button w-full" onClick={() => setVisibleCount(count => count + pageSize)}>

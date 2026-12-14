@@ -15,6 +15,7 @@ import {
   saveLocalSession,
 } from "@/db/syncQueue";
 import { loadExerciseHints } from "@/db/workoutLoadHints";
+import { ExerciseEquipmentFilter } from "@/features/workout/components/ExerciseEquipmentFilter";
 import { ExerciseCard } from "@/features/workout/components/ExerciseCard";
 import { ExerciseDetailModal } from "@/features/workout/components/ExerciseDetailModal";
 import { MuscleGroupFilter } from "@/features/workout/components/MuscleGroupFilter";
@@ -25,7 +26,6 @@ import { useUserStore } from "@/store/userStore";
 import { useWorkoutStore } from "@/store/workoutStore";
 import type { Exercise, LocalSetDraft, Workout, WorkoutPlan } from "@/types/workout";
 import { isOnline } from "@/utils/network";
-import { enumLabel } from "@/utils/localization";
 import {
   defaultSetTemplate,
   pickPresetExercises,
@@ -47,6 +47,7 @@ type CatalogUiState = {
   selectedIds?: string[];
   templateId?: string;
   muscleFilter?: string;
+  equipmentFilter?: string;
   kindFilter?: string;
   searchQuery?: string;
   visibleCount?: number;
@@ -121,6 +122,7 @@ export function WorkoutCatalogPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>(initialUi.selectedIds || []);
   const [templateId, setTemplateId] = useState(initialUi.templateId || defaultSetTemplate().id);
   const [muscleFilter, setMuscleFilter] = useState(muscleParam || initialUi.muscleFilter || "");
+  const [equipmentFilter, setEquipmentFilter] = useState(initialUi.equipmentFilter || "");
   const [kindFilter, setKindFilter] = useState(initialUi.kindFilter || "");
   const [searchQuery, setSearchQuery] = useState(initialUi.searchQuery || "");
   const [loading, setLoading] = useState(true);
@@ -196,12 +198,13 @@ export function WorkoutCatalogPage() {
   const visibleCatalog = useMemo(() => {
     return catalog.filter((item) => {
       if (muscleFilter && item.muscle_group !== muscleFilter) return false;
+      if (equipmentFilter && item.equipment !== equipmentFilter) return false;
       if (kindFilter === "strength" && !item.tags.includes("role:main")) return false;
       if (kindFilter === "isolation" && !item.tags.includes("role:accessory")) return false;
       if (kindFilter === "bodyweight" && !item.tags.includes("equipment:bodyweight") && item.equipment !== "свой вес") return false;
       return matchesExerciseQuery(item, searchQuery);
     });
-  }, [catalog, kindFilter, muscleFilter, searchQuery]);
+  }, [catalog, equipmentFilter, kindFilter, muscleFilter, searchQuery]);
 
   useEffect(() => {
     if (muscleParam) setMuscleFilter(muscleParam);
@@ -229,14 +232,14 @@ export function WorkoutCatalogPage() {
       return;
     }
     setVisibleCount(CATALOG_PAGE_SIZE);
-  }, [kindFilter, muscleFilter, searchQuery]);
+  }, [equipmentFilter, kindFilter, muscleFilter, searchQuery]);
 
   useEffect(() => {
     sessionStorage.setItem(
       CATALOG_UI_KEY,
-      JSON.stringify({ selectedIds, templateId, muscleFilter, kindFilter, searchQuery, visibleCount, scrollY: window.scrollY }),
+      JSON.stringify({ selectedIds, templateId, muscleFilter, equipmentFilter, kindFilter, searchQuery, visibleCount, scrollY: window.scrollY }),
     );
-  }, [kindFilter, muscleFilter, searchQuery, selectedIds, templateId, visibleCount]);
+  }, [equipmentFilter, kindFilter, muscleFilter, searchQuery, selectedIds, templateId, visibleCount]);
 
   useEffect(() => {
     if (loading || scrollRestoredRef.current) return;
@@ -397,6 +400,7 @@ export function WorkoutCatalogPage() {
         />
       </label>
 
+      <ExerciseEquipmentFilter className="mb-3" catalog={catalog} value={equipmentFilter} onChange={setEquipmentFilter} />
       <MuscleGroupFilter groups={muscleGroups} value={muscleFilter} onChange={setMuscleFilter} kind={kindFilter} onKindChange={setKindFilter} />
 
       <details className="mb-3 rounded-2xl bg-tg-secondary p-3">
@@ -414,6 +418,7 @@ export function WorkoutCatalogPage() {
                 setSelectedIds(ids);
                 setTemplateId(preset.templateId);
                 setMuscleFilter("");
+                setEquipmentFilter("");
                 setSearchQuery("");
               }}
               className="rounded-xl bg-tg-bg px-3 py-2 text-left"
@@ -453,7 +458,7 @@ export function WorkoutCatalogPage() {
         <div className="sticky top-0 z-10 mb-3 flex items-center justify-between gap-3 rounded-xl bg-tg-bg/95 py-1 text-xs text-tg-hint backdrop-blur lg:top-16">
           <span>Найдено упражнений: {visibleCatalog.length}</span>
           <div className="flex items-center gap-1">
-          {searchQuery || muscleFilter || kindFilter ? (
+          {searchQuery || muscleFilter || equipmentFilter || kindFilter ? (
             <button
               type="button"
               onClick={() => {
@@ -496,7 +501,7 @@ export function WorkoutCatalogPage() {
 
       {!loading && catalog.length > 0 && visibleCatalog.length === 0 ? (
         <div className="rounded-2xl bg-tg-secondary p-4 text-sm text-tg-hint">
-          Нет упражнений в группе «{enumLabel(muscleFilter)}». Сбросьте фильтр.
+          По выбранным фильтрам ничего не найдено.
         </div>
       ) : null}
 

@@ -47,3 +47,37 @@ legal_status: acceptedLegalStatus("22222222-2222-4222-8222-222222222222"),
     await expect(dialog.getByRole("img", { name: "Мёртвый жук", exact: true })).toHaveAttribute("src", deadbug.animation_url);
   });
 }
+
+test("filters new catalog variants and opens locally hosted media credits", async ({ page }) => {
+  const name = "Ягодичный мост с мини-лентой";
+  const variant = seed.find(item => item.name_ru === name)!;
+  await page.setViewportSize({ width: 393, height: 844 });
+  await page.addInitScript(() => localStorage.setItem("fitness_jwt", "e2e-token"));
+  await page.route("**/users/me", route => route.fulfill({ json: {
+    legal_status: acceptedLegalStatus("22222222-2222-4222-8222-222222222222"),
+    id: "22222222-2222-4222-8222-222222222222", telegram_id: null,
+    username: "qa", auth_email: null, anthropometry: {},
+    goals: { onboarding_completed: true }, onboarding_completed: true,
+    subscription_status: "free", stars_balance: 0,
+  } }));
+  await page.route(/\/exercises(?:\?|$)/, route => route.fulfill({ json: {
+    items: [{ ...deadbug, id: exerciseId }, { ...variant, id: "44444444-4444-4444-8444-444444444444" }],
+    total: 2, page: 1, page_size: 100,
+  } }));
+
+  await page.goto("/workouts");
+  await page.getByLabel("Оборудование", { exact: true }).selectOption("резинка");
+  await expect(page.getByRole("button", { name: "Открыть технику: Мёртвый жук" })).toHaveCount(0);
+  const open = page.getByRole("button", { name: `Открыть технику: ${name}` });
+  await expect(open.locator("img")).toHaveAttribute("src", variant.thumbnail_url);
+  await open.click();
+
+  const dialog = page.getByRole("dialog", { name });
+  await expect(dialog.getByRole("img", { name: `Фото: ${name}` })).toHaveAttribute("src", variant.image_url);
+  await dialog.getByRole("button", { name: "Анимация", exact: true }).click();
+  const gif = dialog.getByRole("img", { name, exact: true });
+  await expect(gif).toHaveAttribute("src", variant.animation_url);
+  await expect(gif).toHaveJSProperty("naturalWidth", 416);
+  await expect(dialog.getByRole("link", { name: "Polina Tankilevitch" })).toHaveAttribute("href", /pexels\.com/);
+  await expect(dialog.getByRole("link", { name: "Лицензия Pexels" })).toBeVisible();
+});

@@ -125,9 +125,17 @@ test("appends an exercise, retains its result and can skip or restore the remain
     status: "planned", started_at: new Date().toISOString(), plan, sets: [],
   } }));
 
-  await page.goto("/e2e/fixtures/workout-method-runner.html?kind=dropgroup&topology=1");
+  await page.goto("/e2e/fixtures/workout-method-runner.html?kind=dropgroup&topology=1&equipmentOptions=1");
   await page.getByRole("button", { name: "Добавить упражнение", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Добавить упражнение" });
+  const equipment = dialog.getByLabel("Оборудование", { exact: true });
+
+  await equipment.selectOption("свой вес");
+  await expect(dialog.getByRole("button", { name: /Отжимания от пола.*Выбрать/ })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /Молитва.*Выбрать/ })).toHaveCount(0);
+
+  await equipment.selectOption("блок/кроссовер");
+  await expect(dialog.getByRole("button", { name: /Отжимания от пола.*Выбрать/ })).toHaveCount(0);
   await dialog.getByRole("searchbox").fill("Молитва");
   await dialog.getByRole("button", { name: /Молитва.*Выбрать/ }).click();
   await expect(dialog.getByText("Молитва · 3 подх.")).toBeVisible();
