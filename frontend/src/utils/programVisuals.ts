@@ -1,5 +1,5 @@
 import type { Program } from "@/types/workout";
-import { programLocation } from "@/utils/programRecommend";
+import { levelOf, programLocation, programSex } from "@/utils/programRecommend";
 
 const typeTitles: Record<string, string> = {
   strength: "Сила и база",
@@ -20,6 +20,15 @@ export function programVisualTitle(program: Program): string {
 
 export function programHeroImage(program: Program): string {
   const location = programLocation(program);
+  const [sex, otherSex] = programSex(program);
+  const level = levelOf(program);
+  if (
+    program.is_template && !otherSex && (sex === "female" || sex === "male")
+    && (location === "gym" || location === "home" || location === "outdoor")
+    && (level === "beginner" || level === "intermediate" || level === "advanced")
+  ) {
+    return `/app-media/program-covers/${sex}-${location}-${level}.webp`;
+  }
   if (location === "home") return "/app-media/train-home.webp";
   if (location === "outdoor") return "/app-media/train-outdoor.webp";
   return "/app-media/training-programs-hero.webp";

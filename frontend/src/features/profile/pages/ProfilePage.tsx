@@ -56,6 +56,7 @@ import { OTP_DRAFT_LINK_KEY, readOtpDraft } from "@/utils/otpDraft";
 import { toUserMessage } from "@/utils/errors";
 import { programDayLabel } from "@/utils/localization";
 import { programDurationLabel } from "@/utils/programDuration";
+import { programHeroImage } from "@/utils/programVisuals";
 import { PlusBadge } from "@/features/subscription/components/PlusBadge";
 import { hasPlus, plusValidUntilText } from "@/features/subscription/subscriptionAccess";
 import { compareProgramToProfile, programMismatchSummary } from "@/utils/programCompatibility";
@@ -1420,47 +1421,60 @@ setAuthEmail(p.auth_email ?? null);
                   <div className="flex items-start justify-between gap-2">
                     <button
                       type="button"
-                      className="min-w-0 flex-1 text-left"
+                      className="flex min-w-0 flex-1 items-start gap-3 text-left"
                       onClick={() => void chooseProgram(p)}
                     >
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium">{programDayLabel(p.name)}</span>
-                        {isRec ? (
-                          <span
-                            className={[
-                              "rounded-full px-2 py-0.5 text-[10px] font-medium",
-                              selected
-                                ? "bg-tg-bg text-tg-text"
-                                : "bg-tg-button/15 text-tg-link",
-                            ].join(" ")}
-                          >
-                            рекомендуем
-                          </span>
-                        ) : null}
-                      </div>
-                      <span
-                        className={[
-                          "mt-0.5 block text-xs",
-                          selected ? "opacity-90" : "text-tg-hint",
-                        ].join(" ")}
-                      >
-                        {programMetaLine(p)}
-                      </span>
-                      {p.description ? (
+                      {p.is_template ? (
+                        <img
+                          src={programHeroImage(p)}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          width={72}
+                          height={64}
+                          className="h-16 w-[4.5rem] shrink-0 rounded-lg bg-tg-bg object-cover object-right"
+                        />
+                      ) : null}
+                      <span className="min-w-0">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium">{programDayLabel(p.name)}</span>
+                          {isRec ? (
+                            <span
+                              className={[
+                                "rounded-full px-2 py-0.5 text-[10px] font-medium",
+                                selected
+                                  ? "bg-tg-bg text-tg-text"
+                                  : "bg-tg-button/15 text-tg-link",
+                              ].join(" ")}
+                            >
+                              рекомендуем
+                            </span>
+                          ) : null}
+                        </span>
                         <span
                           className={[
-                            "mt-1 block text-xs",
+                            "mt-0.5 block text-xs",
                             selected ? "opacity-90" : "text-tg-hint",
                           ].join(" ")}
                         >
-                          {p.description}
+                          {programMetaLine(p)}
                         </span>
-                      ) : null}
-                      {mismatches.length ? (
-                        <span className={selected ? "mt-1 block text-xs opacity-90" : "mt-1 block text-xs text-amber-700"}>
-                          Отличается от анкеты: {programMismatchSummary(mismatches)}
-                        </span>
-                      ) : null}
+                        {p.description ? (
+                          <span
+                            className={[
+                              "mt-1 block text-xs",
+                              selected ? "opacity-90" : "text-tg-hint",
+                            ].join(" ")}
+                          >
+                            {p.description}
+                          </span>
+                        ) : null}
+                        {mismatches.length ? (
+                          <span className={selected ? "mt-1 block text-xs opacity-90" : "mt-1 block text-xs text-amber-700"}>
+                            Отличается от анкеты: {programMismatchSummary(mismatches)}
+                          </span>
+                        ) : null}
+                      </span>
                     </button>
                     <button
                       type="button"

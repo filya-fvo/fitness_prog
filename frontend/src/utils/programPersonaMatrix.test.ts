@@ -12,6 +12,7 @@ import {
   recommendPrograms,
 } from "@/utils/programRecommend";
 import { compareProgramToProfile } from "@/utils/programCompatibility";
+import { programHeroImage } from "@/utils/programVisuals";
 
 type SeedProgram = Omit<Program, "id">;
 
@@ -25,6 +26,34 @@ const programs: Program[] = seedPrograms.map((program: SeedProgram, index: numbe
   id: `seed-${index}`,
   structure: program.structure as Record<string, unknown>,
 }));
+
+it("ships a distinct WebP cover for every persona in the stock program catalog", () => {
+  const covers = new Set(programs.map((program) => {
+    const cover = programHeroImage(program);
+    expect(cover).toBe(`/app-media/program-covers/${programSex(program)[0]}-${programLocation(program)}-${levelOf(program)}.webp`);
+    return cover;
+  }));
+  expect(covers.size).toBe(18);
+  for (const cover of covers) {
+    const file = readFileSync(new URL(`../../public${cover}`, import.meta.url));
+    expect(file.subarray(8, 12).toString()).toBe("WEBP");
+  }
+});
+
+it("uses the location image for personal and general programs or missing persona data", () => {
+  const program: Program = {
+    ...programs[0],
+    level: null,
+    target_level: "ADVANCED",
+    structure: { sex: "FEMALE", location: "HOME" },
+  };
+  expect(programHeroImage(program)).toBe("/app-media/program-covers/female-home-advanced.webp");
+  expect(programHeroImage({ ...program, is_template: false })).toBe("/app-media/train-home.webp");
+  expect(programHeroImage({ ...program, structure: { sex: ["female", "male"], location: "home" } })).toBe("/app-media/train-home.webp");
+  expect(programHeroImage({ ...program, structure: { sex: "any", location: "outdoor" } })).toBe("/app-media/train-outdoor.webp");
+  expect(programHeroImage({ ...program, target_level: null })).toBe("/app-media/train-home.webp");
+  expect(programHeroImage({ ...program, structure: {} })).toBe("/app-media/training-programs-hero.webp");
+});
 
 describe("program recommendation persona matrix", () => {
   const sexes = ["male", "female"];
