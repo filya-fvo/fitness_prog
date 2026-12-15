@@ -1,4 +1,6 @@
 import { db } from "@/db/schema";
+import { useUserStore } from "@/store/userStore";
+import { useWorkoutStore } from "@/store/workoutStore";
 import { clearPendingInvite } from "@/utils/pendingInvite";
 import { clearOtpDraft, OTP_DRAFT_LINK_KEY, OTP_DRAFT_LOGIN_KEY } from "@/utils/otpDraft";
 
@@ -16,7 +18,8 @@ export async function removeLocalAccountData(owners: string[], clearCurrentDraft
       if (key?.startsWith("fitness") && matchesOwner(key)) storage.removeItem(key);
     }
   }
-  if (clearCurrentDrafts) {
+  if (clearCurrentDrafts && !useUserStore.getState().user) {
+    useWorkoutStore.getState().resetSession();
     clearOtpDraft(OTP_DRAFT_LINK_KEY);
     clearOtpDraft(OTP_DRAFT_LOGIN_KEY);
     clearPendingInvite();

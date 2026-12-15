@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AuthUser } from "@/api/auth";
+import { DeleteAccountCard } from "@/features/profile/components/DeleteAccountCard";
 import { useModalAccessibility } from "@/hooks/useModalAccessibility";
 import { getTelegramWebApp } from "@/lib/telegram";
 import { legalDocuments, type LegalDocumentId } from "../documents";
@@ -57,6 +58,7 @@ export function LegalConsentGate({ user }: { user: AuthUser }) {
             </label>
           </div>)}
           <p className="text-sm text-tg-hint">Сведения о здоровье требуют отдельного согласия. Это базовое подтверждение их не охватывает.</p>
+          <DeleteAccountCard key={user.id} owner={user.id} compact />
           {consent.error ? <p role="alert" className="text-sm text-[var(--app-danger)]">{consent.error}</p> : null}
         </div>}
       </div>

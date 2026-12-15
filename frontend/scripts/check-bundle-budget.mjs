@@ -227,9 +227,9 @@ const limits = {
   // Six recipes and shared number pickers measure 688141 / 631698 bytes gzip.
   // The account-scoped recent exercise picker adds about 0.7 KB to lazy routes.
   // Equipment filtering and locally bundled exercise media credits add about 1.4 KB gzip.
-  // The account confirmation and device cleanup add about 1.8 kB compressed.
-  totalJsGzip: 692_400,
-  productJsGzip: 636_000,
+  // Account deletion across profile, consent and onboarding adds about 3.4 kB compressed.
+  totalJsGzip: 694_100,
+  productJsGzip: 637_700,
   // Saved filters, group export, program editor and controlled exercise-media upload
   // remain isolated in admin routes, including the new subscription controls.
   // The required-reason GIF rejection dialog adds 0.55 KB to AdminExercises only.

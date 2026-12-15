@@ -21,6 +21,7 @@ import {
 } from "@/features/onboarding/activationChecklist";
 import { getTelegramWebApp, hapticNotification, isTelegramEnvironment } from "@/lib/telegram";
 import { useUserStore } from "@/store/userStore";
+import { DeleteAccountCard } from "@/features/profile/components/DeleteAccountCard";
 import {
   ACTIVITY_OPTIONS,
   MANUAL_CALORIE_TARGET_MAX,
@@ -709,6 +710,7 @@ export function OnboardingPage() {
         </button>
       ) : null}
 
+      {user ? <DeleteAccountCard key={user.id} owner={user.id} compact /> : null}
       {!usesNativeMainButton ? (
         <div className="sticky bottom-0 z-10 -mx-4 mt-4 border-t border-black/5 bg-tg-bg/95 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur">
           <AppButton

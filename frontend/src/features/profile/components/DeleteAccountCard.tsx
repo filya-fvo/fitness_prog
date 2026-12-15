@@ -6,13 +6,12 @@ import { useModalAccessibility } from "@/hooks/useModalAccessibility";
 import { getTelegramWebApp, isTelegramEnvironment } from "@/lib/telegram";
 import { toast } from "@/store/toastStore";
 import { useUserStore } from "@/store/userStore";
-import { useWorkoutStore } from "@/store/workoutStore";
 import { toUserMessage } from "@/utils/errors";
 import { isOnline } from "@/utils/network";
 
 const confirmationWord = "УДАЛИТЬ";
 
-export function DeleteAccountCard({ owner }: { owner: string }) {
+export function DeleteAccountCard({ owner, compact = false }: { owner: string; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [confirmation, setConfirmation] = useState("");
   const [pending, setPending] = useState(false);
@@ -56,7 +55,6 @@ export function DeleteAccountCard({ owner }: { owner: string }) {
     if (currentAccount) {
       logout();
       user.reset();
-      useWorkoutStore.getState().resetSession();
     }
     try {
       const { removeLocalAccountData } = await import("@/db/accountRemoval");
@@ -69,7 +67,7 @@ export function DeleteAccountCard({ owner }: { owner: string }) {
   }
 
   return (
-    <section className="app-card app-card-danger p-4">
+    <section className={compact ? undefined : "app-card app-card-danger p-4"}>
       <button type="button" className="app-button app-danger-action w-full" onClick={() => setOpen(true)}>
         Удалить аккаунт
       </button>

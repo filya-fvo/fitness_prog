@@ -50,3 +50,31 @@ test("deletion requires explicit confirmation, keeps a failed session and clears
     otherDraft: localStorage.getItem(`fitness_form_draft:v1:${other}:profile`),
   }), { owner, other })).toEqual({ token: null, profile: null, deletedDraft: null, otherDraft: "keep" });
 });
+
+test("the deletion action is reachable before accepting documents or completing onboarding", async ({ page }) => {
+  let accepted = false;
+  const profile = () => ({
+    id: owner, telegram_id: null, username: "qa", auth_email: "qa@example.test",
+    anthropometry: {}, goals: {}, subscription_status: "free", onboarding_completed: false,
+    legal_status: accepted ? acceptedLegalStatus(owner) : null,
+  });
+  await page.addInitScript(() => localStorage.setItem("fitness_jwt", "account-deletion-fixture"));
+  await page.route("**/users/me", (route) => route.fulfill({ json: profile() }));
+  await page.route("**/legal/status", (route) => route.fulfill({ json: {
+    ...acceptedLegalStatus(owner), accepted,
+  } }));
+
+  await page.goto("/");
+  const documents = page.getByRole("dialog", { name: "Документы FilFit" });
+  await documents.getByRole("button", { name: "Удалить аккаунт", exact: true }).click();
+  const confirmation = page.getByRole("dialog", { name: "Удалить аккаунт FilFit?" });
+  await expect(confirmation).toBeVisible();
+  await confirmation.getByRole("button", { name: "Отмена" }).click();
+  await expect(documents).toBeVisible();
+
+  accepted = true;
+  await page.reload();
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await page.getByRole("button", { name: "Удалить аккаунт", exact: true }).click();
+  await expect(confirmation).toBeVisible();
+});
