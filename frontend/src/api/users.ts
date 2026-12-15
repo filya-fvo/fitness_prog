@@ -34,3 +34,8 @@ export async function updateMyProfile(input: {
   const { data } = await apiClient.put("/users/me", input);
   return profileSchema.parse(data);
 }
+
+export async function deleteMyAccount(owner: string, confirmation: string): Promise<string[]> {
+  const { data } = await apiClient.post("/users/me/delete", { expected_owner: owner, confirmation });
+  return z.object({ removed_owner_ids: z.array(z.string().uuid()) }).parse(data).removed_owner_ids;
+}

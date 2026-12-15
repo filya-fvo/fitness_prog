@@ -4,12 +4,21 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime, time
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.subscription import SubscriptionState
 from app.schemas.legal import LegalStatus
+
+
+class DeleteOwnAccount(BaseModel):
+    expected_owner: uuid.UUID
+    confirmation: Literal["УДАЛИТЬ"]
+
+
+class DeletedAccount(BaseModel):
+    removed_owner_ids: list[uuid.UUID]
 
 
 _ANTHROPOMETRY_RANGES: dict[str, tuple[float, float]] = {

@@ -32,6 +32,7 @@ import { enqueueProfileUpdate, flushSyncQueue, hasQueuedProfileUpdate } from "@/
 import { CycleTrainingSettings } from "@/features/profile/components/CycleTrainingSettings";
 import { LinkEmailCard } from "@/features/profile/components/LinkEmailCard";
 import { DiaryExportCard } from "@/features/profile/components/DiaryExportCard";
+import { DeleteAccountCard } from "@/features/profile/components/DeleteAccountCard";
 import { ExerciseDetailModal } from "@/features/workout/components/ExerciseDetailModal";
 import { fetchExerciseCatalog } from "@/api/exercises";
 import type { Exercise } from "@/types/workout";
@@ -2193,6 +2194,7 @@ setAuthEmail(p.auth_email ?? null);
           <p className="rounded-xl bg-tg-secondary p-3 text-xs text-tg-hint">
             Статус аккаунта показывается только здесь и в разделе «Ещё», чтобы не занимать место на основных экранах.
           </p>
+          {storeUser?.id ? <DeleteAccountCard key={storeUser.id} owner={storeUser.id} /> : null}
         </div>
       ) : null}
 

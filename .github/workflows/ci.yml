@@ -116,7 +116,7 @@ jobs:
                   await connection.close()
           asyncio.run(main())
           PY
-          pytest -q tests/test_telegram_link.py tests/test_saved_meals.py tests/test_nutrition_guide_diary.py
+          pytest -q tests/test_telegram_link.py tests/test_saved_meals.py tests/test_nutrition_guide_diary.py tests/test_account_deletion.py
   frontend:
     name: Frontend (test + build)
     runs-on: ubuntu-latest

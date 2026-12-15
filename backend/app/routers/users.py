@@ -1,4 +1,4 @@
-"""User profile routes — GET/PUT /users/me (API contract)."""
+"""Current-user profile, diary export and account deletion routes."""
 
 from __future__ import annotations
 
@@ -11,10 +11,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.deps import get_current_user
 from app.models.user import User
-from app.schemas.user import UserProfileResponse, UserProfileUpdate
-from app.services import diary_export, user_service
+from app.schemas.user import DeletedAccount, DeleteOwnAccount, UserProfileResponse, UserProfileUpdate
+from app.services import account_deletion, diary_export, user_service
 
 router = APIRouter(prefix="/users", tags=["users"])
+
+
+@router.post("/me/delete", response_model=DeletedAccount)
+async def delete_me(
+    body: DeleteOwnAccount,
+    response: Response,
+    session: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> DeletedAccount:
+    removed = await account_deletion.delete_own_account(session, user, body.expected_owner)
+    response.headers["Cache-Control"] = "no-store"
+    return DeletedAccount(removed_owner_ids=removed)
 
 
 @router.get("/me/diary-export/{kind}", response_class=Response)

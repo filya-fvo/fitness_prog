@@ -13,6 +13,7 @@ from sqlalchemy import func, select, update
 
 from app.core.database import AsyncSessionLocal
 from app.models.admin_broadcast import AdminBroadcast, AdminBroadcastDelivery
+from app.models.user import User
 from app.services import admin_audit
 from app.services.telegram_bot import TelegramBotError, send_app_notification
 
@@ -79,7 +80,7 @@ async def _save_result(delivery_id: uuid.UUID, status_value: str, error_code: st
     async with AsyncSessionLocal() as session:
         await session.execute(
             update(AdminBroadcastDelivery)
-            .where(AdminBroadcastDelivery.id == delivery_id)
+            .where(AdminBroadcastDelivery.id == delivery_id, AdminBroadcastDelivery.status == "sending")
             .values(
                 status=status_value,
                 error_code=error_code,
@@ -87,6 +88,15 @@ async def _save_result(delivery_id: uuid.UUID, status_value: str, error_code: st
             )
         )
         await session.commit()
+
+
+async def _recipient_active(delivery: AdminBroadcastDelivery) -> bool:
+    async with AsyncSessionLocal() as session:
+        return (await session.scalar(select(User.id).where(
+            User.id == delivery.user_id,
+            User.is_deleted.is_(False),
+            User.telegram_id == delivery.telegram_id,
+        ))) is not None
 
 
 async def _finish_or_continue(campaign_id: uuid.UUID) -> tuple[bool, dict[str, int], int]:
@@ -148,6 +158,9 @@ async def deliver_batch(ctx: dict[str, Any], campaign_id: uuid.UUID) -> dict[str
             return {"ok": True, "complete": complete, **counts}
         settings = ctx["settings"]
         for index, delivery in enumerate(deliveries):
+            if not await _recipient_active(delivery):
+                await _save_result(delivery.id, "skipped", "user_unavailable")
+                continue
             try:
                 await send_app_notification(
                     settings,
