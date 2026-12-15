@@ -6,7 +6,7 @@ const owner = "5bc6630c-e4ea-42e6-9fe5-bade731cabca";
 const workoutId = "09247f82-31d4-4525-ac9a-ede49d3b147b";
 const exerciseId = "cd82d8c6-bc88-49df-836f-28d0ae91b061";
 
-test("personal exercise note can be saved during a workout and read after reload", async ({ page }) => {
+test("personal exercise note can be saved during a workout and read after reload", async ({ page, context }) => {
   await page.clock.setFixedTime(new Date("2026-09-10T12:00:00Z"));
   await page.addInitScript(() => localStorage.setItem("fitness_jwt", "exercise-note-e2e"));
   await page.route("**/users/me", (route) => route.fulfill({
@@ -55,6 +55,13 @@ test("personal exercise note can be saved during a workout and read after reload
   await save.click();
   await expect(page.getByRole("alert")).toContainText("Сервис временно недоступен");
   await expect(field).toHaveValue(value);
+
+  await context.setOffline(true);
+  await expect(save).toBeDisabled();
+  await expect(field).toHaveValue(value);
+  expect(writes).toEqual([{ note: value }]);
+  await context.setOffline(false);
+  await expect(save).toBeEnabled();
 
   await save.click();
   await expect(page.getByText(value, { exact: true })).toBeVisible();

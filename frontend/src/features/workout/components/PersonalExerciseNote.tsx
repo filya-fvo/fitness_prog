@@ -1,8 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { fetchExerciseNote, saveExerciseNote } from "@/api/exerciseNotes";
 import { useUserStore } from "@/store/userStore";
 import { toUserMessage } from "@/utils/errors";
+import { isOnline } from "@/utils/network";
+
+function subscribeToConnection(onChange: () => void) {
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  return () => {
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+}
 
 export function PersonalExerciseNote({ exerciseId }: { exerciseId: string }) {
   const owner = useUserStore((state) => state.user?.id);
@@ -16,9 +26,13 @@ function PersonalExerciseNoteField({ exerciseId, owner }: { exerciseId: string; 
   const [draft, setDraft] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const online = useSyncExternalStore(subscribeToConnection, isOnline, isOnline);
+  const hasNote = note !== null;
 
   useEffect(() => {
+    if (!online || !isOnline() || hasNote) return;
     let active = true;
+    setLoading(true);
     void fetchExerciseNote(exerciseId).then((value) => {
       if (active && useUserStore.getState().user?.id === owner) setNote(value);
     }).catch(() => {
@@ -27,10 +41,10 @@ function PersonalExerciseNoteField({ exerciseId, owner }: { exerciseId: string; 
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [exerciseId, loadAttempt, owner]);
+  }, [exerciseId, hasNote, loadAttempt, online, owner]);
 
   async function save() {
-    if (draft === null || saving) return;
+    if (draft === null || saving || !isOnline()) return;
     setSaving(true);
     setError(null);
     try {
@@ -45,7 +59,7 @@ function PersonalExerciseNoteField({ exerciseId, owner }: { exerciseId: string; 
     }
   }
 
-  if (loading) return null;
+  if (online && loading && !hasNote) return null;
   return (
     <div className="my-2 rounded-xl bg-tg-secondary px-3 text-sm">
       {draft !== null ? (
@@ -55,8 +69,9 @@ function PersonalExerciseNoteField({ exerciseId, owner }: { exerciseId: string; 
               value={draft} disabled={saving} onChange={(event) => setDraft(event.target.value)} />
           </label>
           {error ? <p role="alert">{error}</p> : null}
+          {!online ? <p className="text-tg-hint">Для сохранения заметки нужно подключение.</p> : null}
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className="app-button min-h-11 px-3" disabled={saving}>{saving ? "Сохраняем…" : "Сохранить заметку"}</button>
+            <button type="submit" className="app-button min-h-11 px-3" disabled={saving || !online}>{saving ? "Сохраняем…" : "Сохранить заметку"}</button>
             <button type="button" className="min-h-11 px-3 text-tg-link" disabled={saving}
               onClick={() => { setDraft(null); setError(null); }}>Отмена</button>
           </div>
@@ -68,11 +83,12 @@ function PersonalExerciseNoteField({ exerciseId, owner }: { exerciseId: string; 
             {note ? "Изменить личную заметку" : "Добавить личную заметку"}
           </button>
         </>
+      ) : online ? (
+        <button type="button" className="min-h-11 text-tg-link" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>
+          Загрузить личную заметку
+        </button>
       ) : (
-        <button type="button" className="min-h-11 text-tg-link" onClick={() => {
-          setLoading(true);
-          setLoadAttempt((attempt) => attempt + 1);
-        }}>Загрузить личную заметку</button>
+        <p className="py-2 text-tg-hint">Личная заметка будет доступна после подключения.</p>
       )}
     </div>
   );

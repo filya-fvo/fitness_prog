@@ -11,11 +11,11 @@ const exercise = { id: exerciseId, name_ru: "Жим лёжа", muscle_group: "г
 const plan = { execution_version: 2, title: "Жим", day_index: 1, week_phase: "medium", exercises: [{ exercise_id: exerciseId, name_ru: "Жим лёжа", order: 1, target_sets: 3, target_reps: "4", rest_sec: 60, set_methods: [{ set_number: 1, kind: "cluster", parts: [0, 1, 2].map(i => ({ target_reps: 4, target_weight: 50, pause_after_sec: i < 2 ? 20 : 0 })) }] }] };
 const schedule = { requested_date: "2026-10-09", current: { original_date: "2026-10-09", target_date: "2026-10-09", start_time: "06:00:00", title: "Жим", program_id: programId, day_index: 1, status: "scheduled", is_override: false, can_reschedule: false }, next: null };
 let server: Server;
-let requests = 0;
+const requests: string[] = [];
 let failCatalog = false;
 test.beforeAll(async () => {
   server = createServer((req, res) => {
-    requests++;
+    requests.push(`${req.method} ${req.url}`);
     res.setHeader("Access-Control-Allow-Origin", "http://127.0.0.1:5189");
     res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, Cache-Control");
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS");
@@ -31,6 +31,7 @@ test.beforeAll(async () => {
     else if (path === "/programs/mine") data = { items: [], total: 0 };
     else if (path === `/programs/${programId}`) data = program;
     else if (path === "/exercises") data = { items: [exercise], total: 1, page: 1, page_size: 200 };
+    else if (path === `/exercises/${exerciseId}/my-note`) data = { note: "Контроль хвата" };
     else if (path === "/workouts/offline-context") data = { version: 1, owner, schedule_fingerprint: "0".repeat(64), prepared_at: "2026-10-09T08:00:00Z", start: "2026-10-09", end: "2026-10-09", program, days: [{ requested_date: "2026-10-09", schedule }], plans: [{ scheduled_date: "2026-10-09", day_index: 1, week_phase: "medium", readiness: "normal", preparation_fingerprint: "1".repeat(64), exercise_defaults: { target_reps: "8-10", rest_sec: 60 }, plan }] };
     else if (path === "/workouts/load-hints") data = { items: [{ exercise_id: exerciseId, weight: 50, reps: 10, duration_sec: null, weight_mode: "total", machine_params: null, rpe: 7, completed_date: "2026-10-08", phase_loads: {} }] };
     else if (path === "/workouts/schedule/overview") data = schedule;
@@ -58,7 +59,11 @@ for (const width of [320, 393, 1440]) {
       finally { db.close(); }
     });
     await page.evaluate(async () => { await navigator.serviceWorker.ready; if (!navigator.serviceWorker.controller) await new Promise<void>(resolve => navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), { once: true })); });
-    const before = requests;
+    const before = requests.length;
+    const noteRequests: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === `/exercises/${exerciseId}/my-note`) noteRequests.push(request.method());
+    });
     await context.setOffline(true);
     await page.reload();
     await expect(page.getByText("Офлайн программа", { exact: true }).first()).toBeVisible();
@@ -77,7 +82,12 @@ for (const width of [320, 393, 1440]) {
     await expect(page.getByLabel("Осталось отдыха", { exact: true })).toHaveText("0:20");
     await stopActiveRest(page);
     await expect(page.getByText("Часть 2 из 3", { exact: true })).toBeVisible();
-    expect(requests).toBe(before);
+    expect(requests.slice(before)).toEqual([]);
+    expect(noteRequests).toEqual([]);
+    await expect(page.getByText("Личная заметка будет доступна после подключения.")).toBeVisible();
+    await context.setOffline(false);
+    await expect(page.getByText("Контроль хвата", { exact: true })).toBeVisible();
+    expect(noteRequests).toEqual(["GET"]);
   });
 }
 
