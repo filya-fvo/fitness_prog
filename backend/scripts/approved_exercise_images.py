@@ -17,10 +17,14 @@ def apply_approved_images(rows: list[dict]) -> None:
         item = by_name.get(row["name_ru"])
         if item is None:
             continue
-        if f"ds:{item['mapping_id']}" not in row.get("tags", []):
-            raise ValueError(f"Image identity differs for {row['name_ru']}")
+        owner_approved = item["status"] == "owner-approved"
+        if owner_approved:
+            animation_id = item.get("animation_mapping_id", item["mapping_id"])
+            if f"ds:{animation_id}" not in row.get("tags", []):
+                raise ValueError(f"Image identity differs for {row['name_ru']}")
         row["image_url"] = item["image_url"]
         row["thumbnail_url"] = item["thumbnail_url"]
-        row["tags"] = list(dict.fromkeys([
-            *row.get("tags", []), "image:owner-approved:2026-10-01",
-        ]))
+        if owner_approved:
+            row["tags"] = list(dict.fromkeys([
+                *row.get("tags", []), "image:owner-approved:2026-10-01",
+            ]))

@@ -283,9 +283,11 @@
   },
   {
     "name_ru": "Разводка в наклоне",
-    "file": "2292-mu5Guxt.gif",
-    "animation_url": "/exercise-gifs/2292-mu5Guxt.gif",
-    "muscle_group": "плечи"
+    "file": "0380-v1qBec9.gif",
+    "animation_url": "/exercise-gifs/0380-v1qBec9.gif",
+    "muscle_group": "плечи",
+    "animation_sha256": "6900c2ada99092b9421d45532e614ee315cadb6781328915e7afc09dcf7d891a",
+    "source_url": "https://github.com/hasaneyldrm/exercises-dataset/blob/main/videos/0380-v1qBec9.gif"
   },
   {
     "name_ru": "Подъёмы гантелей перед собой",
@@ -625,9 +627,11 @@
   },
   {
     "name_ru": "Кроссовер на верхних блоках",
-    "file": "0158-7saC5zz.gif",
-    "animation_url": "/exercise-gifs/0158-7saC5zz.gif",
-    "muscle_group": "грудь"
+    "file": "0227-Pr9Rhf4.gif",
+    "animation_url": "/exercise-gifs/0227-Pr9Rhf4.gif",
+    "muscle_group": "грудь",
+    "animation_sha256": "63a135e9d8fe2b01ba1d64a55672380aafe6c1a0342d928023e9bb2560442910",
+    "source_url": "https://github.com/hasaneyldrm/exercises-dataset/blob/main/videos/0227-Pr9Rhf4.gif"
   },
   {
     "name_ru": "Махи гантелями в стороны",
@@ -685,9 +689,11 @@
   },
   {
     "name_ru": "Жим вверх в тренажёре сидя",
-    "file": "0603-67n3r98.gif",
-    "animation_url": "/exercise-gifs/0603-67n3r98.gif",
-    "muscle_group": "плечи"
+    "file": "2318-dNFYIU1.gif",
+    "animation_url": "/exercise-gifs/2318-dNFYIU1.gif",
+    "muscle_group": "плечи",
+    "animation_sha256": "bede211b040c12629444ef2f4f31e269b4b4a921dbb5e0a6dda03adc8d18356a",
+    "source_url": "https://github.com/hasaneyldrm/exercises-dataset/blob/main/videos/2318-dNFYIU1.gif"
   },
   {
     "name_ru": "Отведение руки в сторону на блоке",
@@ -805,153 +811,126 @@
   },
   {
     "name_ru": "Жим штанги на наклонной скамье",
-    "file": "incline-barbell-bench-press.gif",
-    "animation_url": "/exercise-gifs/incline-barbell-bench-press.gif",
+    "file": "0047-3TZduzM.gif",
+    "animation_url": "/exercise-gifs/0047-3TZduzM.gif",
     "muscle_group": "грудь",
-    "source_url": "https://commons.wikimedia.org/wiki/File:Incline_press_-_exercise_demonstration_video.webm",
-    "license_url": "https://creativecommons.org/licenses/by/3.0/",
-    "author": "FitnessScape"
+    "animation_sha256": "d05bbfcc6c7283d35069e51cdf56df66e55a5c4182ca192f50750857fdcd7be0",
+    "source_url": "https://github.com/hasaneyldrm/exercises-dataset/blob/main/videos/0047-3TZduzM.gif"
   },
   {
     "name_ru": "Приседания с гирей у груди",
-    "file": "kettlebell-goblet-squat.gif",
-    "animation_url": "/exercise-gifs/kettlebell-goblet-squat.gif",
+    "file": "0534-ZA8b5hc.gif",
+    "animation_url": "/exercise-gifs/0534-ZA8b5hc.gif",
     "muscle_group": "ноги",
-    "author": "Your Move",
-    "source_url": "https://ymove.app/api/free/198d4a7d-bc23-41f8-ad67-4fe9ab876b89",
-    "license_url": "https://ymove.app/free-exercise-videos",
-    "animation_sha256": "bcaefacb61168d60689f3160790c5b1ac37edef2062a3e2ec13941acb763a3c8"
+    "animation_sha256": "196ab56b1124fda0f6b8f42aa187533d0e674bc211acf548d9cc89106a4471a3",
+    "source_url": "https://github.com/hasaneyldrm/exercises-dataset/blob/main/videos/0534-ZA8b5hc.gif"
   },
   {
     "name_ru": "Тяга гантели в наклоне с опорой на бедро",
-    "file": "dumbbell-row-thigh-support.gif",
-    "animation_url": "/exercise-gifs/dumbbell-row-thigh-support.gif",
+    "file": "filfit-dumbbell-row-thigh-support-cce733694f1d.gif",
+    "animation_url": "/exercise-gifs/filfit-dumbbell-row-thigh-support-cce733694f1d.gif",
     "muscle_group": "спина",
-    "author": "Your Move",
-    "source_url": "https://ymove.app/api/free/d3fece95-c7e2-4794-ba8f-65a5b3e30a28",
-    "license_url": "https://ymove.app/free-exercise-videos",
-    "animation_sha256": "775ffdcede1deb87ecd45b6381a31a94f3f9bcec7ebaff91c348a7bf4a4ae798"
+    "animation_sha256": "cce733694f1d930b24e1d3f5bd66d2b697f0e62772572e0fb98af953d0fb6518",
+    "owner_approved_on": "2026-12-16"
   },
   {
     "name_ru": "Сгибание ноги лёжа на нижнем блоке",
-    "file": "lying-cable-single-leg-curl.gif",
-    "animation_url": "/exercise-gifs/lying-cable-single-leg-curl.gif",
-    "muscle_group": "ноги",
-    "author": "Your Move",
-    "source_url": "https://ymove.app/api/free/856b4128-b57d-4b08-b0de-7f19b4553020",
-    "license_url": "https://ymove.app/free-exercise-videos",
-    "animation_sha256": "25ec92d534ff37e69ca14252717e1d92ba3881c30c59f5fa8828e1df596b8259"
+    "file": "",
+    "animation_url": null,
+    "muscle_group": "ноги"
   },
   {
     "name_ru": "Дровосек на блоке сверху вниз",
-    "file": "cable-high-to-low-woodchop.gif",
-    "animation_url": "/exercise-gifs/cable-high-to-low-woodchop.gif",
+    "file": "0862-fhZQPlV.gif",
+    "animation_url": "/exercise-gifs/0862-fhZQPlV.gif",
     "muscle_group": "пресс",
-    "author": "Your Move",
-    "source_url": "https://ymove.app/api/free/02f17b45-d37d-4452-9082-4679e06f8c03",
-    "license_url": "https://ymove.app/free-exercise-videos",
-    "animation_sha256": "61e53a2c270aa611b5262cc9b1fdeebc890bc617162bede8e5a137bd9cdcf2b8"
+    "animation_sha256": "88071f0b92c6ab7b3483e26ae2148a88d877294cc26b03732b50d0a17dafc09f",
+    "source_url": "https://github.com/hasaneyldrm/exercises-dataset/blob/main/videos/0862-fhZQPlV.gif"
   },
   {
     "name_ru": "Молотковые сгибания с канатом на нижнем блоке",
-    "file": "cable-rope-hammer-curl.gif",
-    "animation_url": "/exercise-gifs/cable-rope-hammer-curl.gif",
+    "file": "0165-HPlPoQA.gif",
+    "animation_url": "/exercise-gifs/0165-HPlPoQA.gif",
     "muscle_group": "бицепс",
-    "author": "Your Move",
-    "source_url": "https://ymove.app/api/free/f32940f7-7da6-4741-a72f-13e52c56a79c",
-    "license_url": "https://ymove.app/free-exercise-videos",
-    "animation_sha256": "f046bcedfe203a49bb7d8d6b269e63b07365491b95e6c4b4bc87d24170707ad4"
+    "animation_sha256": "b54f7a2caa09011db921732ce57f61bcc09e8ce57557138bb0440db98e82d29e",
+    "source_url": "https://github.com/hasaneyldrm/exercises-dataset/blob/main/videos/0165-HPlPoQA.gif"
   },
   {
     "name_ru": "Отведение ноги назад в тренажёре",
-    "file": "machine-glute-kickback.gif",
-    "animation_url": "/exercise-gifs/machine-glute-kickback.gif",
+    "file": "filfit-machine-glute-kickback-364d2ad51d0f.gif",
+    "animation_url": "/exercise-gifs/filfit-machine-glute-kickback-364d2ad51d0f.gif",
     "muscle_group": "ноги",
-    "author": "Your Move",
-    "source_url": "https://ymove.app/api/free/5611abf4-57f7-4153-b29d-a17cd7e2907d",
-    "license_url": "https://ymove.app/free-exercise-videos",
-    "animation_sha256": "e8a679898e043846f38540aa0d782972c345f602955126aff66d35b1abc89f13"
+    "animation_sha256": "364d2ad51d0f89526064580a89a6e14ee5b8295230fe319ab3f1e4404428377e",
+    "owner_approved_on": "2026-12-16"
   },
   {
     "name_ru": "Приседания с мини-лентой",
-    "file": "mini-band-squat.gif",
-    "animation_url": "/exercise-gifs/mini-band-squat.gif",
+    "file": "filfit-mini-band-squat-a8b21d71f241.gif",
+    "animation_url": "/exercise-gifs/filfit-mini-band-squat-a8b21d71f241.gif",
     "muscle_group": "ноги",
     "author": "Pavel Danilyuk",
     "source_url": "https://www.pexels.com/video/woman-squatting-using-a-workout-band-6326821/",
     "license_url": "https://www.pexels.com/license/",
-    "animation_sha256": "d0fee5bf31227b680dfd7b5509efcfa8ea46a12373c5f09d654b5532a267d480",
-    "video_sha256": "38b795adb357ba03e350adf5dc01743af4c9dc654fec856b2a10bb3cc459ae93"
+    "video_sha256": "38b795adb357ba03e350adf5dc01743af4c9dc654fec856b2a10bb3cc459ae93",
+    "animation_sha256": "a8b21d71f2415573cd5e05a724cfe81ae686d53ed091fc67aeecf03a3b82c370",
+    "owner_approved_on": "2026-12-16"
   },
   {
     "name_ru": "Ягодичный мост с мини-лентой",
-    "file": "mini-band-glute-bridge.gif",
-    "animation_url": "/exercise-gifs/mini-band-glute-bridge.gif",
+    "file": "filfit-mini-band-glute-bridge-29e8e9289e10.gif",
+    "animation_url": "/exercise-gifs/filfit-mini-band-glute-bridge-29e8e9289e10.gif",
     "muscle_group": "ноги",
     "author": "Polina Tankilevitch",
     "source_url": "https://www.pexels.com/video/woman-doing-glute-bridge-exercise-6525487/",
     "license_url": "https://www.pexels.com/license/",
-    "animation_sha256": "4ee3dbc28ff72946b1fac48fc5581fe43711a43581de4010885798ac155c8f26",
-    "video_sha256": "8afef38812116ac7174b47c0e259dd1ca6559466feb6516fb873f00e68684396"
+    "video_sha256": "8afef38812116ac7174b47c0e259dd1ca6559466feb6516fb873f00e68684396",
+    "animation_sha256": "29e8e9289e1009850af125d89fdb09868b932def7d066b9c2fa3ac18834f7a77",
+    "owner_approved_on": "2026-12-16"
   },
   {
     "name_ru": "Подъёмы коленей в упоре на предплечьях",
-    "file": "captains-chair-knee-raise.gif",
-    "animation_url": "/exercise-gifs/captains-chair-knee-raise.gif",
+    "file": "filfit-captains-chair-knee-raise-400218539169.gif",
+    "animation_url": "/exercise-gifs/filfit-captains-chair-knee-raise-400218539169.gif",
     "muscle_group": "пресс",
-    "author": "Julia Larson",
-    "source_url": "https://www.pexels.com/video/man-doing-hanging-knee-raises-at-the-gym-6455076/",
-    "license_url": "https://www.pexels.com/license/",
-    "animation_sha256": "d041e1a411d1a977730284044eb44f45dff2f701fc82a2e2d5a4125bfcca7f81"
+    "animation_sha256": "40021853916971c0b63df025ed768d10655dad5da4c75fc8a41a8a881fe8137b",
+    "owner_approved_on": "2026-12-16"
   },
   {
     "name_ru": "Подъёмы коленей в висе",
-    "file": "hanging-knee-raise.gif",
-    "animation_url": "/exercise-gifs/hanging-knee-raise.gif",
+    "file": "0472-I3tsCnC.gif",
+    "animation_url": "/exercise-gifs/0472-I3tsCnC.gif",
     "muscle_group": "пресс",
-    "author": "Ketut Subiyanto",
-    "source_url": "https://www.pexels.com/video/a-man-lifting-his-legs-while-hanging-on-a-steel-bar-4804761/",
-    "license_url": "https://www.pexels.com/license/",
-    "animation_sha256": "2827ea7eb0ff9aebc6af1e7daad527aebf828fa3863b3a1e2e84dbb1ecc39127"
+    "animation_sha256": "be7bca750f75451ff75db90c78f046491bafcbc7fe9b6ee1ecdd0e3f7414738b",
+    "source_url": "https://github.com/hasaneyldrm/exercises-dataset/blob/main/videos/0472-I3tsCnC.gif"
   },
   {
     "name_ru": "Отжимания с руками в подвесных петлях",
-    "file": "suspension-chest-press.gif",
-    "animation_url": "/exercise-gifs/suspension-chest-press.gif",
+    "file": "filfit-suspension-chest-press-76b8c85ef38a.gif",
+    "animation_url": "/exercise-gifs/filfit-suspension-chest-press-76b8c85ef38a.gif",
     "muscle_group": "грудь",
-    "author": "Yan Krukau",
-    "source_url": "https://www.pexels.com/video/a-woman-doing-push-up-8435987/",
-    "license_url": "https://www.pexels.com/license/",
-    "animation_sha256": "0fd6f6b328b6ef37820040ed236aa827b7dee8129d1231e943877d4a235aef46"
+    "animation_sha256": "76b8c85ef38a347ec5d9b89a8a305bff5d380b2bfad7752796512468256799dc",
+    "owner_approved_on": "2026-12-16"
   },
   {
     "name_ru": "Разгибания рук из-за головы с резинкой",
-    "file": "band-overhead-triceps-extension.gif",
-    "animation_url": "/exercise-gifs/band-overhead-triceps-extension.gif",
-    "muscle_group": "трицепс",
-    "author": "Pavel Danilyuk",
-    "source_url": "https://www.pexels.com/video/a-man-working-out-6296281/",
-    "license_url": "https://www.pexels.com/license/",
-    "animation_sha256": "90daa3cba636d3e241bd8b706efaa7ee24e4cfd799605114aee05d2368e4b22e"
+    "file": "",
+    "animation_url": null,
+    "muscle_group": "трицепс"
   },
   {
     "name_ru": "Подъём руки в сторону с резинкой",
-    "file": "band-single-arm-lateral-raise.gif",
-    "animation_url": "/exercise-gifs/band-single-arm-lateral-raise.gif",
+    "file": "filfit-band-single-arm-lateral-raise-432ecc9b15d7.gif",
+    "animation_url": "/exercise-gifs/filfit-band-single-arm-lateral-raise-432ecc9b15d7.gif",
     "muscle_group": "плечи",
-    "author": "Matthew Holfinger, DVIDS",
-    "source_url": "https://www.dvidshub.net/video/636831/band-side-lateral-raise",
-    "license_url": "https://www.dvidshub.net/about/copyright",
-    "animation_sha256": "3e35cb7296daad1247e59159f6b3310468e622e54b7f888888ff6069a5600dd6"
+    "animation_sha256": "432ecc9b15d7b3a3c22f5d5870d172856a7956b0ee4f2c1f95001cce5307fb1f",
+    "owner_approved_on": "2026-12-16"
   },
   {
     "name_ru": "Разведение одной руки в наклоне с резинкой",
-    "file": "band-single-arm-rear-delt-raise.gif",
-    "animation_url": "/exercise-gifs/band-single-arm-rear-delt-raise.gif",
+    "file": "filfit-band-single-arm-rear-delt-raise-5b68dc73a085.gif",
+    "animation_url": "/exercise-gifs/filfit-band-single-arm-rear-delt-raise-5b68dc73a085.gif",
     "muscle_group": "плечи",
-    "author": "Matthew Holfinger, DVIDS",
-    "source_url": "https://www.dvidshub.net/video/636824/band-bent-over-lateral-raises",
-    "license_url": "https://www.dvidshub.net/about/copyright",
-    "animation_sha256": "9c9bea3491bd6a53faa6763b1d06ac83038724fdd043944d4e798a8433138b17"
+    "animation_sha256": "5b68dc73a08515ff759188ec95cd3c1562a2f02c04476c655edafc06f651583f",
+    "owner_approved_on": "2026-12-16"
   }
 ]

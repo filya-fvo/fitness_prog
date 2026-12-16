@@ -36,14 +36,14 @@ GIF_STANDING_BARBELL_EXTENSION = "/exercise-gifs/0109-dZl9Q27.gif"
 GIF_CABLE_OVERHEAD_EXTENSION = "/exercise-gifs/0194-2IxROQ1.gif"
 GIF_ROPE_PUSHDOWN = "/exercise-gifs/0200-dU605di.gif"
 GIF_DB_FLY = "/exercise-gifs/0308-yz9nUhF.gif"
-GIF_CABLE_DECLINE_FLY = "/exercise-gifs/0158-7saC5zz.gif"
+GIF_CABLE_STANDING_FLY = "/exercise-gifs/0227-Pr9Rhf4.gif"
 GIF_DB_INCLINE_PRESS = "/exercise-gifs/0314-ns0SIbU.gif"
 GIF_DB_LATERAL_RAISE = "/exercise-gifs/0334-DsgkuIt.gif"
 GIF_REVERSE_GRIP_PULL_UP = "/exercise-gifs/0674-YAk5dIw.gif"
 GIF_SMITH_BENCH = "/exercise-gifs/0748-trqKQv2.gif"
 GIF_INCLINE_MACHINE_PRESS = "/exercise-gifs/1299-jHAnWmT.gif"
 GIF_PEC_DECK = "/exercise-gifs/0596-v3xmPAR.gif"
-GIF_MACHINE_SHOULDER_PRESS = "/exercise-gifs/0603-67n3r98.gif"
+GIF_MACHINE_SHOULDER_PRESS = "/exercise-gifs/2318-dNFYIU1.gif"
 GIF_CABLE_LATERAL_RAISE = "/exercise-gifs/0178-goJ6ezq.gif"
 GIF_MACHINE_ROW = "/exercise-gifs/1350-7I6LNUG.gif"
 GIF_NEUTRAL_PULLDOWN = "/exercise-gifs/0818-rkg41Fb.gif"
@@ -418,8 +418,8 @@ NEW_ITEMS: list[dict] = [
         "4. Медленно вернитесь в растяжение.\n"
         "5. Не округляйте плечи вперёд чрезмерно.",
         description="Сведение на кроссовере — изоляция груди.",
-        animation_url=GIF_CABLE_DECLINE_FLY,
-        tags=["gymvisual", "ds:0158", "curated", "manual_add", "replacement", "cable", "грудь"],
+        animation_url=GIF_CABLE_STANDING_FLY,
+        tags=["gymvisual", "ds:0227", "curated", "manual_add", "replacement", "cable", "грудь"],
     ),
     ex(
         "Жим гантелей на наклонной скамье",
@@ -540,7 +540,7 @@ NEW_ITEMS.extend(
             "2. Прижмите спину и напрягите корпус.\n"
             "3. Выжмите рукояти вверх.\n4. Опускайте до комфортной глубины без рывка.",
             animation_url=GIF_MACHINE_SHOULDER_PRESS,
-            tags=["gymvisual", "ds:0603", "curated", "replacement", "machine", "плечи"],
+            tags=["gymvisual", "ds:2318", "curated", "replacement", "machine", "плечи"],
         ),
         ex(
             "Отведение руки в сторону на блоке", "плечи", "блок/кроссовер", 2,

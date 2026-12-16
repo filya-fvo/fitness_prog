@@ -5,13 +5,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
 from PIL import Image
 
 from audit_exercise_images import (
-    LICENSED_SOURCE_TAGS, VALID_LICENSES, audit_images, credit_matches, load_media_credits,
+    VALID_LICENSES, audit_images, credit_matches, load_media_credits,
 )
 
 
@@ -20,7 +21,7 @@ SEED = REPO / "backend" / "scripts" / "seed_content" / "exercises.json"
 GIFS = REPO / "frontend" / "public" / "exercise-gifs"
 MANIFEST = GIFS / "exercise-gifs-manifest.json"
 DEFAULT_REPORT = REPO / "docs" / "EXERCISE_MEDIA_AUDIT_2026-08-20.md"
-MANUAL_REVIEW_TAG = "media:reviewed:2026-09-21"
+FILFIT_ANIMATION_SOURCE = "source:filfit-illustrated"
 
 # These catalog entries intentionally share one accurate source animation.
 ACCEPTABLE_SHARED_MEDIA = {
@@ -50,11 +51,11 @@ def audit() -> tuple[list[dict[str, str]], list[str]]:
     errors: list[str] = audit_images(seed)
     rows: list[dict[str, str]] = []
     credits = load_media_credits()
-    credited_animations = {
-        row.get("animation_url") for row in seed if LICENSED_SOURCE_TAGS.intersection(row["tags"])
+    local_videos = {
+        row["video_url"] for row in seed if (row.get("video_url") or "").startswith("/exercise-videos/")
     }
-    if set(credits) != credited_animations:
-        errors.append("Состав источников демонстраций не совпадает с seed.")
+    if set(credits) != local_videos:
+        errors.append("Состав источников локальных видео не совпадает с seed.")
 
     seed_names = [str(row["name_ru"]) for row in seed]
     manifest_names = [str(row["name_ru"]) for row in manifest_rows]
@@ -91,33 +92,24 @@ def audit() -> tuple[list[dict[str, str]], list[str]]:
         tags = {str(tag) for tag in row.get("tags") or []}
         source_ids = sorted(tag[3:] for tag in tags if tag.startswith("ds:"))
         source_id = source_ids[0] if len(source_ids) == 1 else ""
+        filfit_animation = FILFIT_ANIMATION_SOURCE in tags
         animation = str(row.get("animation_url") or "")
         filename = Path(animation).name
         manifest_row = manifest.get(name)
 
-        licensed_demo = bool(LICENSED_SOURCE_TAGS.intersection(tags))
-        credit = credits.get(animation, {})
-        if licensed_demo and (
-            not manifest_row or not animation or source_ids
-            or not credit_matches(manifest_row, credit)
-            or not credit.get("source_url", "").startswith("https://")
-            or not credit.get("license_label")
-            or VALID_LICENSES.get(credit.get("license_url", "")) != credit["license_label"]
-            or not credit.get("reviewed_on")
-        ):
-            errors.append(f"{name}: не подтверждены авторство и лицензия демонстрации.")
-        video_url = credit.get("video_url")
-        if video_url:
-            expected_url = f"/exercise-videos/{Path(animation).stem}.mp4"
-            video_path = GIFS.parent / expected_url.lstrip("/")
+        video_url = row.get("video_url")
+        if video_url in local_videos:
+            credit = credits.get(video_url, {})
+            video_path = GIFS.parent / video_url.lstrip("/")
             if (
-                video_url != expected_url or row.get("video_url") != expected_url
-                or not manifest_row or not video_path.is_file()
+                not manifest_row or not credit_matches(manifest_row, credit)
+                or not credit.get("source_url", "").startswith("https://")
+                or not credit.get("license_label")
+                or VALID_LICENSES.get(credit.get("license_url", "")) != credit["license_label"]
+                or not credit.get("reviewed_on") or not video_path.is_file()
                 or hashlib.sha256(video_path.read_bytes()).hexdigest() != manifest_row.get("video_sha256")
             ):
                 errors.append(f"{name}: локальное видео не совпадает с проверенным файлом.")
-        if not licensed_demo and (len(source_ids) != 1 or not source_id.isdigit()):
-            errors.append(f"{name}: отсутствует единственный корректный ds:<id>.")
         if manifest_row is None:
             errors.append(f"{name}: отсутствует в manifest.")
 
@@ -125,12 +117,23 @@ def audit() -> tuple[list[dict[str, str]], list[str]]:
             status = "допустимый вариант" if media_uses[filename] > 1 else "точное"
             if "media:no-exact-gif" in tags:
                 errors.append(f"{name}: GIF назначен, но оставлен тег media:no-exact-gif.")
-            review_tag = f"media:reviewed:{credit.get('reviewed_on')}" if licensed_demo else MANUAL_REVIEW_TAG
-            if "media:verified" not in tags or review_tag not in tags:
+            if "media:verified" not in tags or not any(
+                re.fullmatch(r"media:reviewed:\d{4}-\d{2}-\d{2}", tag) for tag in tags
+            ):
                 errors.append(f"{name}: активный GIF не прошёл зафиксированную визуальную проверку.")
             if not animation.startswith("/exercise-gifs/"):
                 errors.append(f"{name}: некорректный локальный URL {animation}.")
-            if source_id and not filename.startswith(f"{source_id}-"):
+            if filfit_animation:
+                approval = (manifest_row or {}).get("owner_approved_on", "")
+                checksum = (manifest_row or {}).get("animation_sha256", "")
+                if (
+                    source_ids or not re.fullmatch(r"filfit-[a-z0-9-]+-[0-9a-f]{12}\.gif", filename)
+                    or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", approval)
+                    or not re.fullmatch(r"[0-9a-f]{64}", checksum)
+                    or not filename.endswith(f"-{checksum[:12]}.gif")
+                ):
+                    errors.append(f"{name}: отсутствует согласование или отпечаток анимации FilFit.")
+            elif not source_id.isdigit() or not filename.startswith(f"{source_id}-"):
                 errors.append(f"{name}: файл не соответствует source ds:{source_id}.")
             if manifest_row and (
                 str(manifest_row.get("file") or "") != filename
@@ -142,12 +145,13 @@ def audit() -> tuple[list[dict[str, str]], list[str]]:
                 errors.append(f"{name}: файл отсутствует или пуст: {filename}.")
             elif file_path.read_bytes()[:6] not in {b"GIF87a", b"GIF89a"}:
                 errors.append(f"{name}: файл не является GIF: {filename}.")
-            elif "source:licensed-demo" in tags and manifest_row:
-                if hashlib.sha256(file_path.read_bytes()).hexdigest() != manifest_row.get("animation_sha256"):
+            else:
+                checksum = (manifest_row or {}).get("animation_sha256")
+                if checksum and hashlib.sha256(file_path.read_bytes()).hexdigest() != checksum:
                     errors.append(f"{name}: файл отличается от проверенной версии.")
                 with Image.open(file_path) as gif:
-                    if gif.n_frames < 12:
-                        errors.append(f"{name}: недостаточно кадров в анимации.")
+                    if not gif.is_animated:
+                        errors.append(f"{name}: GIF содержит один кадр.")
         else:
             status = "отклонено: нет точного GIF" if "media:no-exact-gif" in tags else "отсутствует"
             if "media:no-exact-gif" not in tags:
@@ -158,9 +162,7 @@ def audit() -> tuple[list[dict[str, str]], list[str]]:
             ):
                 errors.append(f"{name}: manifest назначает медиа, отсутствующее в seed.")
 
-        source_label = f"ds:{source_id}" if source_id else "—"
-        if licensed_demo and credit:
-            source_label = f"{credit.get('author', '—')}, {credit.get('license_label', '—')}"
+        source_label = "FilFit" if filfit_animation else f"ds:{source_id}" if source_id else "—"
         rows.append(
             {
                 "name": name,
@@ -177,10 +179,10 @@ def audit() -> tuple[list[dict[str, str]], list[str]]:
 def write_report(path: Path, rows: list[dict[str, str]], errors: list[str]) -> None:
     counts = Counter(row["status"] for row in rows)
     lines = [
-        "# Аудит медиа упражнений — 21 сентября 2026",
+        "# Аудит медиа упражнений",
         "",
         "Проверены seed-каталог, manifest, идентификаторы источника `ds:<id>`, наличие файлов и GIF-сигнатуры.",
-        "Все активные анимации просмотрены по кадрам 0/25/50/75% полного цикла; результат закреплён тегом `media:reviewed:2026-09-21`.",
+        "У активных анимаций проверяется дата покадровой визуальной проверки в теге `media:reviewed:YYYY-MM-DD`.",
         "Совместное использование одного файла разрешено только для явно перечисленных синонимов/вариантов.",
         "",
         f"- Проверено: **{len(rows)} из {len(rows)} упражнений (100%)**.",

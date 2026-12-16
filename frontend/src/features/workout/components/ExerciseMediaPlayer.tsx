@@ -11,10 +11,6 @@ type MediaCredit = {
   source_url: string;
   license_url: string;
   license_label: string;
-  credit_url?: string;
-  notice?: string;
-  illustration?: boolean;
-  video_url?: string;
 };
 
 const credits: Readonly<Record<string, MediaCredit>> = mediaCredits;
@@ -135,10 +131,9 @@ export function ExerciseMediaPlayer({
     "Описание техники пока не заполнено.";
 
   const showMedia = Boolean(displayMediaUrl) && !mediaFailed;
-  const credit = exercise.animation_url ? credits[exercise.animation_url] : undefined;
-  const showCredit = credit && (showVideo
-    ? hasVideo && credit.video_url === exercise.video_url
-    : !credit.illustration || preferAnimation);
+  const videoCredit = showVideo && hasVideo && exercise.video_url
+    ? credits[exercise.video_url]
+    : undefined;
 
   return (
     <div className="space-y-2">
@@ -222,15 +217,14 @@ export function ExerciseMediaPlayer({
         </div>
       ) : null}
 
-      {showCredit && credit ? (
+      {videoCredit ? (
         <div className="px-1 text-[11px] text-tg-hint">
-          {showVideo ? "Источник видео" : credit.illustration ? "Источник анимации" : "Кадр и фрагмент видео"} ·{" "}
-          <a href={credit.credit_url ?? credit.source_url} target="_blank" rel="noreferrer"
-            className="inline-flex min-h-11 items-center underline">{credit.author}</a>
+          Источник видео ·{" "}
+          <a href={videoCredit.source_url} target="_blank" rel="noreferrer"
+            className="inline-flex min-h-11 items-center underline">{videoCredit.author}</a>
           {" · "}
-          <a href={credit.license_url} target="_blank" rel="noreferrer"
-            className="inline-flex min-h-11 items-center underline">{credit.license_label}</a>
-          {credit.notice ? <p>{credit.notice}</p> : null}
+          <a href={videoCredit.license_url} target="_blank" rel="noreferrer"
+            className="inline-flex min-h-11 items-center underline">{videoCredit.license_label}</a>
         </div>
       ) : null}
 

@@ -26,6 +26,20 @@ describe("ExerciseMediaPlayer approved illustrations", () => {
     expect(markup).toContain("© Gym Visual");
   });
 
+  it("keeps licensed video and its credit when an exercise has no animation", () => {
+    const miniBandSquat = {
+      ...exercise,
+      animation_url: null,
+      video_url: "/exercise-videos/mini-band-squat.mp4",
+    };
+    const video = renderToStaticMarkup(<ExerciseMediaPlayer exercise={miniBandSquat} preferVideo />);
+    const photo = renderToStaticMarkup(<ExerciseMediaPlayer exercise={miniBandSquat} />);
+
+    expect(video).toContain("/exercise-videos/mini-band-squat.mp4");
+    expect(video).toContain("Pavel Danilyuk");
+    expect(photo).not.toContain("Pavel Danilyuk");
+  });
+
   it("uses only the initial phase for compact previews", () => {
     const markup = renderToStaticMarkup(<ExerciseMediaPlayer exercise={exercise} preview />);
     expect(markup).toContain('/exercise-thumbnails/deadbug-start.webp');

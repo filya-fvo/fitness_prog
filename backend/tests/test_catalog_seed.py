@@ -8,7 +8,7 @@ from pathlib import Path
 SEED = Path(__file__).resolve().parents[1] / "scripts" / "seed_content"
 GIFS = Path(__file__).resolve().parents[2] / "frontend" / "public" / "exercise-gifs"
 THUMBNAILS = Path(__file__).resolve().parents[2] / "frontend" / "public" / "exercise-thumbnails"
-LICENSED_TAGS = {"source:fitnessscape-incline-press", "source:licensed-demo"}
+FILFIT_SOURCE = "source:filfit-illustrated"
 
 
 def test_exercises_seed_has_traceable_media_and_unique_names() -> None:
@@ -29,12 +29,11 @@ def test_exercises_seed_has_traceable_media_and_unique_names() -> None:
             continue
         assert au.startswith("/exercise-gifs/"), r["name_ru"]
         source_ids = [tag[3:] for tag in tags if tag.startswith("ds:")]
-        if LICENSED_TAGS.intersection(tags):
+        if FILFIT_SOURCE in tags:
             source = sources[r["name_ru"]]
             assert not source_ids
             assert source["animation_url"] == au
-            assert source["author"] and source["source_url"].startswith("https://")
-            assert source["license_url"].startswith("https://")
+            assert source["owner_approved_on"] and source["animation_sha256"]
         else:
             assert len(source_ids) == 1, f"untraceable gif: {r['name_ru']}"
             assert source_ids[0].isdigit(), f"invalid source id: {r['name_ru']}"
@@ -56,7 +55,7 @@ def test_runtime_media_contains_only_catalog_assets() -> None:
     expected_thumbnails = {
         Path(row["animation_url"]).with_suffix(".png").name
         for row in rows
-        if row.get("animation_url") and not LICENSED_TAGS.intersection(row.get("tags", []))
+        if row.get("animation_url")
     }
     actual_thumbnails = {path.name for path in THUMBNAILS.glob("*.png")}
 

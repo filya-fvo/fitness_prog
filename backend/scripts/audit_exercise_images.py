@@ -10,17 +10,13 @@ from PIL import Image
 
 PUBLIC = Path(__file__).resolve().parents[2] / "frontend/public"
 MEDIA_CREDITS = PUBLIC.parent / "src/features/workout/exerciseMediaCredits.json"
-LICENSED_SOURCE_TAGS = {"source:fitnessscape-incline-press", "source:licensed-demo"}
 CREDIT_FIELDS = ("author", "source_url", "license_url")
 VALID_LICENSES = {
-    "https://creativecommons.org/licenses/by/3.0/": "CC BY 3.0",
     "https://www.pexels.com/license/": "Лицензия Pexels",
-    "https://ymove.app/free-exercise-videos": "Условия Your Move",
-    "https://www.dvidshub.net/about/copyright": "Условия DVIDS",
 }
 
 
-def load_media_credits() -> dict[str, dict[str, str | bool]]:
+def load_media_credits() -> dict[str, dict[str, str]]:
     return json.loads(MEDIA_CREDITS.read_text(encoding="utf-8"))
 
 
@@ -36,7 +32,6 @@ def audit_images(seed: list[dict], public: Path = PUBLIC) -> list[str]:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     images = manifest["images"]
     errors: list[str] = []
-    credits = load_media_credits()
     by_name = {item["name_ru"]: item for item in images}
     if len(by_name) != len(images) or set(by_name) != {row["name_ru"] for row in seed}:
         errors.append("Состав manifest изображений не совпадает с seed.")
@@ -47,29 +42,21 @@ def audit_images(seed: list[dict], public: Path = PUBLIC) -> list[str]:
         item = by_name.get(name)
         if item is None:
             continue
-        licensed = bool(LICENSED_SOURCE_TAGS.intersection(row["tags"]))
-        expected_phase = "initial"
-        if licensed:
-            credit = credits.get(row["animation_url"], {})
-            if credit.get("illustration"):
-                if (
-                    item.get("status") != "technique-reviewed-illustration"
-                    or item.get("mapping_id") != Path(row["animation_url"]).stem
-                    or item.get("phase_count") != 2
-                    or not item.get("technique_review")
-                    or not credit_matches(item, credit)
-                ):
-                    errors.append(f"{name}: не подтверждена проверка фаз иллюстрации.")
-            else:
-                expected_phase = "reference"
-                if item.get("status") != "licensed-frame" or not credit_matches(item, credit):
-                    errors.append(f"{name}: не подтверждены авторство и лицензия кадра.")
-        else:
-            if f"ds:{item['mapping_id']}" not in row["tags"]:
-                errors.append(f"{name}: неверная привязка изображения к каталогу.")
-            if item["status"] != "owner-approved" or not item["approval_evidence"]:
+        status = item.get("status")
+        if status == "technique-reviewed-illustration":
+            if (
+                item.get("phase_count") != 2
+                or not item.get("technique_review")
+                or not item.get("reference_url", "").startswith("https://")
+            ):
+                errors.append(f"{name}: не подтверждена проверка фаз иллюстрации.")
+        elif status == "owner-approved":
+            animation_id = item.get("animation_mapping_id", item.get("mapping_id"))
+            if not item.get("approval_evidence") or f"ds:{animation_id}" not in row["tags"]:
                 errors.append(f"{name}: изображение не принято владельцем.")
-        if item["thumbnail_phase"] != expected_phase or item["phase_count"] not in {1, 2, 3}:
+        else:
+            errors.append(f"{name}: неизвестный статус проверки изображения.")
+        if item["thumbnail_phase"] != "initial" or item["phase_count"] not in {1, 2, 3}:
             errors.append(f"{name}: неверная фаза миниатюры.")
         source_width, source_height = item["source_size"]
         x0, y0, x1, y1 = item["crop_box"]

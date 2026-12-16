@@ -1344,7 +1344,8 @@
       "thumbnail_bytes": 57170,
       "status": "owner-approved",
       "approval_evidence": "отлично, все принял.",
-      "provenance": "AI-generated illustration; owner-reviewed, not Gym visual media"
+      "provenance": "AI-generated illustration; owner-reviewed, not Gym visual media",
+      "animation_mapping_id": "0380"
     },
     {
       "number": 49,
@@ -2940,7 +2941,8 @@
       "thumbnail_bytes": 59696,
       "status": "owner-approved",
       "approval_evidence": "отлично, все принял.",
-      "provenance": "AI-generated illustration; owner-reviewed, not Gym visual media"
+      "provenance": "AI-generated illustration; owner-reviewed, not Gym visual media",
+      "animation_mapping_id": "0227"
     },
     {
       "number": 106,
@@ -3220,7 +3222,8 @@
       "thumbnail_bytes": 59498,
       "status": "owner-approved",
       "approval_evidence": "отлично, все принял.",
-      "provenance": "AI-generated illustration; owner-reviewed, not Gym visual media"
+      "provenance": "AI-generated illustration; owner-reviewed, not Gym visual media",
+      "animation_mapping_id": "2318"
     },
     {
       "number": 116,
@@ -3757,29 +3760,31 @@
     {
       "number": 135,
       "name_ru": "Жим штанги на наклонной скамье",
-      "mapping_id": "fitnessscape-incline-press",
-      "image_url": "/exercise-images/incline-barbell-bench-press.webp",
-      "thumbnail_url": "/exercise-thumbnails/incline-barbell-bench-press.webp",
-      "phase_count": 1,
-      "thumbnail_phase": "reference",
+      "mapping_id": "incline-barbell-bench-press",
+      "image_url": "/exercise-images/incline-barbell-bench-press-filfit-94733feb19.webp",
+      "thumbnail_url": "/exercise-thumbnails/incline-barbell-bench-press-filfit-94733feb19-start.webp",
+      "phase_count": 2,
+      "thumbnail_phase": "initial",
       "crop_box": [
         0,
         0,
-        960,
-        540
+        987,
+        793
       ],
       "source_size": [
-        960,
-        540
+        1983,
+        793
       ],
-      "image_sha256": "fbfe80c3afd40116a6c1dbedf0b9a6c2748d91a60bb2bab6fb9d8981e67208ef",
-      "thumbnail_sha256": "f7e2a5e9809a63f016a2990364ef836d5e8136b8a208a66659d5e28f8290ece8",
-      "source_sha256": "6e2265685feab055c9661dfe0db392d95d3c028bedf30f5ef88f043203ec49f4",
-      "status": "licensed-frame",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Incline_press_-_exercise_demonstration_video.webm",
-      "license_url": "https://creativecommons.org/licenses/by/3.0/",
-      "author": "FitnessScape",
-      "provenance": "Converted to WebP from the licensed demonstration at 5.23 s. GIF trimmed to one repetition."
+      "image_sha256": "18afdb81d5ee6498da5b892b80ce6ecfb74b9012ce8e24b750596253fe01905e",
+      "thumbnail_sha256": "8233b69e2a165a82d4cf1d28e602ac83a470e464326968071820a1c84f03a148",
+      "source_sha256": "94733feb196aa6148fe040cb2e00646afcf955e167b5943e05ccd83a5f52ce73",
+      "status": "technique-reviewed-illustration",
+      "provenance": "Original FilFit illustration. The reference documents exercise technique.",
+      "technique_review": "Один прямой гриф, одинаковый хват, наклонная скамья и опора стоп. Гриф опускается к верхней части груди и возвращается над плечами.",
+      "reference_url": "https://commons.wikimedia.org/wiki/File:Incline_press_-_exercise_demonstration_video.webm",
+      "source_file": "artifacts/filfit-exercise-media-20261216/incline-filfit.png",
+      "image_bytes": 206846,
+      "thumbnail_bytes": 38806
     },
     {
       "number": 136,
@@ -3803,14 +3808,12 @@
       "thumbnail_sha256": "99f33b33298e4c646c3538e355488ac77a3fb470c3afbadd43b0936d9daad0d3",
       "source_sha256": "266bb78a04c10bf4bb93917a7e8cdd2865140e4019c488f6d7f3c88e1a815fce",
       "status": "technique-reviewed-illustration",
-      "author": "Your Move",
-      "source_url": "https://ymove.app/api/free/198d4a7d-bc23-41f8-ad67-4fe9ab876b89",
-      "license_url": "https://ymove.app/free-exercise-videos",
-      "provenance": "Original FilFit illustration generated with ImageGen. Technique checked against the credited real demonstration.",
+      "provenance": "Original FilFit illustration. The reference documents exercise technique.",
       "source_file": "artifacts/filfit-catalog-20261214/style-reviewed/kettlebell-goblet-squat.png",
       "image_bytes": 222962,
       "thumbnail_bytes": 35060,
-      "technique_review": "Гиря удерживается двумя руками у груди, в приседе обе стопы на полу и колени направлены по носкам."
+      "technique_review": "Гиря удерживается двумя руками у груди, в приседе обе стопы на полу и колени направлены по носкам.",
+      "reference_url": "https://ymove.app/api/free/198d4a7d-bc23-41f8-ad67-4fe9ab876b89"
     },
     {
       "number": 137,
@@ -3834,14 +3837,12 @@
       "thumbnail_sha256": "67b62821ba8bfa4432c72dbfc2dda20139e542b709c0aeb80cf91dc78e86b40e",
       "source_sha256": "8f06a29c0aa907855f90c8aecf901155c01915089412f902d7aa7d7b376d88c4",
       "status": "technique-reviewed-illustration",
-      "author": "Your Move",
-      "source_url": "https://ymove.app/api/free/d3fece95-c7e2-4794-ba8f-65a5b3e30a28",
-      "license_url": "https://ymove.app/free-exercise-videos",
-      "provenance": "Original FilFit illustration generated with ImageGen. Technique checked against the credited real demonstration.",
+      "provenance": "Original FilFit illustration. The reference documents exercise technique.",
       "source_file": "artifacts/filfit-catalog-20261214/style-reviewed/dumbbell-row-thigh-support.png",
       "image_bytes": 240694,
       "thumbnail_bytes": 35810,
-      "technique_review": "Проверены опора на бедро в разножке, нейтральный хват и движение локтя назад к боку при фиксированном корпусе."
+      "technique_review": "Проверены опора на бедро в разножке, нейтральный хват и движение локтя назад к боку при фиксированном корпусе.",
+      "reference_url": "https://ymove.app/api/free/d3fece95-c7e2-4794-ba8f-65a5b3e30a28"
     },
     {
       "number": 138,
@@ -3865,45 +3866,41 @@
       "thumbnail_sha256": "71e2fbbd0453d4d47ede5255df4e7ab75664053beddead7f965b90ac27e1597c",
       "source_sha256": "8fec81b1cfd154c7bfdb5e3d5324404af29dc1567017b778a1aec81e51d44582",
       "status": "technique-reviewed-illustration",
-      "author": "Your Move",
-      "source_url": "https://ymove.app/api/free/856b4128-b57d-4b08-b0de-7f19b4553020",
-      "license_url": "https://ymove.app/free-exercise-videos",
-      "provenance": "Original FilFit illustration generated with ImageGen. Technique checked against the credited real demonstration.",
+      "provenance": "Original FilFit illustration. The reference documents exercise technique.",
       "source_file": "artifacts/filfit-catalog-20261214/style-reviewed/lying-cable-single-leg-curl.png",
       "image_bytes": 220524,
       "thumbnail_bytes": 30848,
-      "technique_review": "Таз на скамье, нижний трос непрерывно соединён с одной манжетой в обеих фазах, рабочее колено сгибается отдельно."
+      "technique_review": "Таз на скамье, нижний трос непрерывно соединён с одной манжетой в обеих фазах, рабочее колено сгибается отдельно.",
+      "reference_url": "https://ymove.app/api/free/856b4128-b57d-4b08-b0de-7f19b4553020"
     },
     {
       "number": 139,
       "name_ru": "Дровосек на блоке сверху вниз",
       "mapping_id": "cable-high-to-low-woodchop",
-      "image_url": "/exercise-images/cable-high-to-low-woodchop.webp",
-      "thumbnail_url": "/exercise-thumbnails/cable-high-to-low-woodchop.webp",
+      "image_url": "/exercise-images/cable-high-to-low-woodchop-filfit-4e9267c5c3.webp",
+      "thumbnail_url": "/exercise-thumbnails/cable-high-to-low-woodchop-filfit-4e9267c5c3-start.webp",
       "phase_count": 2,
       "thumbnail_phase": "initial",
       "crop_box": [
         0,
         0,
-        988,
+        987,
         793
       ],
       "source_size": [
         1983,
         793
       ],
-      "image_sha256": "94b0bcfb618081419b715bd507f23bd2ebed545a42ee5447fe0838e842017fac",
-      "thumbnail_sha256": "3dbb9421b7d6092d23f4f3ab864708111b8cd9fc89fefeecf3f9f85542888a1a",
-      "source_sha256": "ed608d4b3771513ed6ebed613338a12de85198b0da76e8f8e32db53eb50a79cd",
+      "image_sha256": "57908c88894de64dcfb3fed4da38323cccfcfd690d42621c54337aa0b994189c",
+      "thumbnail_sha256": "82771874f33bb3b2d1b89c90c94937b2c23fd8e2bb223656ebdb955207f882ff",
+      "source_sha256": "4e9267c5c34528323b4aaffe7e79166892118f9bfbe3107ffc57948866be535c",
       "status": "technique-reviewed-illustration",
-      "author": "Your Move",
-      "source_url": "https://ymove.app/api/free/02f17b45-d37d-4452-9082-4679e06f8c03",
-      "license_url": "https://ymove.app/free-exercise-videos",
-      "provenance": "Original FilFit illustration generated with ImageGen. Technique checked against the credited real demonstration.",
-      "source_file": "artifacts/filfit-catalog-20261214/style-reviewed/cable-high-to-low-woodchop.png",
-      "image_bytes": 219108,
-      "thumbnail_bytes": 33350,
-      "technique_review": "Положение верхнего блока сохранено, рукоять идёт к противоположному бедру с поворотом таза и пятки."
+      "provenance": "Original FilFit illustration. The reference documents exercise technique.",
+      "source_file": "artifacts/filfit-exercise-media-20261216/woodchop-filfit.png",
+      "image_bytes": 153486,
+      "thumbnail_bytes": 30216,
+      "technique_review": "Рукоять идёт от верхнего блока к противоположному бедру. Стопа доворачивается вместе с тазом. Верхняя часть грузового стека поднимается по направляющим.",
+      "reference_url": "https://ymove.app/api/free/02f17b45-d37d-4452-9082-4679e06f8c03"
     },
     {
       "number": 140,
@@ -3927,14 +3924,12 @@
       "thumbnail_sha256": "18b10c847d593d195885d62ac94223f402177eecfb47763ea79c3cdbfb812799",
       "source_sha256": "30bfc6deb6df63f365147edafd2391fe50c6da99306a47b1ad6357e00dd9d07e",
       "status": "technique-reviewed-illustration",
-      "author": "Your Move",
-      "source_url": "https://ymove.app/api/free/f32940f7-7da6-4741-a72f-13e52c56a79c",
-      "license_url": "https://ymove.app/free-exercise-videos",
-      "provenance": "Original FilFit illustration generated with ImageGen. Technique checked against the credited real demonstration.",
+      "provenance": "Original FilFit illustration. The reference documents exercise technique.",
       "source_file": "artifacts/filfit-catalog-20261214/style-reviewed/cable-rope-hammer-curl.png",
       "image_bytes": 204128,
       "thumbnail_bytes": 32444,
-      "technique_review": "Сохранены один канат на нижнем блоке, нейтральное положение кистей и сгибание локтей у корпуса."
+      "technique_review": "Сохранены один канат на нижнем блоке, нейтральное положение кистей и сгибание локтей у корпуса.",
+      "reference_url": "https://ymove.app/api/free/f32940f7-7da6-4741-a72f-13e52c56a79c"
     },
     {
       "number": 141,
@@ -3958,14 +3953,12 @@
       "thumbnail_sha256": "cf90a0a942c76a3d20631198cecea12165c486c170ec4784d9ca7c1d346dbf54",
       "source_sha256": "27da15b31189eb3b9daccf92982d5596a0d21b003114c1353656e259640fce22",
       "status": "technique-reviewed-illustration",
-      "author": "Your Move",
-      "source_url": "https://ymove.app/api/free/5611abf4-57f7-4153-b29d-a17cd7e2907d",
-      "license_url": "https://ymove.app/free-exercise-videos",
-      "provenance": "Original FilFit illustration generated with ImageGen. Technique checked against the credited real demonstration.",
+      "provenance": "Original FilFit illustration. The reference documents exercise technique.",
       "source_file": "artifacts/filfit-catalog-20261214/style-reviewed/machine-glute-kickback.png",
       "image_bytes": 216216,
       "thumbnail_bytes": 32938,
-      "technique_review": "Корпус опирается на подушку, свободная стопа на опоре, рычаг с валиком и диском поднимается вместе с согнутой рабочей ногой. Геометрия установки сверена по двум исходным кадрам."
+      "technique_review": "Корпус опирается на подушку, свободная стопа на опоре, рычаг с валиком и диском поднимается вместе с согнутой рабочей ногой. Геометрия установки сверена по двум исходным кадрам.",
+      "reference_url": "https://ymove.app/api/free/5611abf4-57f7-4153-b29d-a17cd7e2907d"
     },
     {
       "number": 142,
@@ -3989,14 +3982,12 @@
       "thumbnail_sha256": "0327e5b88113541e0bd412ead7906422a65b4992288d9df631b72da3d8506841",
       "source_sha256": "137736f1350b64f6a7824b365a292aeaca2cf1f8368e30bbd03a63485f36ca1f",
       "status": "technique-reviewed-illustration",
-      "author": "Pavel Danilyuk",
-      "source_url": "https://www.pexels.com/video/woman-squatting-using-a-workout-band-6326821/",
-      "license_url": "https://www.pexels.com/license/",
-      "provenance": "Original FilFit illustration generated with ImageGen. Technique checked against the credited real demonstration.",
+      "provenance": "Original FilFit illustration. The reference documents exercise technique.",
       "source_file": "artifacts/filfit-catalog-20261214/style-reviewed/mini-band-squat.png",
       "image_bytes": 229680,
       "thumbnail_bytes": 35544,
-      "technique_review": "Лента находится выше коленей и остаётся натянутой в обеих фазах, пятки не отрываются, колени идут по носкам."
+      "technique_review": "Лента находится выше коленей и остаётся натянутой в обеих фазах, пятки не отрываются, колени идут по носкам.",
+      "reference_url": "https://www.pexels.com/video/woman-squatting-using-a-workout-band-6326821/"
     },
     {
       "number": 143,
@@ -4020,14 +4011,12 @@
       "thumbnail_sha256": "2037a5b790b9b37d65eee9eb50a7743e850575d4da6ca948dc4a17c96312c0ed",
       "source_sha256": "28be404e2408094f2f96b15736b6e307f869e28f9332a52cda6fb75eef827ff8",
       "status": "technique-reviewed-illustration",
-      "author": "Polina Tankilevitch",
-      "source_url": "https://www.pexels.com/video/woman-doing-glute-bridge-exercise-6525487/",
-      "license_url": "https://www.pexels.com/license/",
-      "provenance": "Original FilFit illustration generated with ImageGen. Technique checked against the credited real demonstration.",
+      "provenance": "Original FilFit illustration. The reference documents exercise technique.",
       "source_file": "artifacts/filfit-catalog-20261214/style-reviewed/mini-band-glute-bridge.png",
       "image_bytes": 175972,
       "thumbnail_bytes": 26688,
-      "technique_review": "Видны мини-лента выше коленей, фиксированные стопы, плечи на полу и контролируемый подъём таза."
+      "technique_review": "Видны мини-лента выше коленей, фиксированные стопы, плечи на полу и контролируемый подъём таза.",
+      "reference_url": "https://www.pexels.com/video/woman-doing-glute-bridge-exercise-6525487/"
     },
     {
       "number": 144,
@@ -4051,14 +4040,12 @@
       "thumbnail_sha256": "49072a3e131bed56e88384d03eb2f76e7ed462a9c700f018089d7befa3564a4f",
       "source_sha256": "2f3564afb68c2ad65b4397db857826b9a6dc4a085d26c7f1e504ab0f556b3304",
       "status": "technique-reviewed-illustration",
-      "author": "Julia Larson",
-      "source_url": "https://www.pexels.com/video/man-doing-hanging-knee-raises-at-the-gym-6455076/",
-      "license_url": "https://www.pexels.com/license/",
-      "provenance": "Original FilFit illustration generated with ImageGen. Technique checked against the credited real demonstration.",
+      "provenance": "Original FilFit illustration. The reference documents exercise technique.",
       "source_file": "artifacts/filfit-catalog-20261214/style-reviewed/captains-chair-knee-raise.png",
       "image_bytes": 194682,
       "thumbnail_bytes": 31840,
-      "technique_review": "Предплечья на подушках, кисти держат рукояти, стопы свободно висят и колени поднимаются вместе."
+      "technique_review": "Предплечья на подушках, кисти держат рукояти, стопы свободно висят и колени поднимаются вместе.",
+      "reference_url": "https://www.pexels.com/video/man-doing-hanging-knee-raises-at-the-gym-6455076/"
     },
     {
       "number": 145,
@@ -4082,14 +4069,12 @@
       "thumbnail_sha256": "7b183e6e8948d2c09786f4f4b72c40b0b862b7c712d7b24fc2df45b6137bfbdd",
       "source_sha256": "8c11f6ee49d9d8d8db5537be65ac966877a61df14eacee13fa396a20bea976ce",
       "status": "technique-reviewed-illustration",
-      "author": "Ketut Subiyanto",
-      "source_url": "https://www.pexels.com/video/a-man-lifting-his-legs-while-hanging-on-a-steel-bar-4804761/",
-      "license_url": "https://www.pexels.com/license/",
-      "provenance": "Original FilFit illustration generated with ImageGen. Technique checked against the credited real demonstration.",
+      "provenance": "Original FilFit illustration. The reference documents exercise technique.",
       "source_file": "artifacts/filfit-catalog-20261214/style-reviewed/hanging-knee-raise.png",
       "image_bytes": 189198,
       "thumbnail_bytes": 29196,
-      "technique_review": "Видны закрытый хват, свободный вис с прямыми локтями и подъём обоих согнутых коленей без опоры."
+      "technique_review": "Видны закрытый хват, свободный вис с прямыми локтями и подъём обоих согнутых коленей без опоры.",
+      "reference_url": "https://www.pexels.com/video/a-man-lifting-his-legs-while-hanging-on-a-steel-bar-4804761/"
     },
     {
       "number": 146,
@@ -4113,14 +4098,12 @@
       "thumbnail_sha256": "ecb8a558f2c0fc323efb681e2a85fe15d32827bb0433de3d376ae965b66eb35f",
       "source_sha256": "51675f4329761e86d4deacf11cce8c5995d8c40b89d846931dd1b526b7606769",
       "status": "technique-reviewed-illustration",
-      "author": "Yan Krukau",
-      "source_url": "https://www.pexels.com/video/a-woman-doing-push-up-8435987/",
-      "license_url": "https://www.pexels.com/license/",
-      "provenance": "Original FilFit illustration generated with ImageGen. Technique checked against the credited real demonstration.",
+      "provenance": "Original FilFit illustration. The reference documents exercise technique.",
       "source_file": "artifacts/filfit-catalog-20261214/style-reviewed/suspension-chest-press.png",
       "image_bytes": 203808,
       "thumbnail_bytes": 31198,
-      "technique_review": "Петли в руках, стропы натянуты, стопы на полу, наклон корпуса и положение локтей соответствуют фазам жима."
+      "technique_review": "Петли в руках, стропы натянуты, стопы на полу, наклон корпуса и положение локтей соответствуют фазам жима.",
+      "reference_url": "https://www.pexels.com/video/a-woman-doing-push-up-8435987/"
     },
     {
       "number": 147,
@@ -4144,14 +4127,12 @@
       "thumbnail_sha256": "7946ac6f02c1a91e8a7ecdf86f06031577ced28f6ce1da56cc62402a14144114",
       "source_sha256": "8c669455c22ddcfc7d858ce251a3e04694d89dba28ca958a6d256fd81fbf5b60",
       "status": "technique-reviewed-illustration",
-      "author": "Pavel Danilyuk",
-      "source_url": "https://www.pexels.com/video/a-man-working-out-6296281/",
-      "license_url": "https://www.pexels.com/license/",
-      "provenance": "Original FilFit illustration generated with ImageGen. Technique checked against the credited real demonstration.",
+      "provenance": "Original FilFit illustration. The reference documents exercise technique.",
       "source_file": "artifacts/filfit-catalog-20261214/style-reviewed/band-overhead-triceps-extension.png",
       "image_bytes": 219008,
       "thumbnail_bytes": 33788,
-      "technique_review": "Стяжка резинки показана на неподвижной опоре позади атлета, в обеих фазах плечи удерживаются у головы, меняется угол локтей."
+      "technique_review": "Стяжка резинки показана на неподвижной опоре позади атлета, в обеих фазах плечи удерживаются у головы, меняется угол локтей.",
+      "reference_url": "https://www.pexels.com/video/a-man-working-out-6296281/"
     },
     {
       "number": 148,
@@ -4175,14 +4156,12 @@
       "thumbnail_sha256": "f29a7ffac737e15c84987b6a5d2c596a246d3402565f05c149c93742965c43c5",
       "source_sha256": "ea1d3762b7ad4119112a0f946935da8802627b298f7ea131abb3b7778ab678fd",
       "status": "technique-reviewed-illustration",
-      "author": "Matthew Holfinger, DVIDS",
-      "source_url": "https://www.dvidshub.net/video/636831/band-side-lateral-raise",
-      "license_url": "https://www.dvidshub.net/about/copyright",
-      "provenance": "Original FilFit illustration generated with ImageGen. Technique checked against the credited real demonstration.",
+      "provenance": "Original FilFit illustration. The reference documents exercise technique.",
       "source_file": "artifacts/filfit-catalog-20261214/style-reviewed/band-single-arm-lateral-raise.png",
       "image_bytes": 222498,
       "thumbnail_bytes": 34508,
-      "technique_review": "Обе ветви петли идут от стопы к одноимённой руке, движение в сторону до уровня плеч при вертикальном корпусе."
+      "technique_review": "Обе ветви петли идут от стопы к одноимённой руке, движение в сторону до уровня плеч при вертикальном корпусе.",
+      "reference_url": "https://www.peakbff.com/exercises/band-single-arm-lateral-raise"
     },
     {
       "number": 149,
@@ -4206,14 +4185,12 @@
       "thumbnail_sha256": "fe4cc525e2792ed7e69310202733ad2887a471e12beedfdacc5135dd89d60934",
       "source_sha256": "7c38e8098c23c639cb46159c40a55e348b0812ad589cb429f3826b5edd86bec1",
       "status": "technique-reviewed-illustration",
-      "author": "Matthew Holfinger, DVIDS",
-      "source_url": "https://www.dvidshub.net/video/636824/band-bent-over-lateral-raises",
-      "license_url": "https://www.dvidshub.net/about/copyright",
-      "provenance": "Original FilFit illustration generated with ImageGen. Technique checked against the credited real demonstration.",
+      "provenance": "Original FilFit illustration. The reference documents exercise technique.",
       "source_file": "artifacts/filfit-catalog-20261214/style-reviewed/band-single-arm-rear-delt-raise.png",
       "image_bytes": 242720,
       "thumbnail_bytes": 35518,
-      "technique_review": "Сохранены наклон от таза и опора рукой на бедро, натяжение ленты от одноимённой стопы и подъём руки в сторону."
+      "technique_review": "Сохранены наклон от таза и опора рукой на бедро, натяжение ленты от одноимённой стопы и подъём руки в сторону.",
+      "reference_url": "https://www.youtube.com/watch?v=cdeLH0M9QCI"
     }
   ]
 }
